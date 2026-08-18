@@ -1,0 +1,62 @@
+name: Assemble MWS Weather v1
+
+on:
+  push:
+    branches:
+      - feature/mws-weather-v1
+    paths:
+      - .staging/mws-weather-v1/assemble.trigger
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout weather branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/mws-weather-v1
+          fetch-depth: 0
+
+      - name: Assemble production weather modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p www/mws/cards www/mws/modules
+
+          : > www/mws/cards/mws-weather-card.js
+          for f in .staging/mws-weather-v1/card/part*.b64; do
+            base64 -d "$f" >> www/mws/cards/mws-weather-card.js
+          done
+
+          : > www/mws/modules/mws-weather-details.js
+          for f in .staging/mws-weather-v1/details/part*.b64; do
+            base64 -d "$f" >> www/mws/modules/mws-weather-details.js
+          done
+
+          card_sha="$(sha256sum www/mws/cards/mws-weather-card.js | awk '{print $1}')"
+          details_sha="$(sha256sum www/mws/modules/mws-weather-details.js | awk '{print $1}')"
+
+          test "$card_sha" = "c13e800f6a759873de9423a7cc546b57091f8a49c9afa87237e5fac03070f87c"
+          test "$details_sha" = "d132943dcab8d895a4894036bd7b1250567fb598eae1b6dd1029a073d1b40851"
+
+          node --check www/mws/cards/mws-weather-card.js
+          node --check www/mws/modules/mws-weather-details.js
+
+      - name: Remove one-shot staging files
+        shell: bash
+        run: |
+          rm -rf .staging/mws-weather-v1
+          rm -f .github/workflows/assemble-mws-weather-v1.yml
+
+      - name: Commit production modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: add MWS Weather v1 system"
+          git push origin HEAD:feature/mws-weather-v1
