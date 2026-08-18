@@ -1,0 +1,568 @@
+# =============================================================================
+# MWS HAOS UI Theme
+# Production system UI theme for Home Assistant.
+#
+# Scope:
+# - Home Assistant shell / sidebar / header
+# - settings, forms, tables and dialogs
+# - light + dark modes
+# - accessibility and reduced motion
+#
+# Use as the User Profile theme.
+# Lovelace operational dashboards should use "MWS Dashboard" at view level.
+# =============================================================================
+
+MWS HAOS UI:
+  card-mod-theme: "MWS HAOS UI"
+
+  # ---------------------------------------------------------------------------
+  # Typography
+  # ---------------------------------------------------------------------------
+  mws-font-display: '"Plus Jakarta Sans", system-ui, sans-serif'
+  mws-font-heading: '"Plus Jakarta Sans", system-ui, sans-serif'
+  mws-font-body: '"Nunito Sans", system-ui, sans-serif'
+  mws-font-quote: '"Lora", Georgia, serif'
+  mws-font-mono: '"SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace'
+
+  ha-font-family-body: "var(--mws-font-body)"
+  ha-font-family-heading: "var(--mws-font-heading)"
+  ha-font-family-code: "var(--mws-font-mono)"
+  ha-card-header-font-family: "var(--mws-font-heading)"
+
+  mws-text-xs: "11px"
+  mws-text-sm: "12px"
+  mws-text-md: "14px"
+  mws-text-lg: "16px"
+  mws-text-xl: "18px"
+  mws-text-2xl: "22px"
+  mws-text-3xl: "28px"
+
+  # ---------------------------------------------------------------------------
+  # Spacing / sizing
+  # ---------------------------------------------------------------------------
+  mws-space-1: "4px"
+  mws-space-2: "8px"
+  mws-space-3: "12px"
+  mws-space-4: "16px"
+  mws-space-5: "20px"
+  mws-space-6: "24px"
+  mws-space-8: "32px"
+  mws-space-10: "40px"
+
+  mws-ui-control-height: "48px"
+  mws-ui-sidebar-radius: "10px"
+  mws-ui-scrollbar-size: "8px"
+  mws-touch-target-min: "44px"
+
+  # ---------------------------------------------------------------------------
+  # Radius / elevation / motion
+  # ---------------------------------------------------------------------------
+  mws-radius-xs: "6px"
+  mws-radius-sm: "9px"
+  mws-radius-md: "12px"
+  mws-radius-lg: "16px"
+  mws-radius-xl: "20px"
+  mws-radius-2xl: "24px"
+  mws-radius-full: "999px"
+
+  mws-shadow-none: "none"
+  mws-shadow-xs: "0 1px 2px rgba(0,0,0,0.14)"
+  mws-shadow-sm: "0 6px 20px rgba(0,0,0,0.16)"
+  mws-shadow-md: "0 14px 36px rgba(0,0,0,0.22)"
+  mws-shadow-float: "0 22px 60px rgba(0,0,0,0.34)"
+
+  mws-motion-fast: "140ms"
+  mws-motion-base: "190ms"
+  mws-motion-slow: "300ms"
+  mws-motion-ease: "cubic-bezier(0.22, 1, 0.36, 1)"
+
+  mws-dialog-blur: "12px"
+  mws-dialog-saturation: "88%"
+  mws-dialog-transition: "180ms"
+
+  ha-card-border-radius: "var(--mws-radius-lg)"
+  ha-card-border-width: "1px"
+  ha-card-box-shadow: "var(--mws-shadow-xs)"
+
+  # Semantic fallback values. Mode-specific values may override these.
+  mws-status-success: "#7FA779"
+  mws-status-info: "#6EAED8"
+  mws-status-warning: "#D4A64D"
+  mws-status-danger: "#D96F78"
+
+  modes:
+    light:
+      # Brand
+      mws-brand-primary: "#7E1518"
+      mws-brand-primary-hover: "#681114"
+      mws-brand-primary-soft: "rgba(126,21,24,0.075)"
+      mws-brand-primary-softer: "rgba(126,21,24,0.035)"
+      mws-brand-gold: "#C9952D"
+      mws-brand-gold-hover: "#B68321"
+      mws-brand-gold-soft: "rgba(201,149,45,0.12)"
+
+      # Surfaces
+      mws-surface-base: "#F3F1EE"
+      mws-surface-nav: "#FAF8F6"
+      mws-surface-card: "#FFFDFC"
+      mws-surface-elevated: "#FFFFFF"
+      mws-surface-sunken: "#ECE8E4"
+      mws-surface-hover: "#E7E1DC"
+      mws-surface-input: "#F6F2EE"
+      mws-surface-overlay: "rgba(255,255,255,0.94)"
+
+      # Text / border
+      mws-text-primary: "#21191B"
+      mws-text-secondary: "#62585B"
+      mws-text-tertiary: "#807679"
+      mws-text-muted: "#9D9597"
+      mws-text-inverse: "#FFFFFF"
+      mws-border-subtle: "#E1DAD4"
+      mws-border-default: "#D0C7C0"
+      mws-border-strong: "#B7ACA4"
+      mws-border-focus: "rgba(201,149,45,0.74)"
+
+      # Semantic status
+      mws-status-success: "#7FA779"
+      mws-status-info: "#6EAED8"
+      mws-status-warning: "#D4A64D"
+      mws-status-danger: "#D96F78"
+      mws-status-success-soft: "rgba(127,167,121,0.13)"
+      mws-status-info-soft: "rgba(110,174,216,0.13)"
+      mws-status-warning-soft: "rgba(212,166,77,0.14)"
+      mws-status-danger-soft: "rgba(217,111,120,0.12)"
+
+      # Core HA colors
+      primary-color: "var(--mws-brand-primary)"
+      accent-color: "var(--mws-brand-gold)"
+      primary-background-color: "var(--mws-surface-base)"
+      secondary-background-color: "var(--mws-surface-sunken)"
+      card-background-color: "var(--mws-surface-card)"
+      ha-card-background: "var(--mws-surface-card)"
+      lovelace-background: "var(--mws-surface-base)"
+      primary-text-color: "var(--mws-text-primary)"
+      secondary-text-color: "var(--mws-text-secondary)"
+      disabled-text-color: "var(--mws-text-muted)"
+      divider-color: "var(--mws-border-subtle)"
+      ha-card-border-color: "var(--mws-border-subtle)"
+      state-active-color: "var(--mws-brand-gold)"
+      state-icon-color: "var(--mws-text-tertiary)"
+      state-inactive-color: "var(--mws-text-tertiary)"
+      state-unavailable-color: "var(--mws-text-muted)"
+
+      # Shell
+      app-header-background-color: "var(--mws-surface-nav)"
+      app-header-text-color: "var(--mws-text-primary)"
+      sidebar-background-color: "var(--mws-surface-nav)"
+      sidebar-text-color: "var(--mws-text-secondary)"
+      sidebar-icon-color: "var(--mws-text-tertiary)"
+      sidebar-selected-background-color: "var(--mws-brand-primary-soft)"
+      sidebar-selected-text-color: "var(--mws-brand-primary)"
+      sidebar-selected-icon-color: "var(--mws-brand-primary)"
+
+      # Inputs / controls
+      input-fill-color: "var(--mws-surface-input)"
+      input-ink-color: "var(--mws-text-primary)"
+      input-label-ink-color: "var(--mws-text-secondary)"
+      input-disabled-fill-color: "var(--mws-surface-sunken)"
+      input-disabled-ink-color: "var(--mws-text-muted)"
+      input-idle-line-color: "var(--mws-border-default)"
+      input-hover-line-color: "var(--mws-border-strong)"
+      input-dropdown-icon-color: "var(--mws-text-tertiary)"
+      input-disabled-line-color: "var(--mws-border-subtle)"
+      paper-input-container-color: "var(--mws-text-secondary)"
+      paper-input-container-focus-color: "var(--mws-brand-gold)"
+      paper-input-container-invalid-color: "var(--mws-status-danger)"
+      switch-checked-color: "var(--mws-brand-gold)"
+      switch-checked-button-color: "var(--mws-brand-gold)"
+      switch-checked-track-color: "rgba(201,149,45,0.38)"
+      slider-color: "var(--mws-brand-gold)"
+      slider-secondary-color: "var(--mws-border-default)"
+      paper-slider-knob-color: "var(--mws-brand-gold)"
+      paper-slider-active-color: "var(--mws-brand-gold)"
+      paper-slider-container-color: "var(--mws-border-default)"
+      paper-toggle-button-checked-button-color: "var(--mws-brand-gold)"
+      paper-toggle-button-checked-bar-color: "var(--mws-brand-gold-soft)"
+      paper-toggle-button-unchecked-button-color: "var(--mws-text-tertiary)"
+      paper-toggle-button-unchecked-bar-color: "var(--mws-border-default)"
+
+      # Dialogs / lists / tables / editor
+      paper-dialog-background-color: "var(--mws-surface-elevated)"
+      paper-listbox-background-color: "var(--mws-surface-elevated)"
+      paper-card-background-color: "var(--mws-surface-card)"
+      paper-card-header-color: "var(--mws-text-primary)"
+      paper-tabs-selection-bar-color: "var(--mws-brand-primary)"
+      paper-tab-ink: "var(--mws-text-primary)"
+      paper-item-icon-color: "var(--mws-text-tertiary)"
+      paper-item-icon-active-color: "var(--mws-brand-primary)"
+      paper-item-selected_-_background-color: "var(--mws-brand-primary-soft)"
+      table-row-background-color: "var(--mws-surface-card)"
+      table-row-alternative-background-color: "var(--mws-surface-input)"
+      menu-background-color: "var(--mws-surface-elevated)"
+      select-fill-color: "var(--mws-surface-input)"
+      select-ink-color: "var(--mws-text-primary)"
+      select-label-ink-color: "var(--mws-text-secondary)"
+      data-table-background-color: "var(--mws-surface-card)"
+      data-table-header-background-color: "var(--mws-surface-sunken)"
+      data-table-row-background-color: "var(--mws-surface-card)"
+      code-editor-background-color: "var(--mws-surface-sunken)"
+      code-editor-gutter-color: "var(--mws-surface-card)"
+
+      # MDC / Material 3 compatibility
+      mdc-theme-primary: "var(--mws-brand-primary)"
+      mdc-theme-secondary: "var(--mws-brand-gold)"
+      mdc-theme-surface: "var(--mws-surface-card)"
+      mdc-theme-background: "var(--mws-surface-base)"
+      mdc-theme-on-surface: "var(--mws-text-primary)"
+      mdc-text-field-fill-color: "var(--mws-surface-input)"
+      mdc-text-field-ink-color: "var(--mws-text-primary)"
+      mdc-text-field-label-ink-color: "var(--mws-text-secondary)"
+      mdc-select-fill-color: "var(--mws-surface-input)"
+      mdc-select-ink-color: "var(--mws-text-primary)"
+      mdc-select-label-ink-color: "var(--mws-text-secondary)"
+      mdc-ripple-color: "var(--mws-brand-primary)"
+      md-sys-color-surface: "var(--mws-surface-card)"
+      md-sys-color-surface-container: "var(--mws-surface-card)"
+      md-sys-color-surface-container-low: "var(--mws-surface-base)"
+      md-sys-color-surface-container-high: "var(--mws-surface-elevated)"
+      md-sys-color-surface-container-highest: "var(--mws-surface-input)"
+      md-sys-color-primary: "var(--mws-brand-primary)"
+      md-sys-color-secondary: "var(--mws-brand-gold)"
+      md-sys-color-on-surface: "var(--mws-text-primary)"
+      md-sys-color-on-surface-variant: "var(--mws-text-secondary)"
+      md-sys-color-outline: "var(--mws-border-default)"
+      md-sys-color-outline-variant: "var(--mws-border-subtle)"
+
+      mws-dialog-surface: "rgba(255,253,252,0.96)"
+      mws-dialog-border: "rgba(126,21,24,0.12)"
+      mws-dialog-shadow: "0 24px 70px rgba(70,50,45,0.20)"
+
+    dark:
+      # Brand
+      mws-brand-primary: "#D99096"
+      mws-brand-primary-hover: "#E8A7AC"
+      mws-brand-primary-soft: "rgba(217,144,150,0.09)"
+      mws-brand-primary-softer: "rgba(217,144,150,0.045)"
+      mws-brand-gold: "#DDB05A"
+      mws-brand-gold-hover: "#E9C174"
+      mws-brand-gold-soft: "rgba(221,176,90,0.12)"
+
+      # Surfaces
+      mws-surface-base: "#0F1114"
+      mws-surface-nav: "#121519"
+      mws-surface-card: "#171A1F"
+      mws-surface-elevated: "#1C2026"
+      mws-surface-sunken: "#20252B"
+      mws-surface-hover: "#252B32"
+      mws-surface-input: "#1A1E23"
+      mws-surface-overlay: "rgba(23,26,31,0.94)"
+
+      # Text / border
+      mws-text-primary: "#F3F5F7"
+      mws-text-secondary: "#C1C7CF"
+      mws-text-tertiary: "#929CA7"
+      mws-text-muted: "#68727C"
+      mws-text-inverse: "#15171A"
+      mws-border-subtle: "#272D34"
+      mws-border-default: "#343C45"
+      mws-border-strong: "#48535F"
+      mws-border-focus: "rgba(221,176,90,0.80)"
+
+      # Semantic status
+      mws-status-success: "#8CB586"
+      mws-status-info: "#7AB8E1"
+      mws-status-warning: "#DDB05A"
+      mws-status-danger: "#DF7881"
+      mws-status-success-soft: "rgba(140,181,134,0.13)"
+      mws-status-info-soft: "rgba(122,184,225,0.13)"
+      mws-status-warning-soft: "rgba(221,176,90,0.13)"
+      mws-status-danger-soft: "rgba(223,120,129,0.13)"
+
+      # Core HA colors
+      primary-color: "var(--mws-brand-primary)"
+      accent-color: "var(--mws-brand-gold)"
+      primary-background-color: "var(--mws-surface-base)"
+      secondary-background-color: "#13161A"
+      card-background-color: "var(--mws-surface-card)"
+      ha-card-background: "var(--mws-surface-card)"
+      lovelace-background: "var(--mws-surface-base)"
+      primary-text-color: "var(--mws-text-primary)"
+      secondary-text-color: "var(--mws-text-secondary)"
+      disabled-text-color: "var(--mws-text-muted)"
+      divider-color: "var(--mws-border-subtle)"
+      ha-card-border-color: "var(--mws-border-subtle)"
+      state-active-color: "var(--mws-brand-gold)"
+      state-icon-color: "var(--mws-text-tertiary)"
+      state-inactive-color: "var(--mws-text-tertiary)"
+      state-unavailable-color: "var(--mws-text-muted)"
+
+      # Shell
+      app-header-background-color: "var(--mws-surface-nav)"
+      app-header-text-color: "var(--mws-text-primary)"
+      sidebar-background-color: "var(--mws-surface-nav)"
+      sidebar-text-color: "var(--mws-text-secondary)"
+      sidebar-icon-color: "var(--mws-text-tertiary)"
+      sidebar-selected-background-color: "var(--mws-brand-primary-soft)"
+      sidebar-selected-text-color: "var(--mws-brand-primary-hover)"
+      sidebar-selected-icon-color: "var(--mws-brand-primary-hover)"
+
+      # Inputs / controls
+      input-fill-color: "var(--mws-surface-input)"
+      input-ink-color: "var(--mws-text-primary)"
+      input-label-ink-color: "var(--mws-text-secondary)"
+      input-disabled-fill-color: "var(--mws-surface-sunken)"
+      input-disabled-ink-color: "var(--mws-text-muted)"
+      input-idle-line-color: "var(--mws-border-default)"
+      input-hover-line-color: "var(--mws-border-strong)"
+      input-dropdown-icon-color: "var(--mws-text-tertiary)"
+      input-disabled-line-color: "var(--mws-border-subtle)"
+      paper-input-container-color: "var(--mws-text-secondary)"
+      paper-input-container-focus-color: "var(--mws-brand-gold)"
+      paper-input-container-invalid-color: "var(--mws-status-danger)"
+      switch-checked-color: "var(--mws-brand-gold)"
+      switch-checked-button-color: "var(--mws-brand-gold)"
+      switch-checked-track-color: "rgba(221,176,90,0.38)"
+      slider-color: "var(--mws-brand-gold)"
+      slider-secondary-color: "var(--mws-border-default)"
+      paper-slider-knob-color: "var(--mws-brand-gold)"
+      paper-slider-active-color: "var(--mws-brand-gold)"
+      paper-slider-container-color: "var(--mws-border-default)"
+      paper-toggle-button-checked-button-color: "var(--mws-brand-gold)"
+      paper-toggle-button-checked-bar-color: "var(--mws-brand-gold-soft)"
+      paper-toggle-button-unchecked-button-color: "var(--mws-text-tertiary)"
+      paper-toggle-button-unchecked-bar-color: "var(--mws-border-default)"
+
+      # Dialogs / lists / tables / editor
+      paper-dialog-background-color: "var(--mws-surface-elevated)"
+      paper-listbox-background-color: "var(--mws-surface-elevated)"
+      paper-card-background-color: "var(--mws-surface-card)"
+      paper-card-header-color: "var(--mws-text-primary)"
+      paper-tabs-selection-bar-color: "var(--mws-brand-primary)"
+      paper-tab-ink: "var(--mws-text-primary)"
+      paper-item-icon-color: "var(--mws-text-tertiary)"
+      paper-item-icon-active-color: "var(--mws-brand-primary)"
+      paper-item-selected_-_background-color: "var(--mws-brand-primary-soft)"
+      table-row-background-color: "var(--mws-surface-card)"
+      table-row-alternative-background-color: "var(--mws-surface-input)"
+      menu-background-color: "var(--mws-surface-elevated)"
+      select-fill-color: "var(--mws-surface-input)"
+      select-ink-color: "var(--mws-text-primary)"
+      select-label-ink-color: "var(--mws-text-secondary)"
+      data-table-background-color: "var(--mws-surface-card)"
+      data-table-header-background-color: "var(--mws-surface-sunken)"
+      data-table-row-background-color: "var(--mws-surface-card)"
+      code-editor-background-color: "var(--mws-surface-sunken)"
+      code-editor-gutter-color: "var(--mws-surface-card)"
+
+      # MDC / Material 3 compatibility
+      mdc-theme-primary: "var(--mws-brand-primary)"
+      mdc-theme-secondary: "var(--mws-brand-gold)"
+      mdc-theme-surface: "var(--mws-surface-card)"
+      mdc-theme-background: "var(--mws-surface-base)"
+      mdc-theme-on-surface: "var(--mws-text-primary)"
+      mdc-text-field-fill-color: "var(--mws-surface-input)"
+      mdc-text-field-ink-color: "var(--mws-text-primary)"
+      mdc-text-field-label-ink-color: "var(--mws-text-secondary)"
+      mdc-select-fill-color: "var(--mws-surface-input)"
+      mdc-select-ink-color: "var(--mws-text-primary)"
+      mdc-select-label-ink-color: "var(--mws-text-secondary)"
+      mdc-ripple-color: "var(--mws-brand-primary)"
+      md-sys-color-surface: "var(--mws-surface-card)"
+      md-sys-color-surface-container: "var(--mws-surface-card)"
+      md-sys-color-surface-container-low: "var(--mws-surface-base)"
+      md-sys-color-surface-container-high: "var(--mws-surface-elevated)"
+      md-sys-color-surface-container-highest: "var(--mws-surface-input)"
+      md-sys-color-primary: "var(--mws-brand-primary)"
+      md-sys-color-secondary: "var(--mws-brand-gold)"
+      md-sys-color-on-surface: "var(--mws-text-primary)"
+      md-sys-color-on-surface-variant: "var(--mws-text-secondary)"
+      md-sys-color-outline: "var(--mws-border-default)"
+      md-sys-color-outline-variant: "var(--mws-border-subtle)"
+
+      mws-dialog-surface: "rgba(28,32,38,0.96)"
+      mws-dialog-border: "rgba(217,144,150,0.16)"
+      mws-dialog-shadow: "0 28px 80px rgba(0,0,0,0.48)"
+
+  # ---------------------------------------------------------------------------
+  # card-mod: Home Assistant shell
+  # Keep selectors minimal because internal frontend structure may change.
+  # ---------------------------------------------------------------------------
+  card-mod-root: |
+    ha-app-layout,
+    div#view {
+      font-family: var(--mws-font-body);
+      color: var(--mws-text-primary);
+      background: var(--mws-surface-base) !important;
+    }
+
+    app-header,
+    div.header {
+      background: color-mix(in srgb, var(--mws-surface-nav) 97%, transparent) !important;
+      backdrop-filter: blur(16px) saturate(112%);
+      -webkit-backdrop-filter: blur(16px) saturate(112%);
+      border-bottom: 1px solid var(--mws-border-subtle);
+      box-shadow: none !important;
+    }
+
+    app-toolbar,
+    div.toolbar {
+      background: transparent !important;
+    }
+
+    *:focus-visible {
+      outline: 2px solid var(--mws-border-focus) !important;
+      outline-offset: 2px;
+    }
+
+    ::-webkit-scrollbar {
+      width: var(--mws-ui-scrollbar-size);
+      height: var(--mws-ui-scrollbar-size);
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--mws-border-default);
+      border-radius: var(--mws-radius-full);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--mws-border-strong);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+
+  card-mod-sidebar: |
+    :host {
+      font-family: var(--mws-font-body);
+      --sidebar-background-color: var(--mws-surface-nav);
+    }
+
+    a,
+    .paper-item,
+    iron-selector > * {
+      position: relative;
+      border-radius: var(--mws-ui-sidebar-radius);
+      transition:
+        background-color var(--mws-motion-base) var(--mws-motion-ease),
+        color var(--mws-motion-base) var(--mws-motion-ease),
+        transform var(--mws-motion-fast) var(--mws-motion-ease);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      a:hover,
+      .paper-item:hover,
+      iron-selector > *:hover {
+        background: color-mix(in srgb, var(--mws-surface-hover) 78%, transparent);
+      }
+    }
+
+    .selected,
+    [aria-current="page"] {
+      background: var(--mws-brand-primary-soft) !important;
+      color: var(--mws-brand-primary-hover) !important;
+    }
+
+    .selected::before,
+    [aria-current="page"]::before {
+      content: "";
+      position: absolute;
+      inset: 8px auto 8px 0;
+      width: 3px;
+      border-radius: var(--mws-radius-full);
+      background: var(--mws-brand-primary);
+    }
+
+  card-mod-card: |
+    :host {
+      --ha-card-border-radius: var(--mws-radius-lg);
+      --ha-card-border-width: 1px;
+      --ha-card-border-color: var(--mws-border-subtle);
+      --ha-card-box-shadow: var(--mws-shadow-xs);
+    }
+
+    ha-card {
+      font-family: var(--mws-font-body);
+      color: var(--mws-text-primary);
+      background:
+        linear-gradient(
+          180deg,
+          color-mix(in srgb, var(--mws-surface-elevated) 10%, var(--mws-surface-card)),
+          var(--mws-surface-card)
+        );
+      border: 1px solid var(--mws-border-subtle);
+      border-radius: var(--mws-radius-lg);
+      box-shadow: var(--mws-shadow-xs);
+      transition:
+        border-color var(--mws-motion-base) var(--mws-motion-ease),
+        box-shadow var(--mws-motion-base) var(--mws-motion-ease),
+        background-color var(--mws-motion-base) var(--mws-motion-ease);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      ha-card:hover {
+        border-color: var(--mws-border-default);
+      }
+    }
+
+  card-mod-more-info: |
+    ha-dialog,
+    ha-adaptive-dialog {
+      --ha-dialog-border-radius: var(--mws-radius-xl);
+      --backdrop-filter: blur(var(--mws-dialog-blur)) saturate(var(--mws-dialog-saturation));
+      font-family: var(--mws-font-body);
+      color: var(--mws-text-primary);
+    }
+
+    ha-dialog::part(surface),
+    ha-dialog::part(dialog) {
+      background: var(--mws-dialog-surface);
+      border: 1px solid var(--mws-dialog-border);
+      box-shadow: var(--mws-dialog-shadow);
+      transition:
+        box-shadow var(--mws-dialog-transition) var(--mws-motion-ease),
+        border-color var(--mws-dialog-transition) var(--mws-motion-ease);
+    }
+
+  card-mod-dialog: |
+    ha-dialog,
+    ha-adaptive-dialog {
+      --ha-dialog-border-radius: var(--mws-radius-xl);
+      --backdrop-filter: blur(var(--mws-dialog-blur)) saturate(var(--mws-dialog-saturation));
+      font-family: var(--mws-font-body);
+      color: var(--mws-text-primary);
+    }
+
+    ha-dialog::part(surface),
+    ha-dialog::part(dialog) {
+      background: var(--mws-dialog-surface);
+      border: 1px solid var(--mws-dialog-border);
+      box-shadow: var(--mws-dialog-shadow);
+      transition:
+        box-shadow var(--mws-dialog-transition) var(--mws-motion-ease),
+        border-color var(--mws-dialog-transition) var(--mws-motion-ease);
+    }
+
+  card-mod-row: |
+    :host {
+      font-family: var(--mws-font-body);
+      color: var(--mws-text-primary);
+    }
+
+    :host(:hover) {
+      --paper-item-icon-color: var(--mws-brand-gold);
+    }
+
+  card-mod-view: |
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
