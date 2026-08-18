@@ -1,0 +1,196 @@
+                        - background: var(--mws-surface-sunken)
+                        - border: 1px solid var(--mws-border-subtle)
+                      natural:
+                        - grid-area: natural
+                        - align-self: center
+                      left:
+                        - grid-area: left
+                        - align-self: center
+                      right:
+                        - grid-area: right
+                        - align-self: center
+                      overtime:
+                        - grid-area: overtime
+                        - align-self: center
+                      action:
+                        - grid-area: action
+                        - justify-self: end
+                        - margin-top: 8px
+                        - font-size: 11px
+                        - font-weight: 800
+                        - color: var(--mws-status-warning)
+                  card_mod:
+                    style: |
+                      @media (hover: hover) and (pointer: fine) {
+                        ha-card:hover {
+                          transform: translateY(var(--mws-motion-hover-y));
+                          box-shadow: var(--mws-motion-hover-shadow);
+                        }
+                      }
+        card_mod:
+          style: |
+            ha-card {
+              background: transparent !important;
+              border: none !important;
+              box-shadow: none !important;
+              overflow: visible !important;
+            }
+
+      # ---------------------------------------------------------------------
+      # BUILDING SUMMARY
+      # ---------------------------------------------------------------------
+      - type: custom:mod-card
+        view_layout:
+          grid-area: summary
+        card:
+          type: vertical-stack
+          cards:
+            - type: custom:mushroom-title-card
+              title: Building Summary
+              subtitle: Managed rooms currently connected to V1.16
+
+            - type: grid
+              columns: 2
+              square: false
+              cards:
+                - type: custom:mushroom-template-card
+                  primary: Active Rooms
+                  secondary: >-
+                    {{
+                      (1 if states('sensor.it_room_operating_mode') in ['School Hours','Overtime'] else 0)
+                      +
+                      (1 if states('sensor.makerspace_operating_mode') in ['School Hours','Overtime'] else 0)
+                    }} of 2
+                  icon: mdi:office-building-marker-outline
+                  icon_color: blue
+                  tap_action:
+                    action: none
+
+                - type: custom:mushroom-template-card
+                  primary: Rooms in Overtime
+                  secondary: >-
+                    {{
+                      (1 if is_state('input_boolean.it_room_overtime_enabled', 'on') else 0)
+                      +
+                      (1 if is_state('input_boolean.makerspace_overtime_enabled', 'on') else 0)
+                    }} of 2
+                  icon: mdi:clock-plus-outline
+                  icon_color: amber
+                  tap_action:
+                    action: navigate
+                    navigation_path: '#popup-room-overtime'
+
+                - type: custom:mushroom-template-card
+                  primary: Lights ON
+                  secondary: >-
+                    {{
+                      (1 if is_state('switch.it_lamp_switch_zigbee_left', 'on') else 0)
+                      +
+                      (1 if is_state('switch.jh_mkrspace_lamp_sw_left', 'on') else 0)
+                      +
+                      (1 if is_state('switch.jh_mkrspace_lamp_sw_right', 'on') else 0)
+                    }} of 3
+                  icon: mdi:lightbulb-group-outline
+                  icon_color: amber
+                  tap_action:
+                    action: none
+
+                - type: custom:mushroom-template-card
+                  primary: Warnings
+                  secondary: >-
+                    {{
+                      (1 if states('calendar.school_holidays') in ['unknown','unavailable'] else 0)
+                      +
+                      (1 if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] else 0)
+                      +
+                      (1 if states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] else 0)
+                      +
+                      (1 if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] else 0)
+                      +
+                      (1 if states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] else 0)
+                    }} active
+                  icon: mdi:alert-outline
+                  icon_color: >-
+                    {% set n =
+                      (1 if states('calendar.school_holidays') in ['unknown','unavailable'] else 0)
+                      + (1 if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] else 0)
+                      + (1 if states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] else 0)
+                      + (1 if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] else 0)
+                      + (1 if states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] else 0)
+                    %}
+                    {{ 'green' if n == 0 else 'red' }}
+                  tap_action:
+                    action: navigate
+                    navigation_path: '#popup-building-alerts'
+        card_mod:
+          style: |
+            ha-card {
+              height: 100%;
+              background: transparent !important;
+              border: none !important;
+              box-shadow: none !important;
+            }
+
+      # ---------------------------------------------------------------------
+      # ALERTS
+      # ---------------------------------------------------------------------
+      - type: custom:mod-card
+        view_layout:
+          grid-area: alerts
+        card:
+          type: vertical-stack
+          cards:
+            - type: custom:mushroom-title-card
+              title: Alerts
+              subtitle: Availability warnings from current devices
+
+            - type: custom:mushroom-template-card
+              primary: >-
+                {% set n =
+                  (1 if states('calendar.school_holidays') in ['unknown','unavailable'] else 0)
+                  + (1 if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] else 0)
+                  + (1 if states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] else 0)
+                  + (1 if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] else 0)
+                  + (1 if states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] else 0)
+                %}
+                {{ 'All systems available' if n == 0 else n ~ ' warning(s) detected' }}
+              secondary: >-
+                {% set n =
+                  (1 if states('calendar.school_holidays') in ['unknown','unavailable'] else 0)
+                  + (1 if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] else 0)
+                  + (1 if states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] else 0)
+                  + (1 if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] else 0)
+                  + (1 if states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] else 0)
+                %}
+                {% if n == 0 %}
+                  No availability problem is currently detected.
+                {% else %}
+                  Tap to see which entity needs attention.
+                {% endif %}
+              icon: >-
+                {% set n =
+                  (1 if states('calendar.school_holidays') in ['unknown','unavailable'] else 0)
+                  + (1 if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] else 0)
+                  + (1 if states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] else 0)
+                  + (1 if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] else 0)
+                  + (1 if states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] else 0)
+                %}
+                {{ 'mdi:shield-check-outline' if n == 0 else 'mdi:alert-outline' }}
+              icon_color: >-
+                {% set n =
+                  (1 if states('calendar.school_holidays') in ['unknown','unavailable'] else 0)
+                  + (1 if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] else 0)
+                  + (1 if states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] else 0)
+                  + (1 if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] else 0)
+                  + (1 if states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] else 0)
+                %}
+                {{ 'green' if n == 0 else 'red' }}
+              multiline_secondary: true
+              tap_action:
+                action: navigate
+                navigation_path: '#popup-building-alerts'
+              card_mod:
+                style: |
+                  ha-card {
+                    --card-primary-font-size: 13px;
+
