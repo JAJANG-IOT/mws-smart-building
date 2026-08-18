@@ -1,0 +1,344 @@
+# =============================================================================
+# MWS Dashboard Theme
+# Production Lovelace theme for MWS Smart Building dashboards.
+#
+# Scope:
+# - custom MWS dashboards and cards
+# - Mushroom defaults
+# - popup / divider / navbar design tokens
+# - semantic status colors and motion tokens
+#
+# Use at Lovelace VIEW level:
+#   theme: MWS Dashboard
+#
+# Keep Home Assistant system UI on "MWS HAOS UI".
+# =============================================================================
+
+MWS Dashboard:
+  card-mod-theme: "MWS Dashboard"
+
+  # ---------------------------------------------------------------------------
+  # Typography
+  # ---------------------------------------------------------------------------
+  mws-font-display: '"Plus Jakarta Sans", system-ui, sans-serif'
+  mws-font-heading: '"Plus Jakarta Sans", system-ui, sans-serif'
+  mws-font-body: '"Nunito Sans", system-ui, sans-serif'
+  mws-font-quote: '"Lora", Georgia, serif'
+  mws-font-mono: '"SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace'
+
+  ha-font-family-body: 'var(--mws-font-body)'
+  ha-font-family-heading: 'var(--mws-font-heading)'
+  ha-font-family-code: 'var(--mws-font-mono)'
+  ha-card-header-font-family: 'var(--mws-font-heading)'
+
+  mws-text-xs: "11px"
+  mws-text-sm: "12px"
+  mws-text-md: "14px"
+  mws-text-lg: "16px"
+  mws-text-xl: "18px"
+  mws-text-2xl: "22px"
+  mws-text-3xl: "28px"
+
+  # ---------------------------------------------------------------------------
+  # Spacing / sizing
+  # ---------------------------------------------------------------------------
+  mws-space-1: "4px"
+  mws-space-2: "8px"
+  mws-space-3: "12px"
+  mws-space-4: "16px"
+  mws-space-5: "20px"
+  mws-space-6: "24px"
+  mws-space-8: "32px"
+  mws-space-10: "40px"
+
+  mws-control-height-sm: "36px"
+  mws-control-height: "44px"
+  mws-control-height-touch: "48px"
+  mws-icon-size-sm: "32px"
+  mws-icon-size: "40px"
+  mws-icon-size-lg: "48px"
+
+  # ---------------------------------------------------------------------------
+  # Radius / elevation
+  # ---------------------------------------------------------------------------
+  mws-radius-xs: "6px"
+  mws-radius-sm: "9px"
+  mws-radius-md: "12px"
+  mws-radius-lg: "16px"
+  mws-radius-xl: "20px"
+  mws-radius-2xl: "26px"
+  mws-radius-full: "999px"
+
+  mws-shadow-none: "none"
+  mws-shadow-xs: "0 1px 2px rgba(0,0,0,0.18)"
+  mws-shadow-sm: "0 7px 20px rgba(0,0,0,0.20)"
+  mws-shadow-md: "0 14px 36px rgba(0,0,0,0.25)"
+  mws-shadow-float: "0 22px 60px rgba(0,0,0,0.42)"
+
+  # ---------------------------------------------------------------------------
+  # Motion
+  # ---------------------------------------------------------------------------
+  mws-motion-fast: "140ms"
+  mws-motion-base: "190ms"
+  mws-motion-slow: "320ms"
+  mws-motion-pulse: "2200ms"
+  mws-motion-ease: "cubic-bezier(0.22, 1, 0.36, 1)"
+
+  mws-motion-glow: "2600ms"
+  mws-motion-hover-y: "-2px"
+  mws-motion-hover-shadow: "0 10px 28px rgba(0,0,0,0.24)"
+  mws-motion-lamp-glow: "rgba(224,180,91,0.34)"
+  mws-motion-occupancy-glow: "rgba(142,187,139,0.30)"
+  mws-motion-ac-glow: "rgba(123,188,234,0.30)"
+  mws-motion-popup: "320ms"
+  mws-motion-popup-blur: "4px"
+  mws-motion-busy: "2200ms"
+  mws-motion-warning: "2000ms"
+  mws-motion-warning-glow: "rgba(224,180,91,0.28)"
+  mws-motion-danger-glow: "rgba(226,126,134,0.22)"
+  mws-motion-state: "360ms"
+  mws-motion-select: "1800ms"
+  mws-motion-divider: "2400ms"
+  mws-motion-press-scale: "0.985"
+  mws-motion-selected-ring: "rgba(224,180,91,0.24)"
+  mws-motion-navbar: "360ms"
+  mws-motion-weather: "9000ms"
+  mws-motion-notice: "2100ms"
+  mws-motion-popup-backdrop: "220ms"
+  mws-motion-navbar-glow: "rgba(223,147,153,0.18)"
+  mws-motion-weather-glow: "rgba(123,188,234,0.08)"
+  mws-motion-danger-ring: "rgba(226,126,134,0.20)"
+
+  # ---------------------------------------------------------------------------
+  # Brand / semantic colors
+  # Policy:
+  # primary = brand/navigation, gold = selection/attention/overtime/light,
+  # success = healthy/open, info = automation/AC/information,
+  # warning = attention, danger = shutdown/fault/critical only.
+  # ---------------------------------------------------------------------------
+  mws-brand-primary: "#DF9399"
+  mws-brand-primary-hover: "#EEA9AE"
+  mws-brand-primary-soft: "rgba(223,147,153,0.12)"
+  mws-brand-primary-softer: "rgba(223,147,153,0.07)"
+
+  mws-brand-gold: "#E0B45B"
+  mws-brand-gold-hover: "#EDC574"
+  mws-brand-gold-soft: "rgba(224,180,91,0.12)"
+
+  mws-status-success: "#8EBB8B"
+  mws-status-info: "#7BBCEA"
+  mws-status-warning: "#E0B45B"
+  mws-status-danger: "#E27E86"
+  mws-status-success-soft: "rgba(142,187,139,0.13)"
+  mws-status-info-soft: "rgba(123,188,234,0.13)"
+  mws-status-warning-soft: "rgba(224,180,91,0.13)"
+  mws-status-danger-soft: "rgba(226,126,134,0.13)"
+
+  # ---------------------------------------------------------------------------
+  # Surfaces / text / borders
+  # Dashboard intentionally has stronger separation than the system UI theme.
+  # ---------------------------------------------------------------------------
+  mws-surface-base: "#0B0D10"
+  mws-surface-card: "#14171B"
+  mws-surface-elevated: "#191D22"
+  mws-surface-sunken: "#20252C"
+  mws-surface-hover: "#272D35"
+  mws-surface-nav: "#111419"
+  mws-surface-overlay: "rgba(20,23,27,0.94)"
+
+  mws-text-primary: "#F6F7F9"
+  mws-text-secondary: "#C6CCD4"
+  mws-text-tertiary: "#929CA8"
+  mws-text-muted: "#69727D"
+  mws-text-inverse: "#111419"
+
+  mws-border-subtle: "#272D35"
+  mws-border-default: "#353E48"
+  mws-border-strong: "#4B5663"
+  mws-border-focus: "rgba(224,180,91,0.82)"
+
+  mws-icon-bg: "#222831"
+  mws-divider-start: "#46515E"
+  mws-divider-end: "rgba(70,81,94,0)"
+  mws-popup-scrim: "rgba(0,0,0,0.58)"
+
+  # ---------------------------------------------------------------------------
+  # Home Assistant variables inside dashboard views/cards
+  # ---------------------------------------------------------------------------
+  primary-color: "var(--mws-brand-primary)"
+  accent-color: "var(--mws-brand-gold)"
+  primary-background-color: "var(--mws-surface-base)"
+  secondary-background-color: "#101318"
+  card-background-color: "var(--mws-surface-card)"
+  ha-card-background: "var(--mws-surface-card)"
+  lovelace-background: "var(--mws-surface-base)"
+
+  primary-text-color: "var(--mws-text-primary)"
+  secondary-text-color: "var(--mws-text-secondary)"
+  disabled-text-color: "var(--mws-text-muted)"
+  divider-color: "var(--mws-border-subtle)"
+  ha-card-border-color: "var(--mws-border-subtle)"
+  ha-card-border-radius: "var(--mws-radius-lg)"
+  ha-card-border-width: "1px"
+  ha-card-box-shadow: "var(--mws-shadow-xs)"
+
+  state-active-color: "var(--mws-brand-gold)"
+  state-icon-color: "var(--mws-text-tertiary)"
+  state-inactive-color: "var(--mws-text-tertiary)"
+  state-unavailable-color: "var(--mws-text-muted)"
+
+  paper-dialog-background-color: "var(--mws-surface-elevated)"
+  paper-listbox-background-color: "var(--mws-surface-elevated)"
+
+  # ---------------------------------------------------------------------------
+  # Mushroom defaults
+  # ---------------------------------------------------------------------------
+  mush-spacing: "10px"
+  mush-title-font-size: "19px"
+  mush-title-font-weight: "700"
+  mush-title-line-height: "26px"
+  mush-title-color: "var(--mws-text-primary)"
+  mush-subtitle-font-size: "13px"
+  mush-subtitle-font-weight: "600"
+  mush-subtitle-line-height: "18px"
+  mush-subtitle-color: "var(--mws-text-secondary)"
+  mush-card-primary-font-size: "13px"
+  mush-card-secondary-font-size: "12px"
+  mush-card-primary-font-weight: "700"
+  mush-card-secondary-font-weight: "600"
+  mush-card-primary-line-height: "18px"
+  mush-card-secondary-line-height: "16px"
+  mush-card-primary-color: "var(--mws-text-primary)"
+  mush-card-secondary-color: "var(--mws-text-secondary)"
+  mush-chip-spacing: "7px"
+  mush-chip-padding: "0 0.38em"
+  mush-chip-height: "34px"
+  mush-chip-border-radius: "var(--mws-radius-full)"
+  mush-chip-border-width: "1px"
+  mush-chip-border-color: "var(--mws-border-subtle)"
+  mush-chip-box-shadow: "none"
+  mush-chip-font-weight: "700"
+  mush-chip-background: "var(--mws-surface-sunken)"
+  mush-control-border-radius: "var(--mws-radius-md)"
+  mush-control-height: "40px"
+  mush-control-spacing: "10px"
+  mush-icon-border-radius: "50%"
+  mush-icon-size: "38px"
+  mush-icon-symbol-size: "0.58em"
+
+  mush-rgb-red: "226, 126, 134"
+  mush-rgb-pink: "216, 135, 140"
+  mush-rgb-blue: "123, 188, 234"
+  mush-rgb-light-blue: "143, 205, 241"
+  mush-rgb-teal: "92, 183, 177"
+  mush-rgb-green: "142, 187, 139"
+  mush-rgb-amber: "224, 180, 91"
+  mush-rgb-orange: "221, 155, 78"
+  mush-rgb-grey: "142, 152, 165"
+  mush-rgb-dark-grey: "103, 112, 124"
+  mush-rgb-info: "var(--mush-rgb-blue)"
+  mush-rgb-success: "var(--mush-rgb-green)"
+  mush-rgb-warning: "var(--mush-rgb-amber)"
+  mush-rgb-danger: "var(--mush-rgb-red)"
+  mush-rgb-state-light: "var(--mush-rgb-amber)"
+  mush-rgb-state-switch: "var(--mush-rgb-blue)"
+  mush-rgb-state-entity: "var(--mush-rgb-blue)"
+  mush-rgb-disabled: "104, 114, 125"
+
+  # ---------------------------------------------------------------------------
+  # Dashboard-only card-mod styling
+  # Intentionally no root/sidebar overrides here.
+  # ---------------------------------------------------------------------------
+  card-mod-card: |
+    :host {
+      --ha-card-border-radius: var(--mws-radius-lg);
+      --ha-card-border-width: 1px;
+      --ha-card-border-color: var(--mws-border-subtle);
+      --ha-card-box-shadow: var(--mws-shadow-xs);
+    }
+
+    ha-card {
+      font-family: var(--mws-font-body);
+      color: var(--mws-text-primary);
+      background:
+        linear-gradient(
+          180deg,
+          color-mix(in srgb, var(--mws-surface-elevated) 18%, var(--mws-surface-card)),
+          var(--mws-surface-card)
+        );
+      border: 1px solid var(--mws-border-subtle);
+      border-radius: var(--mws-radius-lg);
+      box-shadow: var(--mws-shadow-xs);
+      overflow: hidden;
+      transition:
+        border-color var(--mws-motion-base) var(--mws-motion-ease),
+        box-shadow var(--mws-motion-base) var(--mws-motion-ease),
+        transform var(--mws-motion-base) var(--mws-motion-ease);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      ha-card:hover {
+        border-color: var(--mws-border-default);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      ha-card {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+  card-mod-view: |
+    hui-view {
+      font-family: var(--mws-font-body);
+      color: var(--mws-text-primary);
+      background:
+        radial-gradient(
+          circle at 8% -12%,
+          color-mix(in srgb, var(--mws-brand-primary) 5%, transparent) 0%,
+          transparent 30%
+        ),
+        radial-gradient(
+          circle at 94% -10%,
+          color-mix(in srgb, var(--mws-status-info) 4%, transparent) 0%,
+          transparent 27%
+        ),
+        var(--mws-surface-base) !important;
+    }
+
+    *:focus-visible {
+      outline: 2px solid var(--mws-border-focus) !important;
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+  card-mod-more-info: |
+    ha-dialog,
+    ha-adaptive-dialog {
+      --ha-dialog-border-radius: var(--mws-radius-xl);
+      font-family: var(--mws-font-body);
+      color: var(--mws-text-primary);
+    }
+
+  card-mod-dialog: |
+    ha-dialog,
+    ha-adaptive-dialog {
+      --ha-dialog-border-radius: var(--mws-radius-xl);
+      font-family: var(--mws-font-body);
+      color: var(--mws-text-primary);
+    }
+
+  card-mod-row: |
+    :host {
+      font-family: var(--mws-font-body);
+      color: var(--mws-text-primary);
+    }
