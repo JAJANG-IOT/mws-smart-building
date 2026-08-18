@@ -1,0 +1,160 @@
+                      health:
+                        - grid-area: health
+                        - justify-self: end
+                        - align-self: start
+                        - padding: 6px 9px
+                        - border-radius: 999px
+                        - font-size: 10px
+                        - font-weight: 800
+                        - letter-spacing: .05em
+                        - color: >-
+                            [[[
+                              const bad = ['unknown','unavailable'];
+                              const warning = bad.includes(states['binary_sensor.it_motion_sensor_zigbee_occupancy']?.state) || bad.includes(states['switch.it_lamp_switch_zigbee_left']?.state);
+                              return warning ? 'var(--mws-status-warning)' : 'var(--mws-status-success)';
+                            ]]]
+                        - background: var(--mws-surface-sunken)
+                        - border: 1px solid var(--mws-border-subtle)
+                      occupancy:
+                        - grid-area: occupancy
+                        - align-self: center
+                      light:
+                        - grid-area: light
+                        - align-self: center
+                      ac:
+                        - grid-area: ac
+                        - align-self: center
+                      overtime:
+                        - grid-area: overtime
+                        - align-self: center
+                      action:
+                        - grid-area: action
+                        - justify-self: end
+                        - margin-top: 8px
+                        - font-size: 11px
+                        - font-weight: 800
+                        - color: var(--mws-status-info)
+                  card_mod:
+                    style: |
+                      @media (hover: hover) and (pointer: fine) {
+                        ha-card:hover {
+                          transform: translateY(var(--mws-motion-hover-y));
+                          box-shadow: var(--mws-motion-hover-shadow);
+                        }
+                      }
+
+                - type: custom:button-card
+                  entity: sensor.makerspace_operating_mode
+                  name: Makerspace
+                  icon: mdi:tools
+                  show_state: false
+                  show_name: false
+                  show_label: false
+                  tap_action:
+                    action: navigate
+                    navigation_path: /lovelace/makerspace-jh
+                  hold_action:
+                    action: navigate
+                    navigation_path: '#popup-room-overtime'
+                  custom_fields:
+                    room_title: Makerspace
+                    room_mode: |
+                      [[[
+                        return states['sensor.makerspace_operating_mode']?.state || 'Unknown';
+                      ]]]
+                    health: |
+                      [[[
+                        const bad = ['unknown','unavailable'];
+                        const warning = bad.includes(states['switch.jh_mkrspace_lamp_sw_left']?.state) || bad.includes(states['switch.jh_mkrspace_lamp_sw_right']?.state);
+                        return warning ? 'WARNING' : 'HEALTHY';
+                      ]]]
+                    natural: |
+                      [[[
+                        const value = states['sensor.makerspace_light_condition']?.state || 'Unknown';
+                        return `<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mws-text-muted)">Natural Light</span><strong style="font-size:13px;color:var(--mws-text-primary)">${value}</strong></div>`;
+                      ]]]
+                    left: |
+                      [[[
+                        const s = states['switch.jh_mkrspace_lamp_sw_left']?.state || 'unknown';
+                        return `<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mws-text-muted)">Left Lamp</span><strong style="font-size:13px;color:${s === 'on' ? 'var(--mws-brand-gold)' : 'var(--mws-text-primary)'}">${s.toUpperCase()}</strong></div>`;
+                      ]]]
+                    right: |
+                      [[[
+                        const s = states['switch.jh_mkrspace_lamp_sw_right']?.state || 'unknown';
+                        return `<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mws-text-muted)">Right Lamp</span><strong style="font-size:13px;color:${s === 'on' ? 'var(--mws-brand-gold)' : 'var(--mws-text-primary)'}">${s.toUpperCase()}</strong></div>`;
+                      ]]]
+                    overtime: |
+                      [[[
+                        const on = states['input_boolean.makerspace_overtime_enabled']?.state === 'on';
+                        const end = (states['input_datetime.makerspace_overtime_end']?.state || '').slice(0,5);
+                        const value = on ? `Until ${end}` : 'No Overtime';
+                        return `<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mws-text-muted)">Overtime</span><strong style="font-size:13px;color:${on ? 'var(--mws-status-warning)' : 'var(--mws-text-primary)'}">${value}</strong></div>`;
+                      ]]]
+                    action: Open Room →
+                  styles:
+                    card:
+                      - min-height: 170px
+                      - padding: 20px 22px
+                      - border-radius: 18px
+                      - border: 1px solid var(--mws-border-default)
+                      - border-top: >-
+                          [[[
+                            const bad = ['unknown','unavailable'];
+                            const warning = bad.includes(states['switch.jh_mkrspace_lamp_sw_left']?.state) || bad.includes(states['switch.jh_mkrspace_lamp_sw_right']?.state);
+                            if (warning) return '3px solid var(--mws-status-warning)';
+                            if (['School Hours','Overtime'].includes(states['sensor.makerspace_operating_mode']?.state)) return '3px solid var(--mws-status-warning)';
+                            return '3px solid var(--mws-border-default)';
+                          ]]]
+                      - background: linear-gradient(145deg, color-mix(in srgb, var(--mws-status-warning) 3%, var(--mws-surface-card)), var(--mws-surface-card))
+                      - box-shadow: var(--mws-shadow-xs)
+                      - cursor: pointer
+                      - transition: transform var(--mws-motion-base) var(--mws-motion-ease), box-shadow var(--mws-motion-base) ease
+                    grid:
+                      - grid-template-areas: '"i room_title room_title health" "i room_mode room_mode health" "natural left right overtime" "action action action action"'
+                      - grid-template-columns: 56px repeat(3, minmax(0, 1fr))
+                      - grid-template-rows: min-content min-content 1fr min-content
+                      - column-gap: 16px
+                      - row-gap: 6px
+                    icon:
+                      - width: 25px
+                      - color: var(--mws-status-warning)
+                    img_cell:
+                      - grid-area: i
+                      - width: 48px
+                      - height: 48px
+                      - border-radius: 14px
+                      - align-self: start
+                      - background: color-mix(in srgb, var(--mws-status-warning) 12%, var(--mws-surface-sunken))
+                    custom_fields:
+                      room_title:
+                        - grid-area: room_title
+                        - justify-self: start
+                        - align-self: end
+                        - font-family: var(--mws-font-heading)
+                        - font-size: 17px
+                        - font-weight: 800
+                        - color: var(--mws-text-primary)
+                      room_mode:
+                        - grid-area: room_mode
+                        - justify-self: start
+                        - align-self: start
+                        - font-family: var(--mws-font-body)
+                        - font-size: 12px
+                        - font-weight: 600
+                        - color: var(--mws-text-secondary)
+                      health:
+                        - grid-area: health
+                        - justify-self: end
+                        - align-self: start
+                        - padding: 6px 9px
+                        - border-radius: 999px
+                        - font-size: 10px
+                        - font-weight: 800
+                        - letter-spacing: .05em
+                        - color: >-
+                            [[[
+                              const bad = ['unknown','unavailable'];
+                              const warning = bad.includes(states['switch.jh_mkrspace_lamp_sw_left']?.state) || bad.includes(states['switch.jh_mkrspace_lamp_sw_right']?.state);
+                              return warning ? 'var(--mws-status-warning)' : 'var(--mws-status-success)';
+                            ]]]
+
