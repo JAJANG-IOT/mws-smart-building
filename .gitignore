@@ -1,0 +1,40 @@
+# Home Assistant secrets and runtime data
+secrets.yaml
+.storage/
+.cloud/
+.google.token
+
+# Databases, logs, locks and runtime files
+*.db
+*.db-shm
+*.db-wal
+*.log
+*.log.*
+.homeassistant.lock
+.homeassistant_version
+
+# Backups and archives
+backups/
+backup/
+*.tar
+*.tar.gz
+*.zip
+*.rar
+
+# Temporary/editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Python/cache artifacts
+__pycache__/
+*.pyc
+
+# Local-only environment files
+.env
+.env.*
+!.env.example
