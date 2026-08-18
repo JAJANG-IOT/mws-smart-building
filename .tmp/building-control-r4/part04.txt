@@ -1,0 +1,174 @@
+                  confirm_text: Force Close
+                  dismiss_text: Cancel
+              card_mod:
+                style: |
+                  ha-card {
+                    min-height: 92px;
+                    cursor: pointer;
+                    border: 1px solid color-mix(in srgb, var(--mws-status-danger) 72%, var(--mws-border-default));
+                    border-left: 4px solid var(--mws-status-danger);
+                    background:
+                      linear-gradient(135deg,
+                        color-mix(in srgb, var(--mws-status-danger) 10%, var(--mws-surface-card)),
+                        var(--mws-surface-card));
+                  }
+
+            - type: custom:mushroom-template-card
+              entity: input_boolean.school_force_closed
+              primary: Resume Normal Schedule
+              secondary: >-
+                {% if is_state(entity, 'on') %}
+                  Force Close is active - resume when the building is safe
+                {% else %}
+                  Normal schedule is already active
+                {% endif %}
+              icon: mdi:restore
+              icon_color: >-
+                {{ 'blue' if is_state(entity, 'on') else 'grey' }}
+              multiline_secondary: true
+              tap_action:
+                action: perform-action
+                perform_action: script.school_resume_normal_schedule
+                confirmation:
+                  title: Resume normal schedule?
+                  text: The global Force Closed state will be cleared.
+                  confirm_text: Resume
+                  dismiss_text: Cancel
+              card_mod:
+                style: |
+                  ha-card {
+                    min-height: 82px;
+                    cursor: pointer;
+                  }
+        card_mod:
+          style: |
+            ha-card {
+              height: 100%;
+              background: transparent !important;
+              border: none !important;
+              box-shadow: none !important;
+            }
+
+      # ---------------------------------------------------------------------
+      # ROOM OVERVIEW
+      # ---------------------------------------------------------------------
+      - type: custom:mod-card
+        view_layout:
+          grid-area: rooms
+        card:
+          type: vertical-stack
+          cards:
+            - type: custom:mushroom-title-card
+              title: Room Overview
+              subtitle: Live room status from the current Home Assistant entities
+
+            - type: custom:layout-card
+              layout_type: custom:grid-layout
+              layout:
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+                gap: 12px
+                mediaquery:
+                  "(max-width: 760px)":
+                    grid-template-columns: 1fr
+              cards:
+                - type: custom:button-card
+                  entity: sensor.it_room_operating_mode
+                  name: IT Room
+                  icon: mdi:desktop-tower-monitor
+                  show_state: false
+                  show_name: false
+                  show_label: false
+                  tap_action:
+                    action: navigate
+                    navigation_path: /lovelace/it-room
+                  hold_action:
+                    action: navigate
+                    navigation_path: '#popup-room-overtime'
+                  custom_fields:
+                    room_title: IT Room
+                    room_mode: |
+                      [[[
+                        return states['sensor.it_room_operating_mode']?.state || 'Unknown';
+                      ]]]
+                    health: |
+                      [[[
+                        const bad = ['unknown','unavailable'];
+                        const warning = bad.includes(states['binary_sensor.it_motion_sensor_zigbee_occupancy']?.state) || bad.includes(states['switch.it_lamp_switch_zigbee_left']?.state);
+                        return warning ? 'WARNING' : 'HEALTHY';
+                      ]]]
+                    occupancy: |
+                      [[[
+                        const s = states['binary_sensor.it_motion_sensor_zigbee_occupancy']?.state;
+                        const value = ['unknown','unavailable'].includes(s) ? 'Unavailable' : (s === 'on' ? 'Occupied' : 'No Motion');
+                        return `<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mws-text-muted)">Occupancy</span><strong style="font-size:13px;color:var(--mws-text-primary)">${value}</strong></div>`;
+                      ]]]
+                    light: |
+                      [[[
+                        const s = states['switch.it_lamp_switch_zigbee_left']?.state || 'unknown';
+                        return `<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mws-text-muted)">Lighting</span><strong style="font-size:13px;color:${s === 'on' ? 'var(--mws-brand-gold)' : 'var(--mws-text-primary)'}">${s.toUpperCase()}</strong></div>`;
+                      ]]]
+                    ac: |
+                      [[[
+                        const on = states['input_boolean.it_room_ac_expected_state']?.state === 'on';
+                        return `<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mws-text-muted)">Air Conditioner</span><strong style="font-size:13px;color:${on ? 'var(--mws-status-info)' : 'var(--mws-text-primary)'}">Expected ${on ? 'ON' : 'OFF'}</strong></div>`;
+                      ]]]
+                    overtime: |
+                      [[[
+                        const on = states['input_boolean.it_room_overtime_enabled']?.state === 'on';
+                        const end = (states['input_datetime.it_room_overtime_end']?.state || '').slice(0,5);
+                        const value = on ? `Until ${end}` : 'No Overtime';
+                        return `<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mws-text-muted)">Overtime</span><strong style="font-size:13px;color:${on ? 'var(--mws-status-warning)' : 'var(--mws-text-primary)'}">${value}</strong></div>`;
+                      ]]]
+                    action: Open Room →
+                  styles:
+                    card:
+                      - min-height: 170px
+                      - padding: 20px 22px
+                      - border-radius: 18px
+                      - border: 1px solid var(--mws-border-default)
+                      - border-top: >-
+                          [[[
+                            const bad = ['unknown','unavailable'];
+                            const warning = bad.includes(states['binary_sensor.it_motion_sensor_zigbee_occupancy']?.state) || bad.includes(states['switch.it_lamp_switch_zigbee_left']?.state);
+                            if (warning) return '3px solid var(--mws-status-warning)';
+                            if (['School Hours','Overtime'].includes(states['sensor.it_room_operating_mode']?.state)) return '3px solid var(--mws-status-info)';
+                            return '3px solid var(--mws-border-default)';
+                          ]]]
+                      - background: linear-gradient(145deg, color-mix(in srgb, var(--mws-status-info) 4%, var(--mws-surface-card)), var(--mws-surface-card))
+                      - box-shadow: var(--mws-shadow-xs)
+                      - cursor: pointer
+                      - transition: transform var(--mws-motion-base) var(--mws-motion-ease), box-shadow var(--mws-motion-base) ease
+                    grid:
+                      - grid-template-areas: '"i room_title room_title health" "i room_mode room_mode health" "occupancy light ac overtime" "action action action action"'
+                      - grid-template-columns: 56px repeat(3, minmax(0, 1fr))
+                      - grid-template-rows: min-content min-content 1fr min-content
+                      - column-gap: 16px
+                      - row-gap: 6px
+                    icon:
+                      - width: 25px
+                      - color: var(--mws-status-info)
+                    img_cell:
+                      - grid-area: i
+                      - width: 48px
+                      - height: 48px
+                      - border-radius: 14px
+                      - align-self: start
+                      - background: color-mix(in srgb, var(--mws-status-info) 12%, var(--mws-surface-sunken))
+                    custom_fields:
+                      room_title:
+                        - grid-area: room_title
+                        - justify-self: start
+                        - align-self: end
+                        - font-family: var(--mws-font-heading)
+                        - font-size: 17px
+                        - font-weight: 800
+                        - color: var(--mws-text-primary)
+                      room_mode:
+                        - grid-area: room_mode
+                        - justify-self: start
+                        - align-self: start
+                        - font-family: var(--mws-font-body)
+                        - font-size: 12px
+                        - font-weight: 600
+                        - color: var(--mws-text-secondary)
+
