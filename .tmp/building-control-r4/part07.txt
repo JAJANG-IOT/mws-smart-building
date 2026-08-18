@@ -1,0 +1,251 @@
+                    --card-secondary-font-size: 12px;
+                    --card-primary-font-weight: 800;
+                    min-height: 118px;
+                    cursor: pointer;
+                  }
+
+            - type: custom:mushroom-template-card
+              entity: sensor.school_schedule_status
+              primary: School Schedule
+              secondary: >-
+                {{ states(entity) }} -
+                {{ 'Regular hours open' if is_state('binary_sensor.school_regular_hours_open', 'on') else 'Regular hours closed' }}
+              icon: mdi:calendar-school
+              icon_color: >-
+                {% if is_state('input_boolean.school_force_closed', 'on') %}
+                  red
+                {% elif is_state('calendar.school_holidays', 'on') %}
+                  amber
+                {% elif is_state('binary_sensor.school_regular_hours_open', 'on') %}
+                  green
+                {% else %}
+                  blue
+                {% endif %}
+              tap_action:
+                action: navigate
+                navigation_path: '#popup-schedule-settings'
+        card_mod:
+          style: |
+            ha-card {
+              height: 100%;
+              background: transparent !important;
+              border: none !important;
+              box-shadow: none !important;
+            }
+
+      # ---------------------------------------------------------------------
+      # QUICK ACTIONS
+      # ---------------------------------------------------------------------
+      - type: custom:mod-card
+        view_layout:
+          grid-area: actions
+        card:
+          type: vertical-stack
+          cards:
+            - type: custom:mushroom-title-card
+              title: Quick Actions
+              subtitle: Common administrator actions
+
+            - type: grid
+              columns: 2
+              square: false
+              cards:
+                - type: custom:mushroom-template-card
+                  primary: Manage Holidays
+                  secondary: Open School Holidays calendar
+                  icon: mdi:calendar-edit
+                  icon_color: blue
+                  tap_action:
+                    action: navigate
+                    navigation_path: /calendar?disable_km
+
+                - type: custom:mushroom-template-card
+                  primary: Schedule Settings
+                  secondary: Weekday, Saturday and Early Close
+                  icon: mdi:calendar-clock
+                  icon_color: blue
+                  tap_action:
+                    action: navigate
+                    navigation_path: '#popup-schedule-settings'
+
+                - type: custom:mushroom-template-card
+                  primary: Room Overtime
+                  secondary: Set flexible overtime end times
+                  icon: mdi:clock-plus-outline
+                  icon_color: amber
+                  tap_action:
+                    action: navigate
+                    navigation_path: '#popup-room-overtime'
+
+                - type: custom:mushroom-template-card
+                  primary: Open IT Room
+                  secondary: Go to the current IT Room dashboard
+                  icon: mdi:desktop-tower-monitor
+                  icon_color: blue
+                  tap_action:
+                    action: navigate
+                    navigation_path: /lovelace/it-room
+
+                - type: custom:mushroom-template-card
+                  primary: Open Makerspace
+                  secondary: Go to the current Makerspace dashboard
+                  icon: mdi:tools
+                  icon_color: amber
+                  tap_action:
+                    action: navigate
+                    navigation_path: /lovelace/makerspace-jh
+
+            - type: custom:mushroom-template-card
+              primary: Force Close School
+              secondary: Close all managed rooms and cancel overtime
+              icon: mdi:power
+              icon_color: red
+              tap_action:
+                action: perform-action
+                perform_action: script.school_force_close_now
+                confirmation:
+                  title: Force close the school?
+                  text: This closes managed rooms and cancels overtime.
+                  confirm_text: Force Close
+                  dismiss_text: Cancel
+              card_mod:
+                style: |
+                  ha-card {
+                    --card-primary-font-size: 13px;
+                    --card-secondary-font-size: 12px;
+                    --card-primary-font-weight: 800;
+                    min-height: 78px;
+                    cursor: pointer;
+                    border: 1px solid color-mix(in srgb, var(--mws-status-danger) 70%, var(--mws-border-default));
+                    border-left: 4px solid var(--mws-status-danger);
+                    background:
+                      linear-gradient(135deg,
+                        color-mix(in srgb, var(--mws-status-danger) 9%, var(--mws-surface-card)),
+                        var(--mws-surface-card));
+                  }
+        card_mod:
+          style: |
+            ha-card {
+              height: 100%;
+              background: transparent !important;
+              border: none !important;
+              box-shadow: none !important;
+            }
+
+      # ---------------------------------------------------------------------
+      # POPUP - SCHEDULE SETTINGS
+      # ---------------------------------------------------------------------
+      - type: custom:bubble-card
+        card_type: pop-up
+        hash: '#popup-schedule-settings'
+        name: School Schedule Settings
+        icon: mdi:calendar-clock
+        popup_mode: adaptive-dialog
+        width_desktop: 760px
+        show_close_button: false
+        close_by_clicking_outside: true
+        styles: |
+          .bubble-close-button,
+          .bubble-header-actions {
+            display: none !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+          }
+
+          #root.is-popup-opened .bubble-pop-up-background {
+            border-top: 3px solid var(--mws-status-info) !important;
+            background:
+              linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--mws-status-info) 5%, var(--mws-surface-elevated)),
+                var(--mws-surface-elevated)
+              ) !important;
+            border: 1px solid var(--mws-border-default) !important;
+            box-shadow: var(--mws-shadow-float) !important;
+          }
+
+          .bubble-backdrop {
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+          }
+
+          #root.is-popup-opened .bubble-pop-up-container {
+            animation: mws-building-popup-up var(--mws-motion-popup) var(--mws-motion-ease) both;
+          }
+
+          @keyframes mws-building-popup-up {
+            from {
+              opacity: 0;
+              translate: 0 10px;
+              filter: blur(var(--mws-motion-popup-blur));
+            }
+            to {
+              opacity: 1;
+              translate: 0 0;
+              filter: blur(0);
+            }
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            #root.is-popup-opened .bubble-pop-up-container {
+              animation: none !important;
+              translate: 0 0 !important;
+              filter: none !important;
+            }
+          }
+        cards:
+          - type: custom:mushroom-title-card
+            title: Default Schedule
+            subtitle: These settings remain in effect until you change them
+
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mws-time-wheel-card
+                entity: input_datetime.school_weekday_close_time
+                title: Weekday Close
+                subtitle: Default Monday-Friday closing time
+                minute_step: 5
+                accent: info
+
+              - type: custom:mushroom-template-card
+                entity: input_boolean.school_saturday_open
+                primary: Saturday School
+                secondary: >-
+                  {{ 'Enabled' if is_state(entity, 'on') else 'Disabled' }}
+                icon: mdi:calendar-weekend
+                icon_color: >-
+                  {{ 'green' if is_state(entity, 'on') else 'grey' }}
+                tap_action:
+                  action: toggle
+                  confirmation:
+                    text: Change Saturday school status?
+
+              - type: custom:mws-time-wheel-card
+                entity: input_datetime.school_saturday_close_time
+                title: Saturday Close
+                subtitle: Used when Saturday School is enabled
+                minute_step: 5
+                accent: gold
+
+              - type: custom:mushroom-template-card
+                entity: sensor.school_today_close_time
+                primary: Effective Close Today
+                secondary: >-
+                  {{ states(entity) }} - {{ state_attr(entity, 'source') | default('Schedule', true) }}
+                icon: mdi:clock-check-outline
+                icon_color: green
+                tap_action:
+                  action: more-info
+
+          - type: custom:mushroom-title-card
+            title: Today Override
+            subtitle: Early Close resets automatically after midnight
+
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+
