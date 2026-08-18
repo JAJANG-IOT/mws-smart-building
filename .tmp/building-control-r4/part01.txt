@@ -1,0 +1,264 @@
+# =============================================================================
+# MWS BUILDING CONTROL DASHBOARD - UI REFINEMENT CANDIDATE R1
+# =============================================================================
+# Uses the existing V1.16 backend only. No new helper is required.
+# Candidate only: test locally first; do not treat as Git baseline until approved.
+#
+# Required custom cards / resources:
+# - Layout Card / custom:grid-layout
+# - Mushroom
+# - button-card
+# - Bubble Card
+# - card-mod / mod-card
+# - Navbar Card
+# - Kiosk Mode
+# - MWS Time Wheel Card v1.0.0
+#   Resource: /local/mws/cards/mws-time-wheel-card.js?v=1.0.0 (JavaScript Module)
+#
+# Required backend entities:
+# Global schedule:
+# - input_datetime.school_weekday_close_time
+# - input_boolean.school_saturday_open
+# - input_datetime.school_saturday_close_time
+# - input_boolean.school_early_close_enabled
+# - input_datetime.school_early_close_time
+# - input_boolean.school_force_closed
+# - binary_sensor.school_operating_day
+# - binary_sensor.school_regular_hours_open
+# - sensor.school_today_close_time
+# - sensor.school_schedule_status
+# - calendar.school_holidays
+# - script.school_force_close_now
+# - script.school_resume_normal_schedule
+#
+# IT Room:
+# - sensor.it_room_operating_mode
+# - sensor.it_room_automation_status
+# - sensor.it_room_light_condition
+# - binary_sensor.it_motion_sensor_zigbee_occupancy
+# - switch.it_lamp_switch_zigbee_left
+# - input_boolean.it_room_ac_expected_state
+# - input_boolean.it_room_overtime_enabled
+# - input_datetime.it_room_overtime_end
+#
+# Makerspace:
+# - sensor.makerspace_operating_mode
+# - sensor.makerspace_automation_status
+# - sensor.makerspace_light_condition
+# - switch.jh_mkrspace_lamp_sw_left
+# - switch.jh_mkrspace_lamp_sw_right
+# - input_boolean.makerspace_overtime_enabled
+# - input_datetime.makerspace_overtime_end
+#
+# Navigation paths used below:
+# - IT Room: /lovelace/it-room
+# - Makerspace: /lovelace/makerspace-jh
+# Change those two paths if your dashboard URL is different.
+#
+# V1.16 UI note:
+# Schedule and overtime time editing uses MWS Time Wheel Card v1.0.0.
+# The wheel writes directly to the existing input_datetime helpers, so no
+# backend/package changes are required.
+# =============================================================================
+
+kiosk_mode:
+  hide_header: false
+  hide_sidebar: false
+
+navbar-templates:
+  mws_building_desktop_v1_16:
+    desktop:
+      mode: floating
+      position: bottom
+      min_width: 900
+      show_labels: true
+      show_popup_label_backgrounds: false
+    mobile:
+      hidden: true
+    haptic: true
+    layout:
+      reflect_child_state: true
+      auto_padding:
+        enabled: true
+        desktop_px: 92
+        mobile_px: 0
+    routes:
+      - icon: mdi:office-building-cog-outline
+        icon_selected: mdi:office-building-cog
+        label: Building
+        tap_action:
+          action: custom-js-action
+          code: |
+            [[[
+              const p = window.location.pathname.split('/').filter(Boolean);
+              const base = p.length ? `/${p[0]}` : '/lovelace';
+              window.location.href = `${base}/building-control`;
+            ]]]
+      - icon: mdi:desktop-tower-monitor
+        label: IT Room
+        tap_action:
+          action: custom-js-action
+          code: |
+            [[[
+              const p = window.location.pathname.split('/').filter(Boolean);
+              const base = p.length ? `/${p[0]}` : '/lovelace';
+              window.location.href = `${base}/it-room`;
+            ]]]
+      - icon: mdi:tools
+        label: Makerspace
+        tap_action:
+          action: custom-js-action
+          code: |
+            [[[
+              const p = window.location.pathname.split('/').filter(Boolean);
+              const base = p.length ? `/${p[0]}` : '/lovelace';
+              window.location.href = `${base}/makerspace-jh`;
+            ]]]
+      - icon: mdi:monitor
+        label: Display
+        tap_action:
+          action: open-popup
+        popup:
+          - icon: mdi:fullscreen
+            label: Fullscreen
+            tap_action:
+              action: custom-js-action
+              code: |
+                [[[ window.location.href = `${window.location.pathname}?kiosk`; ]]]
+          - icon: mdi:fullscreen-exit
+            label: Standard UI
+            tap_action:
+              action: custom-js-action
+              code: |
+                [[[ window.location.href = `${window.location.pathname}?disable_km`; ]]]
+      - icon: mdi:bell-outline
+        label: Alerts
+        tap_action:
+          action: navigate
+          navigation_path: '#popup-building-alerts'
+      - icon: mdi:cog-outline
+        label: Settings
+        tap_action:
+          action: custom-js-action
+          code: |
+            [[[
+              window.location.href = `${window.location.origin}/config/dashboard?disable_km`;
+            ]]]
+    styles: |
+      .navbar {
+        --navbar-primary-color: var(--mws-brand-primary);
+        --navbar-border-radius: 20px;
+        --navbar-background-color: color-mix(in srgb, var(--mws-surface-elevated) 95%, transparent);
+        --navbar-route-icon-size: 23px;
+        --navbar-box-shadow-desktop: var(--mws-shadow-float);
+      }
+
+      .navbar-card.desktop.floating {
+        border: 1px solid var(--mws-border-default) !important;
+        backdrop-filter: blur(16px) saturate(118%);
+        -webkit-backdrop-filter: blur(16px) saturate(118%);
+      }
+
+      .button {
+        transition:
+          transform var(--mws-motion-fast) var(--mws-motion-ease),
+          background-color var(--mws-motion-base) ease,
+          box-shadow var(--mws-motion-base) ease;
+      }
+
+      .button.active {
+        background: var(--mws-brand-primary-soft) !important;
+        box-shadow:
+          inset 0 0 0 1px color-mix(in srgb, var(--mws-brand-primary) 28%, transparent),
+          0 7px 18px var(--mws-motion-navbar-glow);
+      }
+
+      .icon.active,
+      .label.active {
+        color: var(--mws-brand-primary-hover) !important;
+      }
+
+views:
+  - title: Building Control
+    path: building-control
+    icon: mdi:office-building-cog
+    theme: MWS Dashboard
+    type: custom:grid-layout
+
+    layout:
+      grid-template-columns: repeat(12, minmax(0, 1fr))
+      grid-template-areas: |
+        "hero hero hero hero hero hero hero hero weather weather weather weather"
+        "schedule schedule schedule schedule schedule schedule schedule schedule schedule safety safety safety"
+        "rooms rooms rooms rooms rooms rooms rooms rooms rooms rooms rooms rooms"
+        "summary summary summary summary alerts alerts alerts alerts actions actions actions actions"
+        "navbar navbar navbar navbar navbar navbar navbar navbar navbar navbar navbar navbar"
+      gap: 18px
+      padding: 18px 22px 132px
+      align-items: stretch
+      mediaquery:
+        "(max-width: 1100px)":
+          grid-template-columns: repeat(6, minmax(0, 1fr))
+          grid-template-areas: |
+            "hero hero hero hero weather weather"
+            "schedule schedule schedule schedule schedule schedule"
+            "safety safety safety safety safety safety"
+            "rooms rooms rooms rooms rooms rooms"
+            "summary summary summary alerts alerts alerts"
+            "actions actions actions actions actions actions"
+            "navbar navbar navbar navbar navbar navbar"
+        "(max-width: 760px)":
+          grid-template-columns: 1fr
+          grid-template-areas: |
+            "hero"
+            "weather"
+            "schedule"
+            "rooms"
+            "summary"
+            "alerts"
+            "actions"
+            "safety"
+          gap: 14px
+          padding: 12px 12px 28px
+
+    cards:
+      # ---------------------------------------------------------------------
+      # HERO
+      # ---------------------------------------------------------------------
+      - type: custom:button-card
+        view_layout:
+          grid-area: hero
+        entity: sensor.school_schedule_status
+        show_icon: false
+        show_name: false
+        show_state: false
+        show_label: false
+        tap_action:
+          action: navigate
+          navigation_path: '#popup-schedule-settings'
+        custom_fields:
+          hero: |
+            [[[
+              const forced = states['input_boolean.school_force_closed']?.state === 'on';
+              const holiday = states['calendar.school_holidays']?.state === 'on';
+              const regular = states['binary_sensor.school_regular_hours_open']?.state === 'on';
+              const operating = states['binary_sensor.school_operating_day']?.state === 'on';
+              const schedule = (states['sensor.school_schedule_status']?.state || 'Unknown').toUpperCase();
+              const close = states['sensor.school_today_close_time']?.state || '--:--';
+
+              let buildingState = 'BUILDING CLOSED';
+              let stateColor = 'var(--mws-status-info)';
+              if (forced) {
+                buildingState = 'FORCE CLOSED';
+                stateColor = 'var(--mws-status-danger)';
+              } else if (holiday) {
+                buildingState = 'HOLIDAY';
+                stateColor = 'var(--mws-status-warning)';
+              } else if (regular) {
+                buildingState = 'OPEN NOW';
+                stateColor = 'var(--mws-status-success)';
+              } else if (operating) {
+                buildingState = 'REGULAR HOURS CLOSED';
+                stateColor = 'var(--mws-status-info)';
+              }
+
