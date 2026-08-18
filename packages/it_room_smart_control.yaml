@@ -1,0 +1,2096 @@
+# MWS Smart Building - V1.16
+# =============================================================================
+# IT ROOM SMART CONTROL
+#
+# V1.16 schedule upgrade:
+# - Global regular school hours come from binary_sensor.school_regular_hours_open.
+# - Today's effective close time comes from sensor.school_today_close_time.
+# - Weekday/Saturday/Early Close changes therefore require no hard-coded 16:00 logic.
+# - Overtime uses an enable toggle + freely selectable input_datetime end time.
+# - Existing preset input_select and scripts are retained as legacy compatibility
+#   for the V1.15 dashboard (No Overtime / 18:00 / 19:00 / 20:00 / Custom).
+# - Force Closed/Holiday/Sunday/Saturday Closed cancel room overtime and hard-close.
+# - AC remains schedule-based and one-way IR Expected State only.
+# - Observer Mode continues to block physical outputs while logic/diagnostics run.
+#
+# Confirmed physical entities:
+# - switch.it_lamp_switch_zigbee_left
+# - binary_sensor.it_motion_sensor_zigbee_occupancy
+# - weather.pirateweather
+# - sun.sun
+# - script.ac_turn_on
+# - script.ac_turn_off
+# =============================================================================
+
+input_boolean:
+  it_room_smart_control_enabled:
+    name: IT Room Smart Control
+    icon: mdi:robot
+    initial: true
+
+  it_room_observer_mode:
+    name: IT Room Observer Mode
+    icon: mdi:eye-outline
+
+  it_room_manual_hold:
+    name: IT Room Manual Hold
+    icon: mdi:hand-back-right
+
+  it_room_manual_choice_lock:
+    name: IT Room Manual Choice Lock
+    icon: mdi:account-lock
+    initial: false
+
+  it_room_vacation_mode:
+    name: IT Room Vacation Mode
+    icon: mdi:beach
+
+  it_room_room_idle:
+    name: IT Room Room Idle
+    icon: mdi:account-off
+    initial: false
+
+  it_room_automation_busy:
+    name: IT Room Automation Busy
+    icon: mdi:robot-industrial
+    initial: false
+
+  it_room_internal_update:
+    name: IT Room Internal Update
+    icon: mdi:cog-sync
+    initial: false
+
+  it_room_auto_owned_lamp:
+    name: IT Room Lamp Controlled by Automation
+    icon: mdi:robot
+
+  it_room_overtime_motion_pending:
+    name: IT Room Overtime Motion Confirmation Pending
+    icon: mdi:motion-sensor
+    initial: false
+
+  it_room_ac_expected_state:
+    name: IT Room AC Expected State
+    icon: mdi:air-conditioner
+
+  it_room_overtime_enabled:
+    name: IT Room Overtime Enabled
+    icon: mdi:clock-plus-outline
+
+input_select:
+  it_room_lamp_source:
+    name: IT Room Lamp Source
+    icon: mdi:source-branch
+    options:
+      - "None"
+      - "Motion"
+      - "Weather"
+      - "Manual"
+
+  it_room_overtime_today:
+    name: IT Room Overtime Today
+    icon: mdi:clock-time-eight-outline
+    options:
+      - "No Overtime"
+      - "Until 18:00"
+      - "Until 19:00"
+      - "Until 20:00"
+      - "Custom"
+
+input_datetime:
+  it_room_overtime_end:
+    name: IT Room Overtime End Time
+    icon: mdi:clock-end
+    has_date: false
+    has_time: true
+
+input_number:
+  it_room_bright_elevation:
+    name: IT Room Bright Sun Elevation
+    icon: mdi:weather-sunny
+    min: 5
+    max: 60
+    step: 1
+    unit_of_measurement: "\u00B0"
+    mode: box
+    initial: 25
+
+  it_room_dark_elevation:
+    name: IT Room Dark Sun Elevation
+    icon: mdi:weather-sunset-down
+    min: -10
+    max: 20
+    step: 1
+    unit_of_measurement: "\u00B0"
+    mode: box
+    initial: 8
+
+  it_room_cloud_threshold:
+    name: IT Room Cloud Threshold
+    icon: mdi:cloud-percent
+    min: 0
+    max: 100
+    step: 5
+    unit_of_measurement: "%"
+    mode: box
+    initial: 80
+
+  it_room_room_idle_minutes:
+    name: IT Room Room Idle Minutes
+    icon: mdi:timer-sand
+    min: 5
+    max: 60
+    step: 5
+    unit_of_measurement: "min"
+    mode: box
+    initial: 15
+
+  it_room_school_vacancy_minutes:
+    name: IT Room School Hours Lamp Vacancy Minutes
+    icon: mdi:timer-outline
+    min: 15
+    max: 180
+    step: 5
+    unit_of_measurement: "min"
+    mode: box
+    initial: 60
+
+  it_room_overtime_vacancy_minutes:
+    name: IT Room Overtime Lamp Vacancy Minutes
+    icon: mdi:timer-outline
+    min: 15
+    max: 120
+    step: 5
+    unit_of_measurement: "min"
+    mode: box
+    initial: 30
+
+  it_room_manual_lock_minutes:
+    name: IT Room Manual Lock Reset Minutes
+    icon: mdi:timer-lock
+    min: 15
+    max: 240
+    step: 15
+    unit_of_measurement: "min"
+    mode: box
+    initial: 60
+
+  it_room_overtime_confirmation_minutes:
+    name: IT Room Overtime Motion Confirmation Minutes
+    icon: mdi:motion-sensor
+    min: 1
+    max: 10
+    step: 1
+    unit_of_measurement: "min"
+    mode: box
+    initial: 3
+
+input_text:
+  it_room_last_decision:
+    name: IT Room Last Decision
+    icon: mdi:robot-outline
+    max: 255
+
+  it_room_decision_reason:
+    name: IT Room Decision Reason
+    icon: mdi:information-outline
+    max: 255
+
+  it_room_last_trigger:
+    name: IT Room Last Trigger
+    icon: mdi:source-branch
+    max: 100
+
+  it_room_last_decision_time:
+    name: IT Room Last Decision Time
+    icon: mdi:clock-outline
+    max: 40
+
+  it_room_last_ignored_closed_motion:
+    name: IT Room Last Ignored Closed Motion
+    icon: mdi:motion-sensor-off
+    max: 40
+
+  it_room_last_ac_command:
+    name: IT Room Last AC Command
+    icon: mdi:air-conditioner
+    max: 100
+
+  it_room_last_ac_command_time:
+    name: IT Room Last AC Command Time
+    icon: mdi:clock-outline
+    max: 40
+
+counter:
+  it_room_ignored_closed_motion:
+    name: IT Room Ignored Closed Motion
+    icon: mdi:motion-sensor-off
+    initial: 0
+    step: 1
+    restore: true
+
+  it_room_ignored_overtime_motion:
+    name: IT Room Ignored Single Overtime Motion
+    icon: mdi:motion-sensor-off
+    initial: 0
+    step: 1
+    restore: true
+
+timer:
+  it_room_room_idle:
+    name: IT Room Room Idle Timer
+    icon: mdi:account-clock
+    duration: "00:15:00"
+    restore: true
+
+  it_room_lamp_auto_off:
+    name: IT Room Lamp Automatic Off Timer
+    icon: mdi:lightbulb-auto-outline
+    duration: "01:00:00"
+    restore: true
+
+  it_room_manual_lock_reset:
+    name: IT Room Manual Lock Reset Timer
+    icon: mdi:lock-clock
+    duration: "01:00:00"
+    restore: true
+
+  it_room_overtime_motion_confirmation:
+    name: IT Room Overtime Motion Confirmation
+    icon: mdi:motion-sensor
+    duration: "00:03:00"
+    restore: false
+
+template:
+  - sensor:
+      - name: IT Room Operating Mode
+        default_entity_id: sensor.it_room_operating_mode
+        unique_id: it_room_operating_mode
+        icon: mdi:office-building-clock
+        state: >-
+          {% set t = now().strftime('%H:%M:%S') %}
+          {% set close = states('sensor.school_today_close_time') %}
+          {% set close_full = close ~ ':00' if close|length == 5 else close %}
+          {% set overtime_end = states('input_datetime.it_room_overtime_end') %}
+          {% set overtime_valid = is_state('input_boolean.it_room_overtime_enabled', 'on')
+              and overtime_end not in ['unknown', 'unavailable', '00:00:00', '']
+              and close not in ['Closed', 'unknown', 'unavailable', '']
+              and t >= close_full and t < overtime_end %}
+
+          {% if is_state('input_boolean.it_room_vacation_mode', 'on') %}
+            Vacation
+          {% elif not is_state('binary_sensor.school_operating_day', 'on') %}
+            Closed
+          {% elif is_state('binary_sensor.school_regular_hours_open', 'on') %}
+            School Hours
+          {% elif overtime_valid %}
+            Overtime
+          {% else %}
+            Closed
+          {% endif %}
+        attributes:
+          weekday: "{{ now().strftime('%A') }}"
+          local_time: "{{ now().strftime('%H:%M:%S') }}"
+          school_open_time: "06:00"
+          school_close_time: "{{ states('sensor.school_today_close_time') }}"
+          regular_hours_open: "{{ is_state('binary_sensor.school_regular_hours_open', 'on') }}"
+          overtime_enabled: "{{ is_state('input_boolean.it_room_overtime_enabled', 'on') }}"
+          overtime_end: >-
+            {% set v = states('input_datetime.it_room_overtime_end') %}
+            {{ v[:5] if v not in ['unknown', 'unavailable', '00:00:00', ''] else 'Not set' }}
+          legacy_overtime_selection: "{{ states('input_select.it_room_overtime_today') }}"
+
+      - name: IT Room Light Condition
+        default_entity_id: sensor.it_room_light_condition
+        unique_id: it_room_light_condition
+        icon: mdi:brightness-auto
+        state: >-
+          {% set weather = states('weather.pirateweather') %}
+          {% set cloud = state_attr('weather.pirateweather', 'cloud_coverage') | float(0) %}
+          {% set elevation = state_attr('sun.sun', 'elevation') | float(-90) %}
+          {% set bright_elevation = states('input_number.it_room_bright_elevation') | float(25) %}
+          {% set dark_elevation = states('input_number.it_room_dark_elevation') | float(8) %}
+          {% set cloud_threshold = states('input_number.it_room_cloud_threshold') | float(80) %}
+          {% set severe = [
+            'hail', 'lightning', 'lightning-rainy', 'pouring',
+            'snowy', 'snowy-rainy', 'exceptional'
+          ] %}
+          {% set gloomy = [
+            'cloudy', 'fog', 'rainy', 'windy-variant'
+          ] %}
+
+          {% if is_state('sun.sun', 'below_horizon')
+                or elevation < dark_elevation
+                or weather in severe %}
+            Dark
+          {% elif elevation < bright_elevation
+                or cloud >= cloud_threshold
+                or weather in gloomy %}
+            Dim
+          {% else %}
+            Bright
+          {% endif %}
+        attributes:
+          weather_condition: "{{ states('weather.pirateweather') }}"
+          cloud_coverage: "{{ state_attr('weather.pirateweather', 'cloud_coverage') }}"
+          sun_state: "{{ states('sun.sun') }}"
+          sun_elevation: "{{ state_attr('sun.sun', 'elevation') }}"
+          reason: >-
+            {% set weather = states('weather.pirateweather') %}
+            {% set cloud = state_attr('weather.pirateweather', 'cloud_coverage') | float(0) %}
+            {% set elevation = state_attr('sun.sun', 'elevation') | float(-90) %}
+            {% set bright_elevation = states('input_number.it_room_bright_elevation') | float(25) %}
+            {% set dark_elevation = states('input_number.it_room_dark_elevation') | float(8) %}
+            {% set cloud_threshold = states('input_number.it_room_cloud_threshold') | float(80) %}
+            {% if is_state('sun.sun', 'below_horizon') %}
+              Sun is below the horizon
+            {% elif elevation < dark_elevation %}
+              Sun elevation is below the dark threshold
+            {% elif weather in ['hail', 'lightning', 'lightning-rainy', 'pouring', 'snowy', 'snowy-rainy', 'exceptional'] %}
+              Severe or very dark weather condition
+            {% elif elevation < bright_elevation %}
+              Sun elevation is below the bright threshold
+            {% elif cloud >= cloud_threshold %}
+              Cloud coverage is above the configured threshold
+            {% elif weather in ['cloudy', 'fog', 'rainy', 'windy-variant'] %}
+              Gloomy weather condition
+            {% else %}
+              Natural light should be sufficient
+            {% endif %}
+
+      - name: IT Room Automation Status
+        default_entity_id: sensor.it_room_automation_status
+        unique_id: it_room_automation_status
+        icon: mdi:robot
+        state: >-
+          {% if is_state('input_boolean.it_room_smart_control_enabled', 'off') %}
+            Disabled
+          {% elif is_state('input_boolean.it_room_observer_mode', 'on') %}
+            Observer
+          {% elif states('sensor.it_room_operating_mode') in ['Closed', 'Vacation'] %}
+            Closed Lock
+          {% elif is_state('input_boolean.it_room_manual_hold', 'on') %}
+            Manual Hold
+          {% elif is_state('input_boolean.it_room_manual_choice_lock', 'on') %}
+            Manual Choice
+          {% else %}
+            Active
+          {% endif %}
+        attributes:
+          operating_mode: "{{ states('sensor.it_room_operating_mode') }}"
+          overtime_today: >-
+            {% set end = states('input_datetime.it_room_overtime_end') %}
+            {{ 'Until ' ~ end[:5] if is_state('input_boolean.it_room_overtime_enabled', 'on') else 'No Overtime' }}
+          overtime_enabled: "{{ is_state('input_boolean.it_room_overtime_enabled', 'on') }}"
+          overtime_end: "{{ states('input_datetime.it_room_overtime_end') }}"
+          light_condition: "{{ states('sensor.it_room_light_condition') }}"
+          ac_expected_state: >-
+            {{ 'ON' if is_state('input_boolean.it_room_ac_expected_state', 'on') else 'OFF' }}
+          last_ac_command: "{{ states('input_text.it_room_last_ac_command') }}"
+          last_ac_command_time: "{{ states('input_text.it_room_last_ac_command_time') }}"
+          last_decision: "{{ states('input_text.it_room_last_decision') }}"
+          decision_reason: "{{ states('input_text.it_room_decision_reason') }}"
+          last_trigger: "{{ states('input_text.it_room_last_trigger') }}"
+          last_decision_time: "{{ states('input_text.it_room_last_decision_time') }}"
+
+
+  # ---------------------------------------------------------------------------
+  # Dashboard-only weather visual helper.
+  # The real weather.pirateweather entity and all automation logic stay unchanged.
+  # ---------------------------------------------------------------------------
+  - weather:
+      - name: IT Room Weather Visual
+        default_entity_id: weather.it_room_weather_visual
+        unique_id: it_room_weather_visual
+        availability: >-
+          {{ states('weather.pirateweather') not in ['unknown', 'unavailable'] }}
+        condition: >-
+          {% set condition = states('weather.pirateweather') %}
+          {% if is_state('sun.sun', 'below_horizon')
+                and condition in ['sunny', 'partlycloudy'] %}
+            clear-night
+          {% else %}
+            {{ condition }}
+          {% endif %}
+        temperature: "{{ state_attr('weather.pirateweather', 'temperature') | float(0) }}"
+        temperature_unit: "°C"
+        humidity: "{{ state_attr('weather.pirateweather', 'humidity') | float(0) }}"
+        cloud_coverage: "{{ state_attr('weather.pirateweather', 'cloud_coverage') | float(0) }}"
+
+script:
+  it_room_set_diagnostic:
+    alias: "IT Room - Set diagnostic"
+    icon: mdi:clipboard-text-clock-outline
+    mode: queued
+    max: 30
+    fields:
+      decision:
+        name: Decision
+        required: true
+        selector:
+          text:
+      reason:
+        name: Reason
+        required: true
+        selector:
+          text:
+      source:
+        name: Trigger source
+        required: true
+        selector:
+          text:
+    sequence:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.it_room_last_decision
+        data:
+          value: "{{ (decision | string)[:255] }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.it_room_decision_reason
+        data:
+          value: "{{ (reason | string)[:255] }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.it_room_last_trigger
+        data:
+          value: "{{ (source | string)[:100] }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.it_room_last_decision_time
+        data:
+          value: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+
+  it_room_send_ac_on:
+    alias: "IT Room - Send AC ON"
+    icon: mdi:air-conditioner
+    mode: single
+    sequence:
+      - condition: state
+        entity_id: input_boolean.it_room_observer_mode
+        state: "off"
+      - condition: state
+        entity_id: input_boolean.it_room_smart_control_enabled
+        state: "on"
+      - condition: template
+        value_template: >-
+          {{ states('sensor.it_room_operating_mode') in ['School Hours', 'Overtime'] }}
+      - action: script.ac_turn_on
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.it_room_ac_expected_state
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.it_room_last_ac_command
+        data:
+          value: "AC ON command sent"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.it_room_last_ac_command_time
+        data:
+          value: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+
+  it_room_send_ac_off:
+    alias: "IT Room - Send AC OFF"
+    icon: mdi:air-conditioner
+    mode: single
+    sequence:
+      - condition: state
+        entity_id: input_boolean.it_room_observer_mode
+        state: "off"
+      - action: script.ac_turn_off
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.it_room_ac_expected_state
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.it_room_last_ac_command
+        data:
+          value: "AC OFF command sent"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.it_room_last_ac_command_time
+        data:
+          value: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+
+  it_room_auto_turn_on_lamp:
+    alias: "IT Room - Automatically turn on lamp"
+    icon: mdi:lightbulb-on-outline
+    mode: single
+    fields:
+      lamp_source:
+        name: Lamp source
+        required: false
+        selector:
+          text:
+    sequence:
+      - condition: state
+        entity_id: input_boolean.it_room_observer_mode
+        state: "off"
+      - condition: state
+        entity_id: input_boolean.it_room_smart_control_enabled
+        state: "on"
+      - condition: state
+        entity_id: input_boolean.it_room_manual_hold
+        state: "off"
+      - condition: state
+        entity_id: input_boolean.it_room_manual_choice_lock
+        state: "off"
+      - condition: template
+        value_template: >-
+          {{ states('sensor.it_room_operating_mode') in ['School Hours', 'Overtime'] }}
+      - variables:
+          lamp_was_off: "{{ is_state('switch.it_lamp_switch_zigbee_left', 'off') }}"
+      - if:
+          - condition: template
+            value_template: "{{ lamp_was_off }}"
+        then:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.it_room_automation_busy
+          - action: switch.turn_on
+            continue_on_error: true
+            target:
+              entity_id: switch.it_lamp_switch_zigbee_left
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.it_room_auto_owned_lamp
+          - action: input_select.select_option
+            target:
+              entity_id: input_select.it_room_lamp_source
+            data:
+              option: "{{ lamp_source | default('Motion', true) }}"
+          - delay: "00:00:02"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.it_room_automation_busy
+
+  it_room_turn_off_auto_owned_lamp:
+    alias: "IT Room - Turn off automation-controlled lamp"
+    icon: mdi:lightbulb-auto-outline
+    mode: single
+    sequence:
+      - condition: state
+        entity_id: input_boolean.it_room_observer_mode
+        state: "off"
+      - condition: state
+        entity_id: input_boolean.it_room_auto_owned_lamp
+        state: "on"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.it_room_automation_busy
+      - action: switch.turn_off
+        continue_on_error: true
+        target:
+          entity_id: switch.it_lamp_switch_zigbee_left
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.it_room_auto_owned_lamp
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.it_room_lamp_source
+        data:
+          option: "None"
+      - delay: "00:00:02"
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.it_room_automation_busy
+
+  it_room_hard_shutdown:
+    alias: "IT Room - Hard shutdown lamp and AC"
+    icon: mdi:power
+    mode: restart
+    sequence:
+      - condition: state
+        entity_id: input_boolean.it_room_observer_mode
+        state: "off"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.it_room_automation_busy
+      - action: timer.cancel
+        target:
+          entity_id:
+            - timer.it_room_room_idle
+            - timer.it_room_lamp_auto_off
+            - timer.it_room_manual_lock_reset
+            - timer.it_room_overtime_motion_confirmation
+      - action: switch.turn_off
+        continue_on_error: true
+        target:
+          entity_id: switch.it_lamp_switch_zigbee_left
+      - action: script.it_room_send_ac_off
+        continue_on_error: true
+      - action: input_boolean.turn_off
+        target:
+          entity_id:
+            - input_boolean.it_room_auto_owned_lamp
+            - input_boolean.it_room_manual_choice_lock
+            - input_boolean.it_room_overtime_motion_pending
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.it_room_room_idle
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.it_room_lamp_source
+        data:
+          option: "None"
+      - delay: "00:00:02"
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.it_room_automation_busy
+
+  it_room_select_no_overtime:
+    alias: "IT Room - No Overtime Today"
+    icon: mdi:clock-remove-outline
+    mode: restart
+    sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.it_room_overtime_enabled
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.it_room_overtime_today
+        data:
+          option: "No Overtime"
+
+  it_room_select_overtime_18:
+    alias: "IT Room - Overtime Until 18:00"
+    icon: mdi:clock-time-six-outline
+    mode: restart
+    sequence:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.it_room_overtime_end
+        data:
+          time: "18:00:00"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.it_room_overtime_enabled
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.it_room_overtime_today
+        data:
+          option: "Until 18:00"
+
+  it_room_select_overtime_19:
+    alias: "IT Room - Overtime Until 19:00"
+    icon: mdi:clock-time-seven-outline
+    mode: restart
+    sequence:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.it_room_overtime_end
+        data:
+          time: "19:00:00"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.it_room_overtime_enabled
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.it_room_overtime_today
+        data:
+          option: "Until 19:00"
+
+  it_room_select_overtime_20:
+    alias: "IT Room - Overtime Until 20:00"
+    icon: mdi:clock-time-eight-outline
+    mode: restart
+    sequence:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.it_room_overtime_end
+        data:
+          time: "20:00:00"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.it_room_overtime_enabled
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.it_room_overtime_today
+        data:
+          option: "Until 20:00"
+
+automation:
+  - id: it_room_v1_initialize
+    alias: "IT Room V1.16 - Initialize and catch up"
+    description: "Initializes V1.16 overtime helpers and safely catches up the current schedule state after Home Assistant starts."
+    initial_state: true
+    mode: single
+    trace:
+      stored_traces: 30
+    triggers:
+      - trigger: homeassistant
+        event: start
+    actions:
+      - delay: "00:00:12"
+      - if:
+          - condition: state
+            entity_id: input_datetime.it_room_overtime_end
+            state: "00:00:00"
+        then:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.it_room_overtime_end
+            data:
+              time: "18:00:00"
+      - variables:
+          current_time: "{{ now().strftime('%H:%M:%S') }}"
+          close: "{{ states('sensor.school_today_close_time') }}"
+          close_full: "{{ states('sensor.school_today_close_time') ~ ':00' if states('sensor.school_today_close_time')|length == 5 else states('sensor.school_today_close_time') }}"
+          overtime_end: "{{ states('input_datetime.it_room_overtime_end') }}"
+          overtime_invalid: >-
+            {{
+              is_state('input_boolean.it_room_overtime_enabled', 'on')
+              and (
+                not is_state('binary_sensor.school_operating_day', 'on')
+                or is_state('input_boolean.it_room_vacation_mode', 'on')
+                or close in ['Closed', 'unknown', 'unavailable', '']
+                or overtime_end <= close_full
+                or current_time >= overtime_end
+              )
+            }}
+          current_mode: "{{ states('sensor.it_room_operating_mode') }}"
+      - action: input_boolean.turn_off
+        target:
+          entity_id:
+            - input_boolean.it_room_automation_busy
+            - input_boolean.it_room_internal_update
+            - input_boolean.it_room_overtime_motion_pending
+      - action: timer.cancel
+        target:
+          entity_id: timer.it_room_overtime_motion_confirmation
+      - if:
+          - condition: template
+            value_template: "{{ overtime_invalid }}"
+        then:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.it_room_internal_update
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.it_room_overtime_enabled
+          - action: input_select.select_option
+            target:
+              entity_id: input_select.it_room_overtime_today
+            data:
+              option: "No Overtime"
+          - delay: "00:00:01"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.it_room_internal_update
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ current_mode in ['Closed', 'Vacation'] }}"
+            sequence:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.it_room_room_idle
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Startup safety check recommends Lamp OFF + AC OFF"
+                  reason: "Home Assistant started while IT Room is Closed or in Vacation mode"
+                  source: "Home Assistant start"
+              - action: script.it_room_hard_shutdown
+        default:
+          - if:
+              - condition: state
+                entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+                state: "off"
+              - condition: state
+                entity_id: input_boolean.it_room_room_idle
+                state: "off"
+              - condition: template
+                value_template: "{{ not is_state('timer.it_room_room_idle', 'active') }}"
+            then:
+              - action: timer.start
+                target:
+                  entity_id: timer.it_room_room_idle
+                data:
+                  duration: >-
+                    {% set m = states('input_number.it_room_room_idle_minutes') | int(15) %}
+                    {{ '%02d:%02d:00' | format(m // 60, m % 60) }}
+          - if:
+              - condition: state
+                entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+                state: "on"
+            then:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.it_room_room_idle
+          - action: script.it_room_set_diagnostic
+            data:
+              decision: "Startup check completed; AC state preserved"
+              reason: "Startup during School Hours/Overtime does not resend AC ON; physical state is preserved"
+              source: "Home Assistant start"
+
+  - id: it_room_v1_daily_reset
+    alias: "IT Room V1.16 - Daily reset"
+    description: "Resets today's overtime enable state and false-motion counters at 06:00. The chosen end-time value is retained for convenience."
+    initial_state: true
+    mode: single
+    trace:
+      stored_traces: 20
+    triggers:
+      - trigger: time
+        at: "06:00:00"
+    actions:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.it_room_internal_update
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.it_room_overtime_enabled
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.it_room_overtime_today
+        data:
+          option: "No Overtime"
+      - action: input_boolean.turn_off
+        target:
+          entity_id:
+            - input_boolean.it_room_manual_choice_lock
+            - input_boolean.it_room_overtime_motion_pending
+      - action: timer.cancel
+        target:
+          entity_id:
+            - timer.it_room_manual_lock_reset
+            - timer.it_room_overtime_motion_confirmation
+      - action: counter.reset
+        target:
+          entity_id:
+            - counter.it_room_ignored_closed_motion
+            - counter.it_room_ignored_overtime_motion
+      - delay: "00:00:01"
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.it_room_internal_update
+      - action: script.it_room_set_diagnostic
+        data:
+          decision: "Daily overtime reset to OFF"
+          reason: "Overtime must be deliberately enabled for each school day"
+          source: "06:00 daily reset"
+
+  - id: it_room_v1_school_start
+    alias: "IT Room V1.16 - School start"
+    description: "At 06:00 on an open regular school day, sends AC ON and starts normal smart-light behavior."
+    initial_state: true
+    mode: single
+    trace:
+      stored_traces: 30
+    triggers:
+      - trigger: time
+        at: "06:00:05"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.school_regular_hours_open
+        state: "on"
+      - condition: state
+        entity_id: input_boolean.it_room_vacation_mode
+        state: "off"
+      - condition: state
+        entity_id: input_boolean.it_room_smart_control_enabled
+        state: "on"
+    actions:
+      - action: script.it_room_set_diagnostic
+        data:
+          decision: "School start recommends AC ON; smart lamp monitoring is active"
+          reason: "Global regular school hours opened at 06:00"
+          source: "06:00 school start"
+      - action: script.it_room_send_ac_on
+      - if:
+          - condition: state
+            entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+            state: "on"
+          - condition: template
+            value_template: "{{ states('sensor.it_room_light_condition') in ['Dim', 'Dark'] }}"
+        then:
+          - action: script.it_room_set_diagnostic
+            data:
+              decision: "School start + occupied + {{ states('sensor.it_room_light_condition') }} recommends lamp ON"
+              reason: "{{ state_attr('sensor.it_room_light_condition', 'reason') }}"
+              source: "06:00 school start"
+          - action: script.it_room_auto_turn_on_lamp
+            data:
+              lamp_source: "Weather"
+      - if:
+          - condition: state
+            entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+            state: "off"
+        then:
+          - action: timer.start
+            target:
+              entity_id: timer.it_room_room_idle
+            data:
+              duration: >-
+                {% set m = states('input_number.it_room_room_idle_minutes') | int(15) %}
+                {{ '%02d:%02d:00' | format(m // 60, m % 60) }}
+
+  - id: it_room_v1_overtime_selection_changed
+    alias: "IT Room V1.16 - Overtime settings changed"
+    description: "Validates flexible overtime enable/end-time settings and applies them immediately when regular hours have already ended."
+    initial_state: true
+    mode: restart
+    trace:
+      stored_traces: 40
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.it_room_overtime_enabled
+        id: enabled_changed
+      - trigger: state
+        entity_id: input_datetime.it_room_overtime_end
+        id: end_changed
+      - trigger: state
+        entity_id: sensor.school_today_close_time
+        id: schedule_changed
+    conditions:
+      - condition: state
+        entity_id: input_boolean.it_room_internal_update
+        state: "off"
+    actions:
+      - variables:
+          enabled: "{{ is_state('input_boolean.it_room_overtime_enabled', 'on') }}"
+          current_time: "{{ now().strftime('%H:%M:%S') }}"
+          close: "{{ states('sensor.school_today_close_time') }}"
+          close_full: "{{ states('sensor.school_today_close_time') ~ ':00' if states('sensor.school_today_close_time')|length == 5 else states('sensor.school_today_close_time') }}"
+          overtime_end: "{{ states('input_datetime.it_room_overtime_end') }}"
+          valid: >-
+            {{
+              enabled
+              and is_state('binary_sensor.school_operating_day', 'on')
+              and is_state('input_boolean.it_room_vacation_mode', 'off')
+              and close not in ['Closed', 'unknown', 'unavailable', '']
+              and overtime_end not in ['00:00:00', 'unknown', 'unavailable', '']
+              and overtime_end > close_full
+              and current_time < overtime_end
+            }}
+          legacy_option: >-
+            {% if not enabled %}No Overtime
+            {% elif overtime_end == '18:00:00' %}Until 18:00
+            {% elif overtime_end == '19:00:00' %}Until 19:00
+            {% elif overtime_end == '20:00:00' %}Until 20:00
+            {% else %}Custom
+            {% endif %}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ not enabled }}"
+            sequence:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.it_room_internal_update
+              - action: input_select.select_option
+                target:
+                  entity_id: input_select.it_room_overtime_today
+                data:
+                  option: "No Overtime"
+              - delay: "00:00:01"
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.it_room_internal_update
+              - if:
+                  - condition: state
+                    entity_id: binary_sensor.school_operating_day
+                    state: "on"
+                  - condition: state
+                    entity_id: binary_sensor.school_regular_hours_open
+                    state: "off"
+                  - condition: template
+                    value_template: "{{ close not in ['Closed', 'unknown', 'unavailable', ''] and current_time >= close_full }}"
+                then:
+                  - action: script.it_room_set_diagnostic
+                    data:
+                      decision: "Overtime OFF: Lamp OFF + AC OFF required"
+                      reason: "Regular school hours have already ended"
+                      source: "Overtime settings"
+                  - action: script.it_room_hard_shutdown
+                else:
+                  - action: script.it_room_set_diagnostic
+                    data:
+                      decision: "Overtime OFF for today"
+                      reason: "The room will follow today's regular close time {{ states('sensor.school_today_close_time') }}"
+                      source: "Overtime settings"
+
+          - conditions:
+              - condition: template
+                value_template: "{{ enabled and not valid }}"
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Overtime rejected"
+                  reason: "End time must be later than today's close time, later than now, on an operating school day, with Vacation mode OFF"
+                  source: "Overtime settings"
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.it_room_internal_update
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.it_room_overtime_enabled
+              - action: input_select.select_option
+                target:
+                  entity_id: input_select.it_room_overtime_today
+                data:
+                  option: "No Overtime"
+              - delay: "00:00:01"
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.it_room_internal_update
+              - if:
+                  - condition: state
+                    entity_id: binary_sensor.school_regular_hours_open
+                    state: "off"
+                then:
+                  - action: script.it_room_hard_shutdown
+
+        default:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.it_room_internal_update
+          - action: input_select.select_option
+            target:
+              entity_id: input_select.it_room_overtime_today
+            data:
+              option: "{{ legacy_option }}"
+          - delay: "00:00:01"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.it_room_internal_update
+          - choose:
+              - conditions:
+                  - condition: state
+                    entity_id: binary_sensor.school_regular_hours_open
+                    state: "off"
+                  - condition: template
+                    value_template: "{{ current_time >= close_full }}"
+                sequence:
+                  - action: script.it_room_set_diagnostic
+                    data:
+                      decision: "Overtime activated now until {{ overtime_end[:5] }}"
+                      reason: "Regular hours are closed; AC ON is requested and smart-light logic may continue"
+                      source: "Overtime settings"
+                  - action: script.it_room_send_ac_on
+            default:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Overtime scheduled until {{ overtime_end[:5] }}"
+                  reason: "At today's close time {{ states('sensor.school_today_close_time') }}, hard shutdown will be skipped until the selected end"
+                  source: "Overtime settings"
+
+  - id: it_room_v1_legacy_overtime_selector_sync
+    alias: "IT Room V1.16 - Legacy overtime selector compatibility"
+    description: "Keeps the existing V1.15 preset selector usable while V1.16 uses flexible overtime helpers."
+    initial_state: true
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_select.it_room_overtime_today
+    conditions:
+      - condition: state
+        entity_id: input_boolean.it_room_internal_update
+        state: "off"
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none and trigger.to_state is not none and trigger.from_state.state != trigger.to_state.state }}
+    actions:
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ trigger.to_state.state == 'No Overtime' }}"
+            sequence:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.it_room_overtime_enabled
+          - conditions:
+              - condition: template
+                value_template: "{{ trigger.to_state.state in ['Until 18:00', 'Until 19:00', 'Until 20:00'] }}"
+            sequence:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: input_datetime.it_room_overtime_end
+                data:
+                  time: >-
+                    {% set m = {'Until 18:00':'18:00:00','Until 19:00':'19:00:00','Until 20:00':'20:00:00'} %}
+                    {{ m[trigger.to_state.state] }}
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.it_room_overtime_enabled
+        default: []
+
+  - id: it_room_v1_1600_shutdown
+    alias: "IT Room V1.16 - Regular hours transition"
+    description: "Responds to the global regular-hours sensor so weekday, Saturday, and Early Close all share one closing path."
+    initial_state: true
+    mode: restart
+    trace:
+      stored_traces: 40
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.school_regular_hours_open
+        to: "off"
+        id: regular_closed
+      - trigger: state
+        entity_id: binary_sensor.school_regular_hours_open
+        to: "on"
+        id: regular_opened
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: regular_closed
+              - condition: state
+                entity_id: binary_sensor.school_operating_day
+                state: "on"
+            sequence:
+              - variables:
+                  overtime_enabled: "{{ is_state('input_boolean.it_room_overtime_enabled', 'on') }}"
+                  overtime_end: "{{ states('input_datetime.it_room_overtime_end') }}"
+                  current_time: "{{ now().strftime('%H:%M:%S') }}"
+              - choose:
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ overtime_enabled and current_time < overtime_end }}"
+                    sequence:
+                      - action: script.it_room_set_diagnostic
+                        data:
+                          decision: "Regular hours ended; entering Overtime until {{ overtime_end[:5] }}"
+                          reason: "Today's close time is {{ states('sensor.school_today_close_time') }} and valid IT Room overtime is enabled"
+                          source: "Global regular hours"
+                default:
+                  - action: script.it_room_set_diagnostic
+                    data:
+                      decision: "Regular hours ended: Lamp OFF + AC OFF required"
+                      reason: "No valid IT Room overtime is enabled"
+                      source: "Global regular hours"
+                  - action: script.it_room_hard_shutdown
+
+          - conditions:
+              - condition: trigger
+                id: regular_opened
+              - condition: state
+                entity_id: input_boolean.it_room_smart_control_enabled
+                state: "on"
+              - condition: state
+                entity_id: input_boolean.it_room_vacation_mode
+                state: "off"
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Regular school hours opened"
+                  reason: "Global schedule is open; AC ON requested and lighting policy re-evaluated"
+                  source: "Global regular hours"
+              - action: script.it_room_send_ac_on
+              - if:
+                  - condition: state
+                    entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+                    state: "on"
+                  - condition: template
+                    value_template: "{{ states('sensor.it_room_light_condition') in ['Dim', 'Dark'] }}"
+                then:
+                  - action: script.it_room_auto_turn_on_lamp
+                    data:
+                      lamp_source: "Weather"
+
+  - id: it_room_v1_overtime_end
+    alias: "IT Room V1.16 - Overtime end hard shutdown"
+    description: "Forces Lamp + AC OFF at the freely selected IT Room overtime end time and resets overtime."
+    initial_state: true
+    mode: restart
+    trace:
+      stored_traces: 30
+    triggers:
+      - trigger: time
+        at: input_datetime.it_room_overtime_end
+    conditions:
+      - condition: state
+        entity_id: input_boolean.it_room_overtime_enabled
+        state: "on"
+    actions:
+      - action: script.it_room_set_diagnostic
+        data:
+          decision: "Overtime ended: Lamp OFF + AC OFF required"
+          reason: "The selected IT Room overtime end time {{ states('input_datetime.it_room_overtime_end')[:5] }} has been reached"
+          source: "Flexible overtime end"
+      - if:
+          - condition: state
+            entity_id: binary_sensor.school_regular_hours_open
+            state: "off"
+        then:
+          - action: script.it_room_hard_shutdown
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.it_room_internal_update
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.it_room_overtime_enabled
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.it_room_overtime_today
+        data:
+          option: "No Overtime"
+      - delay: "00:00:01"
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.it_room_internal_update
+
+  - id: it_room_v2_light_condition_manager
+    alias: "IT Room V2 - Light condition manager"
+    description: "Reacts directly to Bright/Dim/Dark transitions while preserving PIR vacancy and manual-choice safeguards."
+    initial_state: true
+    mode: restart
+    trace:
+      stored_traces: 40
+    triggers:
+      - trigger: state
+        entity_id: sensor.it_room_light_condition
+    conditions:
+      - condition: template
+        value_template: >-
+          {{
+            trigger.from_state is not none
+            and trigger.to_state is not none
+            and trigger.to_state.state in ['Bright', 'Dim', 'Dark']
+            and trigger.from_state.state != trigger.to_state.state
+          }}
+    actions:
+      - variables:
+          operating_mode: "{{ states('sensor.it_room_operating_mode') }}"
+          light_condition: "{{ trigger.to_state.state }}"
+          light_reason: "{{ state_attr('sensor.it_room_light_condition', 'reason') }}"
+          room_idle: "{{ is_state('input_boolean.it_room_room_idle', 'on') }}"
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ operating_mode in ['Closed', 'Vacation'] }}"
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Light changed to {{ light_condition }}; no lamp action during {{ operating_mode }}"
+                  reason: "Closed/Vacation mode blocks weather-driven lamp control"
+                  source: "Light condition change"
+
+          - conditions:
+              - condition: state
+                entity_id: input_boolean.it_room_smart_control_enabled
+                state: "off"
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Light changed to {{ light_condition }}; no automatic lamp action"
+                  reason: "IT Room Smart Control is disabled"
+                  source: "Light condition change"
+
+          - conditions:
+              - condition: state
+                entity_id: input_boolean.it_room_manual_hold
+                state: "on"
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Light changed to {{ light_condition }}; automatic lamp action paused"
+                  reason: "Manual Hold is active"
+                  source: "Light condition change"
+
+          - conditions:
+              - condition: state
+                entity_id: input_boolean.it_room_manual_choice_lock
+                state: "on"
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Light changed to {{ light_condition }}; manual lamp choice preserved"
+                  reason: "A recent manual lamp choice is locked and weather will not override it"
+                  source: "Light condition change"
+
+          - conditions:
+              - condition: template
+                value_template: "{{ light_condition in ['Dim', 'Dark'] and operating_mode == 'School Hours' }}"
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "{{ light_condition }} condition recommends IT Room lamp ON"
+                  reason: "{{ light_reason }}"
+                  source: "Weather/light transition"
+              - action: script.it_room_auto_turn_on_lamp
+                data:
+                  lamp_source: "Weather"
+              - if:
+                  - condition: state
+                    entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+                    state: "off"
+                  - condition: state
+                    entity_id: input_boolean.it_room_auto_owned_lamp
+                    state: "on"
+                then:
+                  - action: timer.start
+                    target:
+                      entity_id: timer.it_room_lamp_auto_off
+                    data:
+                      duration: >-
+                        {% set m = states('input_number.it_room_school_vacancy_minutes') | int(60) %}
+                        {{ '%02d:%02d:00' | format(m // 60, m % 60) }}
+
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {{
+                    light_condition in ['Dim', 'Dark']
+                    and operating_mode == 'Overtime'
+                    and not room_idle
+                  }}
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "{{ light_condition }} condition recommends IT Room lamp ON during active Overtime"
+                  reason: "{{ light_reason }}"
+                  source: "Weather/light transition"
+              - action: script.it_room_auto_turn_on_lamp
+                data:
+                  lamp_source: "Weather"
+              - if:
+                  - condition: state
+                    entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+                    state: "off"
+                  - condition: state
+                    entity_id: input_boolean.it_room_auto_owned_lamp
+                    state: "on"
+                then:
+                  - action: timer.start
+                    target:
+                      entity_id: timer.it_room_lamp_auto_off
+                    data:
+                      duration: >-
+                        {% set m = states('input_number.it_room_overtime_vacancy_minutes') | int(30) %}
+                        {{ '%02d:%02d:00' | format(m // 60, m % 60) }}
+
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {{
+                    light_condition in ['Dim', 'Dark']
+                    and operating_mode == 'Overtime'
+                    and room_idle
+                  }}
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "{{ light_condition }} detected during idle Overtime; lamp remains unchanged"
+                  reason: "Idle Overtime still requires confirmed PIR re-entry before the lamp can turn ON"
+                  source: "Weather/light transition"
+
+          - conditions:
+              - condition: template
+                value_template: "{{ light_condition == 'Bright' }}"
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Bright condition detected; keep IT Room lamp unchanged"
+                  reason: "Immediate weather-driven OFF is intentionally avoided; PIR vacancy logic can turn an automation-owned lamp OFF"
+                  source: "Weather/light transition"
+        default:
+          - action: script.it_room_set_diagnostic
+            data:
+              decision: "Light condition changed; no automatic lamp action"
+              reason: "Current operating state did not match a weather-control branch"
+              source: "Light condition change"
+
+  - id: it_room_v1_motion_manager
+    alias: "IT Room V2 - Motion and vacancy manager"
+    description: "Handles PIR vacancy/re-entry logic; weather transitions are also handled directly by the V2 light-condition manager."
+    initial_state: true
+    mode: restart
+    trace:
+      stored_traces: 60
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+        to: "on"
+        id: motion_on
+      - trigger: state
+        entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+        to: "off"
+        id: motion_off
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: motion_on
+            sequence:
+              - variables:
+                  was_idle: "{{ is_state('input_boolean.it_room_room_idle', 'on') }}"
+                  operating_mode: "{{ states('sensor.it_room_operating_mode') }}"
+                  light_condition: "{{ states('sensor.it_room_light_condition') }}"
+                  overtime_pending: "{{ is_state('input_boolean.it_room_overtime_motion_pending', 'on') }}"
+              - choose:
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ operating_mode in ['Closed', 'Vacation'] }}"
+                    sequence:
+                      - action: counter.increment
+                        target:
+                          entity_id: counter.it_room_ignored_closed_motion
+                      - action: input_text.set_value
+                        target:
+                          entity_id: input_text.it_room_last_ignored_closed_motion
+                        data:
+                          value: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+                      - action: script.it_room_set_diagnostic
+                        data:
+                          decision: "Motion ignored during {{ operating_mode }} mode"
+                          reason: "Closed/Vacation motion cannot turn on the lamp or AC"
+                          source: "IT Room PIR motion ON"
+
+                  - conditions:
+                      - condition: state
+                        entity_id: input_boolean.it_room_smart_control_enabled
+                        state: "off"
+                    sequence:
+                      - action: script.it_room_set_diagnostic
+                        data:
+                          decision: "No automatic lamp action"
+                          reason: "IT Room Smart Control is disabled"
+                          source: "IT Room PIR motion ON"
+
+                  - conditions:
+                      - condition: state
+                        entity_id: input_boolean.it_room_manual_hold
+                        state: "on"
+                    sequence:
+                      - action: script.it_room_set_diagnostic
+                        data:
+                          decision: "No automatic lamp action"
+                          reason: "Manual Hold is active"
+                          source: "IT Room PIR motion ON"
+
+                  - conditions:
+                      - condition: state
+                        entity_id: input_boolean.it_room_manual_choice_lock
+                        state: "on"
+                    sequence:
+                      - action: script.it_room_set_diagnostic
+                        data:
+                          decision: "No automatic lamp action"
+                          reason: "A recent manual lamp choice is being respected"
+                          source: "IT Room PIR motion ON"
+
+                  - conditions:
+                      - condition: template
+                        value_template: >-
+                          {{ operating_mode == 'Overtime' and was_idle and not overtime_pending }}
+                    sequence:
+                      - action: input_boolean.turn_on
+                        target:
+                          entity_id: input_boolean.it_room_overtime_motion_pending
+                      - action: timer.start
+                        target:
+                          entity_id: timer.it_room_overtime_motion_confirmation
+                        data:
+                          duration: >-
+                            {% set m = states('input_number.it_room_overtime_confirmation_minutes') | int(3) %}
+                            {{ '%02d:%02d:00' | format(m // 60, m % 60) }}
+                      - action: script.it_room_set_diagnostic
+                        data:
+                          decision: "First Overtime motion detected; waiting for confirmation"
+                          reason: "A second PIR motion inside the confirmation window is required"
+                          source: "IT Room Overtime confirmation"
+
+                default:
+                  - action: timer.cancel
+                    target:
+                      entity_id:
+                        - timer.it_room_room_idle
+                        - timer.it_room_lamp_auto_off
+                        - timer.it_room_overtime_motion_confirmation
+                  - action: input_boolean.turn_off
+                    target:
+                      entity_id:
+                        - input_boolean.it_room_room_idle
+                        - input_boolean.it_room_overtime_motion_pending
+                  - choose:
+                      - conditions:
+                          - condition: template
+                            value_template: "{{ not was_idle }}"
+                        sequence:
+                          - action: script.it_room_set_diagnostic
+                            data:
+                              decision: "Motion detected; no re-entry lamp action"
+                              reason: "Room had not yet been idle for the configured period"
+                              source: "IT Room PIR motion ON"
+
+                      - conditions:
+                          - condition: template
+                            value_template: "{{ light_condition == 'Bright' }}"
+                        sequence:
+                          - action: script.it_room_set_diagnostic
+                            data:
+                              decision: "Bright condition: keep lamp unchanged"
+                              reason: "{{ state_attr('sensor.it_room_light_condition', 'reason') }}"
+                              source: >-
+                                {% if operating_mode == 'Overtime' %}
+                                  Confirmed Overtime re-entry
+                                {% else %}
+                                  IT Room PIR re-entry
+                                {% endif %}
+
+                      - conditions:
+                          - condition: template
+                            value_template: "{{ light_condition in ['Dim', 'Dark'] }}"
+                        sequence:
+                          - action: script.it_room_set_diagnostic
+                            data:
+                              decision: "{{ light_condition }} condition recommends IT Room lamp ON"
+                              reason: "{{ state_attr('sensor.it_room_light_condition', 'reason') }}"
+                              source: >-
+                                {% if operating_mode == 'Overtime' %}
+                                  Confirmed Overtime re-entry
+                                {% else %}
+                                  IT Room PIR re-entry
+                                {% endif %}
+                          - action: script.it_room_auto_turn_on_lamp
+
+          - conditions:
+              - condition: trigger
+                id: motion_off
+            sequence:
+              - variables:
+                  operating_mode: "{{ states('sensor.it_room_operating_mode') }}"
+                  overtime_pending: "{{ is_state('input_boolean.it_room_overtime_motion_pending', 'on') }}"
+                  auto_owned: "{{ is_state('input_boolean.it_room_auto_owned_lamp', 'on') }}"
+              - choose:
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ operating_mode in ['Closed', 'Vacation'] }}"
+                    sequence:
+                      - action: script.it_room_set_diagnostic
+                        data:
+                          decision: "PIR clear ignored during {{ operating_mode }} mode"
+                          reason: "Closed/Vacation mode stays locked and does not restart occupancy timers"
+                          source: "IT Room PIR motion OFF"
+
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ operating_mode == 'Overtime' and overtime_pending }}"
+                    sequence:
+                      - action: script.it_room_set_diagnostic
+                        data:
+                          decision: "Waiting for second Overtime motion"
+                          reason: "First short PIR event cleared but confirmation window remains active"
+                          source: "IT Room PIR motion OFF"
+
+                default:
+                  - action: timer.start
+                    target:
+                      entity_id: timer.it_room_room_idle
+                    data:
+                      duration: >-
+                        {% set m = states('input_number.it_room_room_idle_minutes') | int(15) %}
+                        {{ '%02d:%02d:00' | format(m // 60, m % 60) }}
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.it_room_manual_choice_lock
+                        state: "on"
+                    then:
+                      - action: timer.start
+                        target:
+                          entity_id: timer.it_room_manual_lock_reset
+                        data:
+                          duration: >-
+                            {% set m = states('input_number.it_room_manual_lock_minutes') | int(60) %}
+                            {{ '%02d:%02d:00' | format(m // 60, m % 60) }}
+                  - if:
+                      - condition: template
+                        value_template: "{{ auto_owned }}"
+                      - condition: state
+                        entity_id: input_boolean.it_room_manual_hold
+                        state: "off"
+                      - condition: state
+                        entity_id: input_boolean.it_room_manual_choice_lock
+                        state: "off"
+                    then:
+                      - action: timer.start
+                        target:
+                          entity_id: timer.it_room_lamp_auto_off
+                        data:
+                          duration: >-
+                            {% if operating_mode == 'Overtime' %}
+                              {% set m = states('input_number.it_room_overtime_vacancy_minutes') | int(30) %}
+                            {% else %}
+                              {% set m = states('input_number.it_room_school_vacancy_minutes') | int(60) %}
+                            {% endif %}
+                            {{ '%02d:%02d:00' | format(m // 60, m % 60) }}
+                      - action: script.it_room_set_diagnostic
+                        data:
+                          decision: "Lamp vacancy timer started"
+                          reason: "Lamp was turned on by automation and PIR changed to no motion"
+                          source: "IT Room PIR motion OFF"
+
+  - id: it_room_v1_overtime_confirmation_expired
+    alias: "IT Room V2 - Overtime motion confirmation expired"
+    description: "Rejects a single Overtime motion event if no second motion arrives."
+    initial_state: true
+    mode: single
+    trace:
+      stored_traces: 20
+    triggers:
+      - trigger: event
+        event_type: timer.finished
+        event_data:
+          entity_id: timer.it_room_overtime_motion_confirmation
+    conditions:
+      - condition: state
+        entity_id: input_boolean.it_room_overtime_motion_pending
+        state: "on"
+    actions:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.it_room_overtime_motion_pending
+      - action: counter.increment
+        target:
+          entity_id: counter.it_room_ignored_overtime_motion
+      - action: script.it_room_set_diagnostic
+        data:
+          decision: "Single Overtime motion ignored"
+          reason: "No second motion arrived inside the confirmation window"
+          source: "IT Room Overtime confirmation timer"
+
+  - id: it_room_v1_room_idle_finished
+    alias: "IT Room V2 - Room idle timer finished"
+    description: "Marks IT Room idle after the configured no-motion period."
+    initial_state: true
+    mode: single
+    trace:
+      stored_traces: 20
+    triggers:
+      - trigger: event
+        event_type: timer.finished
+        event_data:
+          entity_id: timer.it_room_room_idle
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+        state: "off"
+      - condition: template
+        value_template: >-
+          {{ states('sensor.it_room_operating_mode') in ['School Hours', 'Overtime'] }}
+    actions:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.it_room_room_idle
+      - action: script.it_room_set_diagnostic
+        data:
+          decision: "IT Room marked as idle"
+          reason: "PIR remained clear for the configured room-idle period"
+          source: "IT Room room idle timer"
+
+  - id: it_room_v1_lamp_auto_off_finished
+    alias: "IT Room V2 - Lamp automatic off timer finished"
+    description: "Turns off only a lamp that was turned on by IT Room automation."
+    initial_state: true
+    mode: single
+    trace:
+      stored_traces: 30
+    triggers:
+      - trigger: event
+        event_type: timer.finished
+        event_data:
+          entity_id: timer.it_room_lamp_auto_off
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+        state: "off"
+    actions:
+      - variables:
+          operating_mode: "{{ states('sensor.it_room_operating_mode') }}"
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ operating_mode in ['Closed', 'Vacation'] }}"
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Closed safety shutdown recommends Lamp OFF + AC OFF"
+                  reason: "Lamp vacancy timer ended after operating mode became Closed/Vacation"
+                  source: "IT Room lamp auto-off timer"
+              - action: script.it_room_hard_shutdown
+
+          - conditions:
+              - condition: state
+                entity_id: input_boolean.it_room_manual_hold
+                state: "on"
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Automatic lamp shutdown skipped"
+                  reason: "Manual Hold is active"
+                  source: "IT Room lamp auto-off timer"
+
+          - conditions:
+              - condition: state
+                entity_id: input_boolean.it_room_manual_choice_lock
+                state: "on"
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Automatic lamp shutdown skipped"
+                  reason: "Recent manual lamp choice is being respected"
+                  source: "IT Room lamp auto-off timer"
+
+        default:
+          - action: script.it_room_set_diagnostic
+            data:
+              decision: "Automation-controlled IT Room lamp recommends OFF"
+              reason: "Lamp vacancy timer expired with no PIR motion"
+              source: "IT Room lamp auto-off timer"
+          - action: script.it_room_turn_off_auto_owned_lamp
+
+  - id: it_room_v1_detect_manual_lamp_change
+    alias: "IT Room V2 - Detect manual lamp choice"
+    description: "Respects manual lamp choices during open modes and blocks lamp ON during Closed/Vacation."
+    initial_state: true
+    mode: restart
+    trace:
+      stored_traces: 40
+    triggers:
+      - trigger: state
+        entity_id: switch.it_lamp_switch_zigbee_left
+    conditions:
+      - condition: template
+        value_template: >-
+          {{
+            trigger.from_state is not none
+            and trigger.to_state is not none
+            and trigger.from_state.state in ['on', 'off']
+            and trigger.to_state.state in ['on', 'off']
+            and trigger.from_state.state != trigger.to_state.state
+          }}
+      - condition: state
+        entity_id: input_boolean.it_room_automation_busy
+        state: "off"
+      - condition: state
+        entity_id: input_boolean.it_room_smart_control_enabled
+        state: "on"
+    actions:
+      - variables:
+          operating_mode: "{{ states('sensor.it_room_operating_mode') }}"
+          new_state: "{{ trigger.to_state.state }}"
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ operating_mode in ['Closed', 'Vacation'] }}"
+            sequence:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id:
+                    - input_boolean.it_room_auto_owned_lamp
+                    - input_boolean.it_room_manual_choice_lock
+              - action: input_select.select_option
+                target:
+                  entity_id: input_select.it_room_lamp_source
+                data:
+                  option: "None"
+              - choose:
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ new_state == 'on' }}"
+                    sequence:
+                      - action: script.it_room_set_diagnostic
+                        data:
+                          decision: "Manual lamp ON blocked during {{ operating_mode }} mode"
+                          reason: "Enable a valid Overtime end before using IT Room after regular school hours"
+                          source: "switch.it_lamp_switch_zigbee_left"
+                      - action: script.it_room_hard_shutdown
+                default:
+                  - action: script.it_room_set_diagnostic
+                    data:
+                      decision: "Manual lamp OFF accepted during {{ operating_mode }} mode"
+                      reason: "IT Room remains locked against automatic/manual lamp ON"
+                      source: "switch.it_lamp_switch_zigbee_left"
+
+        default:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.it_room_manual_choice_lock
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.it_room_auto_owned_lamp
+          - action: input_select.select_option
+            target:
+              entity_id: input_select.it_room_lamp_source
+            data:
+              option: "Manual"
+          - action: timer.cancel
+            target:
+              entity_id: timer.it_room_lamp_auto_off
+          - if:
+              - condition: state
+                entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+                state: "off"
+            then:
+              - action: timer.start
+                target:
+                  entity_id: timer.it_room_manual_lock_reset
+                data:
+                  duration: >-
+                    {% set m = states('input_number.it_room_manual_lock_minutes') | int(60) %}
+                    {{ '%02d:%02d:00' | format(m // 60, m % 60) }}
+          - action: script.it_room_set_diagnostic
+            data:
+              decision: "Manual IT Room lamp choice detected and locked"
+              reason: "Automation respects the switch choice until prolonged vacancy or hard shutdown"
+              source: "switch.it_lamp_switch_zigbee_left"
+
+  - id: it_room_v1_manual_lock_reset_finished
+    alias: "IT Room V2 - Manual choice lock reset"
+    description: "Returns lamp control to automation after prolonged vacancy."
+    initial_state: true
+    mode: single
+    trace:
+      stored_traces: 20
+    triggers:
+      - trigger: event
+        event_type: timer.finished
+        event_data:
+          entity_id: timer.it_room_manual_lock_reset
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+        state: "off"
+    actions:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.it_room_manual_choice_lock
+      - if:
+          - condition: state
+            entity_id: switch.it_lamp_switch_zigbee_left
+            state: "off"
+        then:
+          - action: input_select.select_option
+            target:
+              entity_id: input_select.it_room_lamp_source
+            data:
+              option: "None"
+      - action: script.it_room_set_diagnostic
+        data:
+          decision: "Manual lamp choice lock cleared"
+          reason: "IT Room remained without PIR motion for the configured reset period"
+          source: "IT Room manual lock timer"
+
+  - id: it_room_v2_school_operating_day_changed
+    alias: "IT Room V1.16 - School operating day closed"
+    description: "Immediately cancels overtime and hard-closes IT Room when the global school operating day turns OFF."
+    initial_state: true
+    mode: restart
+    trace:
+      stored_traces: 30
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.school_operating_day
+        to: "off"
+    actions:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.it_room_internal_update
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.it_room_overtime_enabled
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.it_room_overtime_today
+        data:
+          option: "No Overtime"
+      - delay: "00:00:01"
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.it_room_internal_update
+      - action: script.it_room_set_diagnostic
+        data:
+          decision: "Global school schedule changed to Closed: Lamp OFF + AC OFF"
+          reason: "{{ state_attr('binary_sensor.school_operating_day', 'reason') }}"
+          source: "School calendar / Force Close"
+      - action: script.it_room_hard_shutdown
+
+  - id: it_room_v1_control_state_changed
+    alias: "IT Room V2 - Control state changed"
+    description: "Handles Smart Control, Vacation, Manual Hold, and Observer Mode changes."
+    initial_state: true
+    mode: restart
+    trace:
+      stored_traces: 40
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.it_room_smart_control_enabled
+        to: "off"
+        id: disabled
+      - trigger: state
+        entity_id: input_boolean.it_room_smart_control_enabled
+        to: "on"
+        id: enabled
+      - trigger: state
+        entity_id: input_boolean.it_room_vacation_mode
+        to: "on"
+        id: vacation_on
+      - trigger: state
+        entity_id: input_boolean.it_room_vacation_mode
+        to: "off"
+        id: vacation_off
+      - trigger: state
+        entity_id: input_boolean.it_room_manual_hold
+        to: "on"
+        id: hold_on
+      - trigger: state
+        entity_id: input_boolean.it_room_manual_hold
+        to: "off"
+        id: hold_off
+      - trigger: state
+        entity_id: input_boolean.it_room_observer_mode
+        to: "on"
+        id: observer_on
+      - trigger: state
+        entity_id: input_boolean.it_room_observer_mode
+        to: "off"
+        id: observer_off
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id:
+                  - disabled
+                  - hold_on
+            sequence:
+              - action: timer.cancel
+                target:
+                  entity_id:
+                    - timer.it_room_lamp_auto_off
+                    - timer.it_room_overtime_motion_confirmation
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.it_room_overtime_motion_pending
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Automatic lamp changes paused"
+                  reason: >-
+                    {% if trigger.id == 'disabled' %}
+                      IT Room Smart Control was disabled; hard closing schedules remain safety actions
+                    {% else %}
+                      Manual Hold was enabled; AC schedule is not changed
+                    {% endif %}
+                  source: "{{ trigger.id }}"
+
+          - conditions:
+              - condition: trigger
+                id: vacation_on
+            sequence:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.it_room_room_idle
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Vacation Mode recommends Lamp OFF + AC OFF"
+                  reason: "IT Room is locked while Vacation Mode is active"
+                  source: "Vacation Mode ON"
+              - action: script.it_room_hard_shutdown
+
+          - conditions:
+              - condition: trigger
+                id: enabled
+              - condition: template
+                value_template: >-
+                  {{ states('sensor.it_room_operating_mode') in ['Closed', 'Vacation'] }}
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Smart Control enabled during Closed mode"
+                  reason: "Lamp and AC must remain OFF until School Hours or valid Overtime"
+                  source: "IT Room Smart Control ON"
+              - action: script.it_room_hard_shutdown
+
+          - conditions:
+              - condition: trigger
+                id: enabled
+              - condition: template
+                value_template: >-
+                  {{ states('sensor.it_room_operating_mode') in ['School Hours', 'Overtime'] }}
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Smart Control enabled during an open operating mode"
+                  reason: "AC ON requested; lamp uses weather changes plus PIR vacancy logic"
+                  source: "IT Room Smart Control ON"
+              - action: script.it_room_send_ac_on
+
+          - conditions:
+              - condition: trigger
+                id: observer_off
+              - condition: template
+                value_template: >-
+                  {{ states('sensor.it_room_operating_mode') in ['Closed', 'Vacation'] }}
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Live control enabled during Closed mode"
+                  reason: "Current schedule requires Lamp OFF + AC OFF"
+                  source: "Observer Mode OFF"
+              - action: script.it_room_hard_shutdown
+
+          - conditions:
+              - condition: trigger
+                id: observer_off
+              - condition: state
+                entity_id: input_boolean.it_room_smart_control_enabled
+                state: "on"
+              - condition: template
+                value_template: >-
+                  {{ states('sensor.it_room_operating_mode') in ['School Hours', 'Overtime'] }}
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Observer Mode disabled; live control active"
+                  reason: "AC ON requested for the current open operating mode"
+                  source: "Observer Mode OFF"
+              - action: script.it_room_send_ac_on
+
+          - conditions:
+              - condition: trigger
+                id: observer_on
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Observer Mode enabled"
+                  reason: "Package records recommendations without controlling lamp or AC"
+                  source: "Observer Mode ON"
+
+          - conditions:
+              - condition: trigger
+                id: hold_off
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Manual Hold released"
+                  reason: "Smart lighting can resume on the next valid weather change or motion/re-entry event"
+                  source: "hold_off"
+
+          - conditions:
+              - condition: trigger
+                id: vacation_off
+              - condition: state
+                entity_id: input_boolean.it_room_smart_control_enabled
+                state: "on"
+              - condition: template
+                value_template: >-
+                  {{ states('sensor.it_room_operating_mode') in ['School Hours', 'Overtime'] }}
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Vacation Mode released during an open operating mode"
+                  reason: "AC ON requested; lamp returns to weather + PIR smart-light logic"
+                  source: "vacation_off"
+              - action: script.it_room_send_ac_on
+
+          - conditions:
+              - condition: trigger
+                id: vacation_off
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Vacation Mode released while IT Room remains Closed"
+                  reason: "Lamp and AC stay OFF until School Hours or valid Overtime"
+                  source: "vacation_off"
