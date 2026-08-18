@@ -1,0 +1,239 @@
+              - type: custom:mushroom-template-card
+                entity: input_boolean.school_early_close_enabled
+                primary: Early Close Today
+                secondary: >-
+                  {{ 'ACTIVE' if is_state(entity, 'on') else 'OFF' }}
+                icon: mdi:clock-alert-outline
+                icon_color: >-
+                  {{ 'amber' if is_state(entity, 'on') else 'grey' }}
+                tap_action:
+                  action: toggle
+                  confirmation:
+                    text: Change Early Close Today status?
+
+              - type: custom:mws-time-wheel-card
+                entity: input_datetime.school_early_close_time
+                title: Early Close Time
+                subtitle: Override closing time for today only
+                minute_step: 5
+                accent: warning
+
+          - type: custom:mushroom-template-card
+            entity: calendar.school_holidays
+            primary: School Holidays
+            secondary: >-
+              {% if states(entity) in ['unknown', 'unavailable'] %}
+                Calendar unavailable - fail-safe Closed
+              {% elif is_state(entity, 'on') %}
+                {{ state_attr(entity, 'message') | default('School Holiday', true) }}
+              {% else %}
+                No active holiday - tap to manage calendar
+              {% endif %}
+            icon: mdi:calendar-edit
+            icon_color: >-
+              {% if states(entity) in ['unknown', 'unavailable'] %}
+                red
+              {% elif is_state(entity, 'on') %}
+                amber
+              {% else %}
+                blue
+              {% endif %}
+            multiline_secondary: true
+            tap_action:
+              action: navigate
+              navigation_path: /calendar?disable_km
+
+          - type: custom:mushroom-template-card
+            primary: MWS Time Wheel
+            secondary: >-
+              Tap a time card, scroll the hour and minute wheels, then press Set Time.
+              All schedule helpers use 24-hour time with 5-minute steps.
+            icon: mdi:gesture-swipe-vertical
+            icon_color: blue
+            multiline_secondary: true
+            tap_action:
+              action: none
+
+      # ---------------------------------------------------------------------
+      # POPUP - ROOM OVERTIME
+      # ---------------------------------------------------------------------
+      - type: custom:bubble-card
+        card_type: pop-up
+        hash: '#popup-room-overtime'
+        name: Room Overtime
+        icon: mdi:clock-plus-outline
+        popup_mode: adaptive-dialog
+        width_desktop: 760px
+        show_close_button: false
+        close_by_clicking_outside: true
+        styles: |
+          .bubble-close-button,
+          .bubble-header-actions {
+            display: none !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+          }
+
+          #root.is-popup-opened .bubble-pop-up-background {
+            border-top: 3px solid var(--mws-status-warning) !important;
+            background:
+              linear-gradient(
+                180deg,
+                color-mix(in srgb, var(--mws-status-warning) 5%, var(--mws-surface-elevated)),
+                var(--mws-surface-elevated)
+              ) !important;
+            border: 1px solid var(--mws-border-default) !important;
+            box-shadow: var(--mws-shadow-float) !important;
+          }
+
+          .bubble-backdrop {
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+          }
+        cards:
+          - type: custom:mushroom-template-card
+            entity: sensor.school_today_close_time
+            primary: Today's Regular Close
+            secondary: >-
+              {{ states(entity) }} - room overtime must end later than this time
+            icon: mdi:clock-check-outline
+            icon_color: blue
+            tap_action:
+              action: none
+
+          - type: custom:mushroom-title-card
+            title: IT Room
+            subtitle: Flexible overtime for IT Room only
+
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mushroom-template-card
+                entity: input_boolean.it_room_overtime_enabled
+                primary: IT Room Overtime
+                secondary: >-
+                  {{ 'ENABLED until ' ~ states('input_datetime.it_room_overtime_end')[:5] if is_state(entity, 'on') else 'Disabled' }}
+                icon: mdi:clock-plus-outline
+                icon_color: >-
+                  {{ 'amber' if is_state(entity, 'on') else 'grey' }}
+                tap_action:
+                  action: toggle
+
+              - type: custom:mws-time-wheel-card
+                entity: input_datetime.it_room_overtime_end
+                title: IT Room Overtime End
+                subtitle: Select when IT Room overtime must stop
+                minute_step: 5
+                accent: warning
+
+          - type: custom:mushroom-title-card
+            title: Makerspace
+            subtitle: Flexible overtime for Makerspace only
+
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mushroom-template-card
+                entity: input_boolean.makerspace_overtime_enabled
+                primary: Makerspace Overtime
+                secondary: >-
+                  {{ 'ENABLED until ' ~ states('input_datetime.makerspace_overtime_end')[:5] if is_state(entity, 'on') else 'Disabled' }}
+                icon: mdi:clock-plus-outline
+                icon_color: >-
+                  {{ 'amber' if is_state(entity, 'on') else 'grey' }}
+                tap_action:
+                  action: toggle
+
+              - type: custom:mws-time-wheel-card
+                entity: input_datetime.makerspace_overtime_end
+                title: Makerspace Overtime End
+                subtitle: Select when Makerspace overtime must stop
+                minute_step: 5
+                accent: primary
+
+          - type: custom:mushroom-template-card
+            primary: Overtime Validation
+            secondary: >-
+              The V1.16 room packages validate the selected end time.
+              Invalid overtime is rejected automatically if it is before today's close,
+              already expired, or the school is not operating.
+            icon: mdi:shield-check-outline
+            icon_color: green
+            multiline_secondary: true
+            tap_action:
+              action: none
+
+      # ---------------------------------------------------------------------
+      # POPUP - BUILDING ALERTS
+      # ---------------------------------------------------------------------
+      - type: custom:bubble-card
+        card_type: pop-up
+        hash: '#popup-building-alerts'
+        name: Building Alerts
+        icon: mdi:bell-alert-outline
+        popup_mode: adaptive-dialog
+        width_desktop: 720px
+        show_close_button: false
+        close_by_clicking_outside: true
+        styles: |
+          .bubble-close-button,
+          .bubble-header-actions {
+            display: none !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+          }
+
+          #root.is-popup-opened .bubble-pop-up-background {
+            border-top: 3px solid var(--mws-status-warning) !important;
+            background: var(--mws-surface-elevated) !important;
+            border: 1px solid var(--mws-border-default) !important;
+            box-shadow: var(--mws-shadow-float) !important;
+          }
+
+          .bubble-backdrop {
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+          }
+        cards:
+          - type: custom:mushroom-template-card
+            primary: School Holidays Calendar
+            secondary: >-
+              State: {{ states('calendar.school_holidays') | upper }}
+            icon: mdi:calendar-alert
+            icon_color: >-
+              {{ 'red' if states('calendar.school_holidays') in ['unknown','unavailable'] else 'green' }}
+            tap_action:
+              action: more-info
+
+          - type: custom:mushroom-template-card
+            primary: IT Room PIR
+            secondary: >-
+              State: {{ states('binary_sensor.it_motion_sensor_zigbee_occupancy') | upper }}
+            icon: mdi:motion-sensor
+            icon_color: >-
+              {{ 'red' if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] else 'green' }}
+            tap_action:
+              action: more-info
+
+          - type: custom:mushroom-template-card
+            primary: IT Room Lamp
+            secondary: >-
+              State: {{ states('switch.it_lamp_switch_zigbee_left') | upper }}
+            icon: mdi:lightbulb-outline
+            icon_color: >-
+              {{ 'red' if states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] else 'green' }}
+            tap_action:
+              action: more-info
+
+          - type: custom:mushroom-template-card
+            primary: Makerspace Left Lamp
+            secondary: >-
+              State: {{ states('switch.jh_mkrspace_lamp_sw_left') | upper }}
+            icon: mdi:lightbulb-outline
+            icon_color: >-
+              {{ 'red' if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] else 'green' }}
+
