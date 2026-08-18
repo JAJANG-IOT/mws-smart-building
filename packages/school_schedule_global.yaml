@@ -1,0 +1,309 @@
+# MWS Smart Building - V1.16
+# =============================================================================
+# GLOBAL SCHOOL SCHEDULE
+#
+# Requires Local Calendar entity:
+#   calendar.school_holidays
+#
+# V1.16 behavior:
+# - Regular opening time is fixed at 06:00.
+# - Monday-Friday close time is configurable.
+# - Saturday can be enabled/disabled globally and has its own close time.
+# - Early Close Today can move today's close time earlier without changing the
+#   normal weekday/Saturday schedule. It automatically resets at 00:05.
+# - Force Closed has highest priority and remains active until manually resumed.
+# - Holiday calendar and Sunday close the school.
+# - If the holiday calendar is unavailable, schedule fails CLOSED.
+# - Rooms should use binary_sensor.school_regular_hours_open for current hours
+#   and sensor.school_today_close_time for today's effective close time.
+# =============================================================================
+
+input_boolean:
+  school_saturday_open:
+    name: School Open on Saturday
+    icon: mdi:calendar-weekend
+
+  school_early_close_enabled:
+    name: School Early Close Today
+    icon: mdi:clock-alert-outline
+
+  school_force_closed:
+    name: School Force Closed
+    icon: mdi:school-off
+
+input_datetime:
+  school_weekday_close_time:
+    name: School Weekday Close Time
+    icon: mdi:clock-end
+    has_date: false
+    has_time: true
+
+  school_saturday_close_time:
+    name: School Saturday Close Time
+    icon: mdi:clock-end
+    has_date: false
+    has_time: true
+
+  school_early_close_time:
+    name: School Early Close Time
+    icon: mdi:clock-alert-outline
+    has_date: false
+    has_time: true
+
+template:
+  - binary_sensor:
+      - name: School Operating Day
+        default_entity_id: binary_sensor.school_operating_day
+        unique_id: school_operating_day
+        icon: >-
+          {% if is_state('binary_sensor.school_operating_day', 'on') %}
+            mdi:school
+          {% else %}
+            mdi:school-off
+          {% endif %}
+        state: >-
+          {% set weekday = now().weekday() %}
+          {% set calendar_state = states('calendar.school_holidays') %}
+          {% set calendar_ready = calendar_state in ['on', 'off'] %}
+          {% set holiday = calendar_state == 'on' %}
+          {% set force_closed = is_state('input_boolean.school_force_closed', 'on') %}
+          {% set saturday_open = is_state('input_boolean.school_saturday_open', 'on') %}
+          {% set scheduled_day = weekday < 5 or (weekday == 5 and saturday_open) %}
+          {{ calendar_ready and scheduled_day and not holiday and not force_closed }}
+        attributes:
+          weekday: "{{ now().strftime('%A') }}"
+          date: "{{ now().strftime('%Y-%m-%d') }}"
+          saturday_open: "{{ is_state('input_boolean.school_saturday_open', 'on') }}"
+          holiday_calendar_state: "{{ states('calendar.school_holidays') }}"
+          holiday_active: "{{ is_state('calendar.school_holidays', 'on') }}"
+          force_closed: "{{ is_state('input_boolean.school_force_closed', 'on') }}"
+          reason: >-
+            {% set weekday = now().weekday() %}
+            {% set calendar_state = states('calendar.school_holidays') %}
+            {% if is_state('input_boolean.school_force_closed', 'on') %}
+              School was force-closed by an administrator
+            {% elif calendar_state not in ['on', 'off'] %}
+              School Holidays calendar is unavailable; fail-safe Closed
+            {% elif calendar_state == 'on' %}
+              School holiday calendar event is active
+            {% elif weekday == 6 %}
+              Sunday is always Closed
+            {% elif weekday == 5 and is_state('input_boolean.school_saturday_open', 'off') %}
+              Saturday school is disabled
+            {% elif weekday == 5 %}
+              Saturday school is enabled
+            {% else %}
+              Normal Monday-Friday school day
+            {% endif %}
+
+      - name: School Regular Hours Open
+        default_entity_id: binary_sensor.school_regular_hours_open
+        unique_id: school_regular_hours_open
+        icon: >-
+          {% if is_state('binary_sensor.school_regular_hours_open', 'on') %}
+            mdi:door-open
+          {% else %}
+            mdi:door-closed
+          {% endif %}
+        state: >-
+          {% set t = now().strftime('%H:%M:%S') %}
+          {% set close = states('sensor.school_today_close_time') %}
+          {% set close_full = close ~ ':00' if close|length == 5 else close %}
+          {{
+            is_state('binary_sensor.school_operating_day', 'on')
+            and close not in ['Closed', 'unknown', 'unavailable', '']
+            and '06:00:00' <= t < close_full
+          }}
+        attributes:
+          open_time: "06:00"
+          close_time: "{{ states('sensor.school_today_close_time') }}"
+          operating_day: "{{ is_state('binary_sensor.school_operating_day', 'on') }}"
+          current_time: "{{ now().strftime('%H:%M:%S') }}"
+          reason: >-
+            {% if not is_state('binary_sensor.school_operating_day', 'on') %}
+              {{ state_attr('binary_sensor.school_operating_day', 'reason') | default('School is not operating today', true) }}
+            {% elif is_state('binary_sensor.school_regular_hours_open', 'on') %}
+              Current time is inside regular school hours
+            {% elif now().strftime('%H:%M:%S') < '06:00:00' %}
+              Regular school hours have not started yet
+            {% else %}
+              Today's regular school hours have ended
+            {% endif %}
+
+  - sensor:
+      - name: School Today Close Time
+        default_entity_id: sensor.school_today_close_time
+        unique_id: school_today_close_time
+        icon: mdi:clock-end
+        state: >-
+          {% set weekday = now().weekday() %}
+          {% set weekday_close_raw = states('input_datetime.school_weekday_close_time') %}
+          {% set saturday_close_raw = states('input_datetime.school_saturday_close_time') %}
+          {% set early_raw = states('input_datetime.school_early_close_time') %}
+          {% set weekday_close = '16:00:00' if weekday_close_raw in ['00:00:00', 'unknown', 'unavailable', ''] else weekday_close_raw %}
+          {% set saturday_close = '13:00:00' if saturday_close_raw in ['00:00:00', 'unknown', 'unavailable', ''] else saturday_close_raw %}
+          {% set early = '13:00:00' if early_raw in ['00:00:00', 'unknown', 'unavailable', ''] else early_raw %}
+          {% if not is_state('binary_sensor.school_operating_day', 'on') %}
+            Closed
+          {% else %}
+            {% set base = saturday_close if weekday == 5 else weekday_close %}
+            {% set early_valid = is_state('input_boolean.school_early_close_enabled', 'on') and '06:00:00' < early < base %}
+            {{ (early if early_valid else base)[:5] }}
+          {% endif %}
+        attributes:
+          regular_open_time: "06:00"
+          weekday_close_time: >-
+            {% set v = states('input_datetime.school_weekday_close_time') %}
+            {{ ('16:00:00' if v in ['00:00:00', 'unknown', 'unavailable', ''] else v)[:5] }}
+          saturday_close_time: >-
+            {% set v = states('input_datetime.school_saturday_close_time') %}
+            {{ ('13:00:00' if v in ['00:00:00', 'unknown', 'unavailable', ''] else v)[:5] }}
+          base_close_time: >-
+            {% set weekday = now().weekday() %}
+            {% set wd = states('input_datetime.school_weekday_close_time') %}
+            {% set sat = states('input_datetime.school_saturday_close_time') %}
+            {% set wd = '16:00:00' if wd in ['00:00:00', 'unknown', 'unavailable', ''] else wd %}
+            {% set sat = '13:00:00' if sat in ['00:00:00', 'unknown', 'unavailable', ''] else sat %}
+            {{ (sat if weekday == 5 else wd)[:5] if is_state('binary_sensor.school_operating_day', 'on') else 'Closed' }}
+          early_close_enabled: "{{ is_state('input_boolean.school_early_close_enabled', 'on') }}"
+          early_close_time: >-
+            {% set v = states('input_datetime.school_early_close_time') %}
+            {{ ('13:00:00' if v in ['00:00:00', 'unknown', 'unavailable', ''] else v)[:5] }}
+          early_close_valid: >-
+            {% set weekday = now().weekday() %}
+            {% set wd = states('input_datetime.school_weekday_close_time') %}
+            {% set sat = states('input_datetime.school_saturday_close_time') %}
+            {% set early = states('input_datetime.school_early_close_time') %}
+            {% set wd = '16:00:00' if wd in ['00:00:00', 'unknown', 'unavailable', ''] else wd %}
+            {% set sat = '13:00:00' if sat in ['00:00:00', 'unknown', 'unavailable', ''] else sat %}
+            {% set early = '13:00:00' if early in ['00:00:00', 'unknown', 'unavailable', ''] else early %}
+            {% set base = sat if weekday == 5 else wd %}
+            {{ is_state('binary_sensor.school_operating_day', 'on') and is_state('input_boolean.school_early_close_enabled', 'on') and '06:00:00' < early < base }}
+          source: >-
+            {% set weekday = now().weekday() %}
+            {% set wd = states('input_datetime.school_weekday_close_time') %}
+            {% set sat = states('input_datetime.school_saturday_close_time') %}
+            {% set early = states('input_datetime.school_early_close_time') %}
+            {% set wd = '16:00:00' if wd in ['00:00:00', 'unknown', 'unavailable', ''] else wd %}
+            {% set sat = '13:00:00' if sat in ['00:00:00', 'unknown', 'unavailable', ''] else sat %}
+            {% set early = '13:00:00' if early in ['00:00:00', 'unknown', 'unavailable', ''] else early %}
+            {% set base = sat if weekday == 5 else wd %}
+            {% if not is_state('binary_sensor.school_operating_day', 'on') %}
+              Closed
+            {% elif is_state('input_boolean.school_early_close_enabled', 'on') and '06:00:00' < early < base %}
+              Early Close Today
+            {% elif weekday == 5 %}
+              Saturday Schedule
+            {% else %}
+              Weekday Schedule
+            {% endif %}
+
+      - name: School Schedule Status
+        default_entity_id: sensor.school_schedule_status
+        unique_id: school_schedule_status
+        icon: mdi:calendar-school
+        state: >-
+          {% set weekday = now().weekday() %}
+          {% set calendar_state = states('calendar.school_holidays') %}
+          {% if is_state('input_boolean.school_force_closed', 'on') %}
+            Force Closed
+          {% elif calendar_state not in ['on', 'off'] %}
+            Configuration Required
+          {% elif calendar_state == 'on' %}
+            School Holiday
+          {% elif weekday == 6 %}
+            Sunday Closed
+          {% elif weekday == 5 and is_state('input_boolean.school_saturday_open', 'off') %}
+            Saturday Closed
+          {% elif weekday == 5 %}
+            Saturday School
+          {% else %}
+            School Day
+          {% endif %}
+        attributes:
+          operating_day: "{{ is_state('binary_sensor.school_operating_day', 'on') }}"
+          regular_hours_open: "{{ is_state('binary_sensor.school_regular_hours_open', 'on') }}"
+          today_close_time: "{{ states('sensor.school_today_close_time') }}"
+          saturday_open: "{{ is_state('input_boolean.school_saturday_open', 'on') }}"
+          early_close_enabled: "{{ is_state('input_boolean.school_early_close_enabled', 'on') }}"
+          early_close_valid: "{{ state_attr('sensor.school_today_close_time', 'early_close_valid') }}"
+          force_closed: "{{ is_state('input_boolean.school_force_closed', 'on') }}"
+          holiday_active: "{{ is_state('calendar.school_holidays', 'on') }}"
+          holiday_summary: "{{ state_attr('calendar.school_holidays', 'message') | default('None', true) }}"
+          holiday_start: "{{ state_attr('calendar.school_holidays', 'start_time') | default('None', true) }}"
+          holiday_end: "{{ state_attr('calendar.school_holidays', 'end_time') | default('None', true) }}"
+          reason: "{{ state_attr('binary_sensor.school_operating_day', 'reason') }}"
+
+script:
+  school_force_close_now:
+    alias: "School - Force Close Now"
+    icon: mdi:school-off
+    mode: restart
+    sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.school_force_closed
+
+  school_resume_normal_schedule:
+    alias: "School - Resume Normal Schedule"
+    icon: mdi:school
+    mode: restart
+    sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.school_force_closed
+
+automation:
+  - id: school_schedule_v1_16_initialize_defaults
+    alias: "School Schedule V1.16 - Initialize default close times"
+    description: "Sets safe first-run defaults only when time helpers are still 00:00:00. Later user choices restore normally."
+    initial_state: true
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+    actions:
+      - delay: "00:00:08"
+      - if:
+          - condition: state
+            entity_id: input_datetime.school_weekday_close_time
+            state: "00:00:00"
+        then:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.school_weekday_close_time
+            data:
+              time: "16:00:00"
+      - if:
+          - condition: state
+            entity_id: input_datetime.school_saturday_close_time
+            state: "00:00:00"
+        then:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.school_saturday_close_time
+            data:
+              time: "13:00:00"
+      - if:
+          - condition: state
+            entity_id: input_datetime.school_early_close_time
+            state: "00:00:00"
+        then:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.school_early_close_time
+            data:
+              time: "13:00:00"
+
+  - id: school_schedule_v1_16_daily_early_close_reset
+    alias: "School Schedule V1.16 - Reset Early Close Today"
+    description: "Early Close Today is a one-day override and resets shortly after midnight. Force Closed is intentionally not auto-reset."
+    initial_state: true
+    mode: single
+    triggers:
+      - trigger: time
+        at: "00:05:00"
+    actions:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.school_early_close_enabled
