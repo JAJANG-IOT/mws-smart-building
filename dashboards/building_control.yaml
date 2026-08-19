@@ -1,16 +1,32 @@
 # =============================================================================
-# MWS BUILDING CONTROL DASHBOARD - V1.16 + MWS TIME WHEEL
+# MWS BUILDING CONTROL DASHBOARD - DESKTOP BASELINE V1.0.0
 # =============================================================================
 # Uses the existing V1.16 backend only. No new helper is required.
+# Approved desktop baseline: R18, frozen as v1.0.0 on 19 August 2026.
 #
 # Required custom cards / resources:
 # - Layout Card / custom:grid-layout
 # - Mushroom
+# - button-card
 # - Bubble Card
 # - card-mod / mod-card
 # - Navbar Card
 # - Kiosk Mode
 # - MWS Time Wheel Card v1.0.0
+# - MWS Animated Weather Card v1.0.0
+#   Resource: /local/mws/cards/mws-weather-card.js?v=1.0.0 (JavaScript Module)
+# - MWS Weather Details v1.0.0 (lazy-loaded; do NOT add as Lovelace resource)
+# - MWS Room Card v1.0.0
+#   Resource: /local/mws/cards/mws-room-card.js?v=1.0.0 (JavaScript Module)
+# - MWS Schedule Card v1.0.0
+#   Resource: /local/mws/cards/mws-schedule-card.js?v=1.0.0 (JavaScript Module)
+# - MWS Action Panel v1.0.0
+#   Resource: /local/mws/cards/mws-action-panel.js?v=1.0.0 (JavaScript Module)
+# - MWS Summary Card v1.0.0
+#   Resource: /local/mws/cards/mws-summary-card.js?v=1.0.0 (JavaScript Module)
+# - MWS Alerts Card v1.0.0
+#   Resource: /local/mws/cards/mws-alerts-card.js?v=1.0.0 (JavaScript Module)
+#   File: /config/www/mws/modules/mws-weather-details.js
 #   Resource: /local/mws/cards/mws-time-wheel-card.js?v=1.0.0 (JavaScript Module)
 #
 # Required backend entities:
@@ -145,9 +161,9 @@ navbar-templates:
     styles: |
       .navbar {
         --navbar-primary-color: var(--mws-brand-primary);
-        --navbar-border-radius: 18px;
+        --navbar-border-radius: 20px;
         --navbar-background-color: color-mix(in srgb, var(--mws-surface-elevated) 95%, transparent);
-        --navbar-route-icon-size: 22px;
+        --navbar-route-icon-size: 23px;
         --navbar-box-shadow-desktop: var(--mws-shadow-float);
       }
 
@@ -191,8 +207,8 @@ views:
         "rooms rooms rooms rooms rooms rooms rooms rooms rooms rooms rooms rooms"
         "summary summary summary summary alerts alerts alerts alerts actions actions actions actions"
         "navbar navbar navbar navbar navbar navbar navbar navbar navbar navbar navbar navbar"
-      gap: 14px
-      padding: 14px 16px 18px
+      gap: 18px
+      padding: 18px 22px 132px
       align-items: stretch
       mediaquery:
         "(max-width: 1100px)":
@@ -216,110 +232,126 @@ views:
             "alerts"
             "actions"
             "safety"
-          gap: 12px
-          padding: 12px
+          gap: 14px
+          padding: 12px 12px 28px
 
     cards:
       # ---------------------------------------------------------------------
       # HERO
       # ---------------------------------------------------------------------
-      - type: custom:mushroom-template-card
+      - type: custom:button-card
         view_layout:
           grid-area: hero
         entity: sensor.school_schedule_status
-        primary: Building Control
-        secondary: >-
-          {{ now().strftime('%A, %d %B %Y') }}
-
-          {{ states('sensor.school_schedule_status') }} -
-          {% if is_state('binary_sensor.school_regular_hours_open', 'on') %}
-            OPEN NOW
-          {% elif is_state('binary_sensor.school_operating_day', 'on') %}
-            REGULAR HOURS CLOSED
-          {% else %}
-            BUILDING CLOSED
-          {% endif %}
-          - Today closes {{ states('sensor.school_today_close_time') }}
-        icon: mdi:office-building-cog
-        icon_color: >-
-          {% if is_state('input_boolean.school_force_closed', 'on') %}
-            red
-          {% elif is_state('calendar.school_holidays', 'on') %}
-            amber
-          {% elif is_state('binary_sensor.school_regular_hours_open', 'on') %}
-            green
-          {% else %}
-            blue
-          {% endif %}
-        multiline_secondary: true
+        show_icon: false
+        show_name: false
+        show_state: false
+        show_label: false
         tap_action:
           action: navigate
           navigation_path: '#popup-schedule-settings'
+        custom_fields:
+          hero: |
+            [[[
+              const forced = states['input_boolean.school_force_closed']?.state === 'on';
+              const holiday = states['calendar.school_holidays']?.state === 'on';
+              const regular = states['binary_sensor.school_regular_hours_open']?.state === 'on';
+              const operating = states['binary_sensor.school_operating_day']?.state === 'on';
+              const schedule = (states['sensor.school_schedule_status']?.state || 'Unknown').toUpperCase();
+              const close = states['sensor.school_today_close_time']?.state || '--:--';
+
+              let buildingState = 'BUILDING CLOSED';
+              let stateColor = 'var(--mws-status-info)';
+              if (forced) {
+                buildingState = 'FORCE CLOSED';
+                stateColor = 'var(--mws-status-danger)';
+              } else if (holiday) {
+                buildingState = 'HOLIDAY';
+                stateColor = 'var(--mws-status-warning)';
+              } else if (regular) {
+                buildingState = 'OPEN NOW';
+                stateColor = 'var(--mws-status-success)';
+              } else if (operating) {
+                buildingState = 'REGULAR HOURS CLOSED';
+                stateColor = 'var(--mws-status-info)';
+              }
+
+              const date = new Intl.DateTimeFormat('en-GB', {
+                weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+              }).format(new Date());
+
+              return `
+                <div style="display:grid;grid-template-columns:64px minmax(0,1fr) 150px;gap:20px;align-items:center;width:100%;min-height:140px;box-sizing:border-box">
+                  <div style="width:58px;height:58px;border-radius:17px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--mws-status-info) 12%,var(--mws-surface-sunken));border:1px solid var(--mws-border-subtle)">
+                    <ha-icon icon="mdi:office-building-cog" style="width:31px;height:31px;color:${stateColor}"></ha-icon>
+                  </div>
+
+                  <div style="min-width:0;text-align:left">
+                    <div style="font-family:var(--mws-font-heading);font-size:32px;line-height:1.08;font-weight:800;letter-spacing:-.035em;color:var(--mws-text-primary);margin-bottom:7px">Building Control</div>
+                    <div style="font-family:var(--mws-font-body);font-size:13px;font-weight:600;color:var(--mws-text-secondary);margin-bottom:14px">${date}</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+                      <span style="display:inline-flex;align-items:center;padding:7px 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--mws-brand-primary) 24%,var(--mws-border-subtle));background:color-mix(in srgb,var(--mws-brand-primary) 11%,var(--mws-surface-sunken));font-family:var(--mws-font-heading);font-size:11px;font-weight:800;letter-spacing:.045em;color:var(--mws-text-primary)">${schedule}</span>
+                      <span style="display:inline-flex;align-items:center;padding:7px 11px;border-radius:999px;border:1px solid var(--mws-border-subtle);background:var(--mws-surface-sunken);font-family:var(--mws-font-heading);font-size:11px;font-weight:800;letter-spacing:.045em;color:${stateColor}">${buildingState}</span>
+                    </div>
+                    <div style="font-family:var(--mws-font-body);font-size:11px;font-weight:600;color:var(--mws-text-muted);margin-top:12px">Tap to manage the global school schedule</div>
+                  </div>
+
+                  <div style="align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding-left:22px;border-left:1px solid var(--mws-border-subtle);text-align:right">
+                    <div style="font-family:var(--mws-font-heading);font-size:11px;line-height:1;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--mws-text-muted);margin-bottom:10px">Today's Close</div>
+                    <div style="font-family:var(--mws-font-heading);font-size:34px;line-height:1;font-weight:800;letter-spacing:-.04em;color:var(--mws-text-primary)">${close}</div>
+                  </div>
+                </div>`;
+            ]]]
+        styles:
+          card:
+            - min-height: 190px
+            - height: 100%
+            - position: relative
+            - overflow: hidden
+            - border-radius: 26px
+            - padding: 24px 26px
+            - border: 1px solid color-mix(in srgb, var(--mws-brand-primary) 22%, var(--mws-border-subtle))
+            - border-top: |
+                [[[
+                  if (states['input_boolean.school_force_closed']?.state === 'on') return '4px solid var(--mws-status-danger)';
+                  if (states['calendar.school_holidays']?.state === 'on') return '4px solid var(--mws-status-warning)';
+                  if (states['binary_sensor.school_regular_hours_open']?.state === 'on') return '4px solid var(--mws-status-success)';
+                  return '4px solid var(--mws-status-info)';
+                ]]]
+            - background: >-
+                [[[
+                  if (states['input_boolean.school_force_closed']?.state === 'on') {
+                    return 'radial-gradient(circle at 80% 18%, color-mix(in srgb, var(--mws-status-danger) 13%, transparent), transparent 34%), radial-gradient(circle at 10% 115%, color-mix(in srgb, var(--mws-brand-primary) 15%, transparent), transparent 43%), var(--mws-surface-elevated)';
+                  }
+                  if (states['calendar.school_holidays']?.state === 'on') {
+                    return 'radial-gradient(circle at 80% 18%, color-mix(in srgb, var(--mws-status-warning) 13%, transparent), transparent 34%), radial-gradient(circle at 10% 115%, color-mix(in srgb, var(--mws-brand-primary) 15%, transparent), transparent 43%), var(--mws-surface-elevated)';
+                  }
+                  return 'radial-gradient(circle at 80% 18%, color-mix(in srgb, var(--mws-status-info) 13%, transparent), transparent 34%), radial-gradient(circle at 10% 115%, color-mix(in srgb, var(--mws-brand-primary) 15%, transparent), transparent 43%), linear-gradient(135deg, color-mix(in srgb, var(--mws-brand-primary) 7%, var(--mws-surface-elevated)), color-mix(in srgb, var(--mws-status-info) 4%, var(--mws-surface-card)))';
+                ]]]
+            - box-shadow: var(--mws-shadow-xs)
+            - cursor: pointer
+            - transition: transform var(--mws-motion-base) var(--mws-motion-ease), box-shadow var(--mws-motion-base) ease, border-color var(--mws-motion-base) ease
+          grid:
+            - grid-template-areas: '"hero"'
+            - grid-template-columns: 1fr
+            - grid-template-rows: 1fr
+          custom_fields:
+            hero:
+              - width: 100%
+              - height: 100%
         card_mod:
           style: |
-            ha-card {
-              min-height: 168px;
-              height: 100%;
-              position: relative;
-              overflow: hidden;
-              border-radius: 26px;
-              padding: 10px 14px;
-              border: 1px solid color-mix(in srgb, var(--mws-brand-primary) 22%, var(--mws-border-subtle));
-              background:
-                radial-gradient(circle at 78% 25%, color-mix(in srgb, var(--mws-status-info) 14%, transparent), transparent 30%),
-                radial-gradient(circle at 15% 110%, color-mix(in srgb, var(--mws-brand-primary) 16%, transparent), transparent 42%),
-                linear-gradient(135deg,
-                  color-mix(in srgb, var(--mws-brand-primary) 8%, var(--mws-surface-elevated)),
-                  color-mix(in srgb, var(--mws-status-info) 4%, var(--mws-surface-card))
-                );
-              box-shadow: var(--mws-shadow-xs);
-              cursor: pointer;
-              transition:
-                transform var(--mws-motion-base) var(--mws-motion-ease),
-                border-color var(--mws-motion-base) ease,
-                box-shadow var(--mws-motion-base) ease;
-            }
-
-            ha-card::before {
-              content: "";
-              position: absolute;
-              inset: 0 0 auto 0;
-              height: 4px;
-              background:
-                {% if is_state('input_boolean.school_force_closed', 'on') %}
-                  var(--mws-status-danger)
-                {% elif is_state('calendar.school_holidays', 'on') %}
-                  var(--mws-status-warning)
-                {% elif is_state('binary_sensor.school_regular_hours_open', 'on') %}
-                  var(--mws-status-success)
-                {% else %}
-                  var(--mws-status-info)
-                {% endif %};
-            }
-
-            mushroom-shape-icon {
-              --shape-size: 58px !important;
-              --icon-size: 28px !important;
-            }
-
-            .primary {
-              font-size: 30px !important;
-              line-height: 34px !important;
-              font-weight: 800 !important;
-              letter-spacing: -0.02em !important;
-            }
-
-            .secondary {
-              white-space: pre-line !important;
-              line-height: 21px !important;
-              color: var(--mws-text-secondary) !important;
-            }
-
             @media (hover: hover) and (pointer: fine) {
               ha-card:hover {
                 transform: translateY(var(--mws-motion-hover-y));
                 border-color: var(--mws-border-default);
                 box-shadow: var(--mws-motion-hover-shadow);
+              }
+            }
+
+            @media (max-width: 760px) {
+              ha-card {
+                padding: 20px !important;
               }
             }
 
@@ -332,329 +364,98 @@ views:
             }
 
       # ---------------------------------------------------------------------
-      # WEATHER
+      # WEATHER - MWS ANIMATED WEATHER CARD
       # ---------------------------------------------------------------------
-      - type: custom:bubble-card
+      - type: custom:mws-weather-card
         view_layout:
           grid-area: weather
-        card_type: button
-        button_type: state
         entity: weather.it_room_weather_visual
+        forecast_entity: weather.pirateweather
+        sun_entity: sun.sun
         name: Building Weather
-        icon: ''
-        show_state: true
-        show_attribute: true
-        attribute: temperature
-        show_name: true
-        show_icon: true
-        show_last_changed: false
-        scrolling_effect: false
-        modules:
-          - animated_weather_icon
-        animated_weather_icon:
-          weather_entity: weather.it_room_weather_visual
-        tap_action:
-          action: more-info
-        button_action:
-          tap_action:
-            action: more-info
-        styles: |
-          .bubble-button-card-container {
-            min-height: 168px !important;
-            height: 168px !important;
-            border-radius: 26px !important;
-            border: 1px solid var(--mws-border-default) !important;
-            background:
-              radial-gradient(circle at top right, color-mix(in srgb, var(--mws-status-info) 13%, transparent), transparent 38%),
-              var(--mws-surface-card) !important;
-            box-shadow: var(--mws-shadow-xs) !important;
-            overflow: hidden !important;
-          }
-
-          .bubble-name {
-            font-weight: 800 !important;
-          }
-
-          @media (hover: hover) and (pointer: fine) {
-            .bubble-button-card-container:hover {
-              transform: translateY(var(--mws-motion-hover-y));
-              box-shadow: var(--mws-motion-hover-shadow) !important;
-            }
-          }
+        show_details: true
+        tap_action: details
+        details:
+          enabled: true
+          module_url: /local/mws/modules/mws-weather-details.js?v=1.0.0
 
       # ---------------------------------------------------------------------
-      # SCHOOL SCHEDULE
+      # SCHOOL SCHEDULE - MWS SCHEDULE CARD
       # ---------------------------------------------------------------------
-      - type: custom:mod-card
+      - type: custom:mws-schedule-card
         view_layout:
           grid-area: schedule
-        card:
-          type: vertical-stack
-          cards:
-            - type: custom:mushroom-title-card
-              title: School Schedule
-              subtitle: Global schedule used by IT Room and Makerspace
 
-            - type: grid
-              columns: 5
-              square: false
-              cards:
-                - type: custom:mushroom-template-card
-                  entity: input_datetime.school_weekday_close_time
-                  primary: Weekday Close
-                  secondary: >-
-                    {{ states(entity)[:5] }}
+        title: School Schedule
+        subtitle: Global schedule used by IT Room and Makerspace
 
-                    Default Mon-Fri
-                  icon: mdi:clock-end
-                  icon_color: blue
-                  multiline_secondary: true
-                  tap_action:
-                    action: navigate
-                    navigation_path: '#popup-schedule-settings'
-                  card_mod:
-                    style: |
-                      ha-card {
-                        min-height: 128px;
-                        cursor: pointer;
-                        border-top: 3px solid var(--mws-status-info);
-                      }
+        weekday_close_entity: input_datetime.school_weekday_close_time
+        saturday_open_entity: input_boolean.school_saturday_open
+        saturday_close_entity: input_datetime.school_saturday_close_time
+        early_close_enabled_entity: input_boolean.school_early_close_enabled
+        early_close_time_entity: input_datetime.school_early_close_time
+        today_close_entity: sensor.school_today_close_time
+        holiday_entity: calendar.school_holidays
+        operating_day_entity: binary_sensor.school_operating_day
 
-                - type: custom:mushroom-template-card
-                  entity: input_boolean.school_saturday_open
-                  primary: Saturday School
-                  secondary: >-
-                    {{ 'OPEN' if is_state(entity, 'on') else 'CLOSED' }}
+        regular_hours_open_entity: binary_sensor.school_regular_hours_open
+        schedule_status_entity: sensor.school_schedule_status
+        force_closed_entity: input_boolean.school_force_closed
 
-                    Close {{ states('input_datetime.school_saturday_close_time')[:5] }}
-                  icon: >-
-                    {{ 'mdi:calendar-check-outline' if is_state(entity, 'on') else 'mdi:calendar-remove-outline' }}
-                  icon_color: >-
-                    {{ 'green' if is_state(entity, 'on') else 'grey' }}
-                  multiline_secondary: true
-                  tap_action:
-                    action: toggle
-                    confirmation:
-                      text: Change Saturday school status?
-                  hold_action:
-                    action: navigate
-                    navigation_path: '#popup-schedule-settings'
-                  card_mod:
-                    style: |
-                      ha-card {
-                        min-height: 128px;
-                        cursor: pointer;
-                        border-top: 3px solid
-                          {% if is_state('input_boolean.school_saturday_open', 'on') %}
-                            var(--mws-status-success)
-                          {% else %}
-                            var(--mws-border-default)
-                          {% endif %};
-                      }
-
-                - type: custom:mushroom-template-card
-                  entity: input_boolean.school_early_close_enabled
-                  primary: Early Close Today
-                  secondary: >-
-                    {% if is_state(entity, 'on') %}
-                      ACTIVE
-
-                      Close {{ states('input_datetime.school_early_close_time')[:5] }}
-                    {% else %}
-                      OFF
-
-                      Normal schedule
-                    {% endif %}
-                  icon: >-
-                    {{ 'mdi:clock-alert' if is_state(entity, 'on') else 'mdi:clock-outline' }}
-                  icon_color: >-
-                    {{ 'amber' if is_state(entity, 'on') else 'grey' }}
-                  multiline_secondary: true
-                  tap_action:
-                    action: navigate
-                    navigation_path: '#popup-schedule-settings'
-                  card_mod:
-                    style: |
-                      ha-card {
-                        min-height: 128px;
-                        cursor: pointer;
-                        border-top: 3px solid
-                          {% if is_state('input_boolean.school_early_close_enabled', 'on') %}
-                            var(--mws-status-warning)
-                          {% else %}
-                            var(--mws-border-default)
-                          {% endif %};
-                      }
-
-                - type: custom:mushroom-template-card
-                  entity: sensor.school_today_close_time
-                  primary: Today's Close
-                  secondary: >-
-                    {{ states(entity) }}
-
-                    {{ state_attr(entity, 'source') | default('Schedule', true) }}
-                  icon: mdi:clock-check-outline
-                  icon_color: >-
-                    {{ 'amber' if state_attr(entity, 'source') == 'Early Close Today' else 'green' }}
-                  multiline_secondary: true
-                  tap_action:
-                    action: more-info
-                  card_mod:
-                    style: |
-                      ha-card {
-                        min-height: 128px;
-                        border-top: 3px solid
-                          {% if state_attr('sensor.school_today_close_time', 'source') == 'Early Close Today' %}
-                            var(--mws-status-warning)
-                          {% elif is_state('binary_sensor.school_regular_hours_open', 'on') %}
-                            var(--mws-status-success)
-                          {% else %}
-                            var(--mws-status-info)
-                          {% endif %};
-                      }
-
-                - type: custom:mushroom-template-card
-                  entity: calendar.school_holidays
-                  primary: School Holiday
-                  secondary: >-
-                    {% if states(entity) in ['unknown', 'unavailable'] %}
-                      CALENDAR ERROR
-
-                      Fail-safe closed
-                    {% elif is_state(entity, 'on') %}
-                      ACTIVE
-
-                      {{ state_attr(entity, 'message') | default('School Holiday', true) }}
-                    {% else %}
-                      NONE
-
-                      No active holiday
-                    {% endif %}
-                  icon: >-
-                    {% if states(entity) in ['unknown', 'unavailable'] %}
-                      mdi:calendar-alert
-                    {% elif is_state(entity, 'on') %}
-                      mdi:calendar-remove
-                    {% else %}
-                      mdi:calendar-check-outline
-                    {% endif %}
-                  icon_color: >-
-                    {% if states(entity) in ['unknown', 'unavailable'] %}
-                      red
-                    {% elif is_state(entity, 'on') %}
-                      amber
-                    {% else %}
-                      green
-                    {% endif %}
-                  multiline_secondary: true
-                  tap_action:
-                    action: navigate
-                    navigation_path: /calendar?disable_km
-                  card_mod:
-                    style: |
-                      ha-card {
-                        min-height: 128px;
-                        cursor: pointer;
-                        border-top: 3px solid
-                          {% if states('calendar.school_holidays') in ['unknown', 'unavailable'] %}
-                            var(--mws-status-danger)
-                          {% elif is_state('calendar.school_holidays', 'on') %}
-                            var(--mws-status-warning)
-                          {% else %}
-                            var(--mws-status-success)
-                          {% endif %};
-                      }
-        card_mod:
-          style: |
-            ha-card {
-              height: 100%;
-              background: transparent !important;
-              border: none !important;
-              box-shadow: none !important;
-              overflow: visible !important;
-            }
+        settings_path: '#popup-schedule-settings'
+        calendar_path: /calendar?disable_km
 
       # ---------------------------------------------------------------------
-      # SAFETY ACTIONS
+      # SAFETY ACTIONS - MWS ACTION PANEL
       # ---------------------------------------------------------------------
-      - type: custom:mod-card
+      - type: custom:mws-action-panel
         view_layout:
           grid-area: safety
-        card:
-          type: vertical-stack
-          cards:
-            - type: custom:mushroom-title-card
-              title: Safety Action
-              subtitle: Global highest-priority override
+        title: Safety Action
+        subtitle: Global highest-priority override
+        variant: safety
+        layout: list
+        actions:
+          - name: Force Close School
+            description: Close building and cancel room overtime
+            active_name: SCHOOL FORCE CLOSED
+            active_description: All managed rooms must remain closed
+            icon: power
+            tone: danger
+            active_tone: danger
+            state_entity: input_boolean.school_force_closed
+            active_state: "on"
+            disabled_states:
+              - "on"
+            perform_action: script.school_force_close_now
+            confirmation:
+              title: Force close the school?
+              text: This is the highest-priority building override.
+              confirm_text: Force Close
+              dismiss_text: Cancel
+              impacts:
+                - Close all managed rooms
+                - Cancel room overtime
+                - Keep controlled rooms closed
 
-            - type: custom:mushroom-template-card
-              entity: input_boolean.school_force_closed
-              primary: >-
-                {{ 'SCHOOL FORCE CLOSED' if is_state(entity, 'on') else 'Force Close School' }}
-              secondary: >-
-                {{ 'All managed rooms must remain closed' if is_state(entity, 'on') else 'Close building and cancel room overtime' }}
-              icon: mdi:power
-              icon_color: red
-              multiline_secondary: true
-              tap_action:
-                action: perform-action
-                perform_action: script.school_force_close_now
-                confirmation:
-                  title: Force close the school?
-                  text: This closes managed rooms and cancels overtime.
-                  confirm_text: Force Close
-                  dismiss_text: Cancel
-              card_mod:
-                style: |
-                  ha-card {
-                    min-height: 92px;
-                    cursor: pointer;
-                    border: 1px solid color-mix(in srgb, var(--mws-status-danger) 72%, var(--mws-border-default));
-                    border-left: 4px solid var(--mws-status-danger);
-                    background:
-                      linear-gradient(135deg,
-                        color-mix(in srgb, var(--mws-status-danger) 10%, var(--mws-surface-card)),
-                        var(--mws-surface-card));
-                  }
-
-            - type: custom:mushroom-template-card
-              entity: input_boolean.school_force_closed
-              primary: Resume Normal Schedule
-              secondary: >-
-                {% if is_state(entity, 'on') %}
-                  Force Close is active - resume when the building is safe
-                {% else %}
-                  Normal schedule is already active
-                {% endif %}
-              icon: mdi:restore
-              icon_color: >-
-                {{ 'blue' if is_state(entity, 'on') else 'grey' }}
-              multiline_secondary: true
-              tap_action:
-                action: perform-action
-                perform_action: script.school_resume_normal_schedule
-                confirmation:
-                  title: Resume normal schedule?
-                  text: The global Force Closed state will be cleared.
-                  confirm_text: Resume
-                  dismiss_text: Cancel
-              card_mod:
-                style: |
-                  ha-card {
-                    min-height: 82px;
-                    cursor: pointer;
-                  }
-        card_mod:
-          style: |
-            ha-card {
-              height: 100%;
-              background: transparent !important;
-              border: none !important;
-              box-shadow: none !important;
-            }
+          - name: Resume Normal Schedule
+            description: Return to automatic school schedule
+            disabled_description: Normal schedule is already active
+            icon: restore
+            tone: info
+            state_entity: input_boolean.school_force_closed
+            active_state: "on"
+            enabled_states:
+              - "on"
+            perform_action: script.school_resume_normal_schedule
+            confirmation:
+              title: Resume normal schedule?
+              text: The global Force Closed state will be cleared.
+              confirm_text: Resume
+              dismiss_text: Cancel
 
       # ---------------------------------------------------------------------
-      # ROOM OVERVIEW
+      # ROOM OVERVIEW - MWS ROOM CARD
       # ---------------------------------------------------------------------
       - type: custom:mod-card
         view_layout:
@@ -664,432 +465,207 @@ views:
           cards:
             - type: custom:mushroom-title-card
               title: Room Overview
-              subtitle: Current state from the real room entities
+              subtitle: Live room status from the current Home Assistant entities
 
-            - type: grid
-              columns: 2
-              square: false
+            - type: custom:layout-card
+              layout_type: custom:grid-layout
+              layout:
+                grid-template-columns: repeat(2, minmax(0, 1fr))
+                gap: 12px
+                mediaquery:
+                  "(max-width: 760px)":
+                    grid-template-columns: 1fr
               cards:
-                - type: custom:mushroom-template-card
-                  entity: sensor.it_room_operating_mode
-                  primary: IT Room
-                  secondary: >-
-                    Mode: {{ states('sensor.it_room_operating_mode') }}
+                - type: custom:mws-room-card
+                  name: IT Room
+                  icon: monitor
+                  accent: info
+                  mode_entity: sensor.it_room_operating_mode
+                  status_entity: sensor.it_room_automation_status
+                  navigation_path: /lovelace/it-room
+                  health_entities:
+                    - binary_sensor.it_motion_sensor_zigbee_occupancy
+                    - switch.it_lamp_switch_zigbee_left
+                  metrics:
+                    - label: Occupancy
+                      entity: binary_sensor.it_motion_sensor_zigbee_occupancy
+                      type: occupancy
+                    - label: Lighting
+                      entity: switch.it_lamp_switch_zigbee_left
+                      type: switch
+                      active_tone: gold
+                    - label: Air Conditioner
+                      entity: input_boolean.it_room_ac_expected_state
+                      type: expected
+                    - label: Overtime
+                      entity: input_boolean.it_room_overtime_enabled
+                      end_entity: input_datetime.it_room_overtime_end
+                      type: overtime
 
-                    Occupancy: {{ 'Occupied' if is_state('binary_sensor.it_motion_sensor_zigbee_occupancy', 'on') else 'No Motion' }}
+                - type: custom:mws-room-card
+                  name: Makerspace
+                  icon: tools
+                  accent: gold
+                  mode_entity: sensor.makerspace_operating_mode
+                  status_entity: sensor.makerspace_automation_status
+                  navigation_path: /lovelace/makerspace-jh
+                  health_entities:
+                    - switch.jh_mkrspace_lamp_sw_left
+                    - switch.jh_mkrspace_lamp_sw_right
+                  metrics:
+                    - label: Natural Light
+                      entity: sensor.makerspace_light_condition
+                      type: state
+                    - label: Left Lamp
+                      entity: switch.jh_mkrspace_lamp_sw_left
+                      type: switch
+                      active_tone: gold
+                    - label: Right Lamp
+                      entity: switch.jh_mkrspace_lamp_sw_right
+                      type: switch
+                      active_tone: gold
+                    - label: Overtime
+                      entity: input_boolean.makerspace_overtime_enabled
+                      end_entity: input_datetime.makerspace_overtime_end
+                      type: overtime
 
-                    Lamp: {{ states('switch.it_lamp_switch_zigbee_left') | upper }}
-
-                    AC: {{ 'Expected ON' if is_state('input_boolean.it_room_ac_expected_state', 'on') else 'Expected OFF' }}
-
-                    Overtime: {{ 'Until ' ~ states('input_datetime.it_room_overtime_end')[:5] if is_state('input_boolean.it_room_overtime_enabled', 'on') else 'No Overtime' }}
-
-                    Health: {% if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] or states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] %}WARNING{% else %}HEALTHY{% endif %}
-                  icon: mdi:desktop-tower-monitor
-                  icon_color: >-
-                    {% if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] or states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] %}
-                      amber
-                    {% elif states('sensor.it_room_operating_mode') in ['School Hours', 'Overtime'] %}
-                      blue
-                    {% else %}
-                      grey
-                    {% endif %}
-                  multiline_secondary: true
-                  tap_action:
-                    action: navigate
-                    navigation_path: /lovelace/it-room
-                  hold_action:
-                    action: navigate
-                    navigation_path: '#popup-room-overtime'
-                  card_mod:
-                    style: |
-                      ha-card {
-                        min-height: 224px;
-                        cursor: pointer;
-                        position: relative;
-                        overflow: hidden;
-                        border-top: 3px solid
-                          {% if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] or states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] %}
-                            var(--mws-status-warning)
-                          {% elif states('sensor.it_room_operating_mode') in ['School Hours', 'Overtime'] %}
-                            var(--mws-status-info)
-                          {% else %}
-                            var(--mws-border-default)
-                          {% endif %};
-                        transition:
-                          transform var(--mws-motion-base) var(--mws-motion-ease),
-                          border-color var(--mws-motion-base) ease,
-                          box-shadow var(--mws-motion-base) ease;
-                      }
-
-                      .secondary {
-                        white-space: pre-line !important;
-                        line-height: 19px !important;
-                      }
-
-                      @media (hover: hover) and (pointer: fine) {
-                        ha-card:hover {
-                          transform: translateY(var(--mws-motion-hover-y));
-                          box-shadow: var(--mws-motion-hover-shadow);
-                        }
-                      }
-
-                - type: custom:mushroom-template-card
-                  entity: sensor.makerspace_operating_mode
-                  primary: Makerspace
-                  secondary: >-
-                    Mode: {{ states('sensor.makerspace_operating_mode') }}
-
-                    Natural Light: {{ states('sensor.makerspace_light_condition') }}
-
-                    Left Lamp: {{ states('switch.jh_mkrspace_lamp_sw_left') | upper }}
-
-                    Right Lamp: {{ states('switch.jh_mkrspace_lamp_sw_right') | upper }}
-
-                    Overtime: {{ 'Until ' ~ states('input_datetime.makerspace_overtime_end')[:5] if is_state('input_boolean.makerspace_overtime_enabled', 'on') else 'No Overtime' }}
-
-                    Health: {% if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] or states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] %}WARNING{% else %}HEALTHY{% endif %}
-                  icon: mdi:tools
-                  icon_color: >-
-                    {% if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] or states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] %}
-                      amber
-                    {% elif states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime'] %}
-                      amber
-                    {% else %}
-                      grey
-                    {% endif %}
-                  multiline_secondary: true
-                  tap_action:
-                    action: navigate
-                    navigation_path: /lovelace/makerspace-jh
-                  hold_action:
-                    action: navigate
-                    navigation_path: '#popup-room-overtime'
-                  card_mod:
-                    style: |
-                      ha-card {
-                        min-height: 224px;
-                        cursor: pointer;
-                        position: relative;
-                        overflow: hidden;
-                        border-top: 3px solid
-                          {% if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] or states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] %}
-                            var(--mws-status-warning)
-                          {% elif states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime'] %}
-                            var(--mws-status-warning)
-                          {% else %}
-                            var(--mws-border-default)
-                          {% endif %};
-                        transition:
-                          transform var(--mws-motion-base) var(--mws-motion-ease),
-                          border-color var(--mws-motion-base) ease,
-                          box-shadow var(--mws-motion-base) ease;
-                      }
-
-                      .secondary {
-                        white-space: pre-line !important;
-                        line-height: 19px !important;
-                      }
-
-                      @media (hover: hover) and (pointer: fine) {
-                        ha-card:hover {
-                          transform: translateY(var(--mws-motion-hover-y));
-                          box-shadow: var(--mws-motion-hover-shadow);
-                        }
-                      }
-        card_mod:
-          style: |
-            ha-card {
-              background: transparent !important;
-              border: none !important;
-              box-shadow: none !important;
-              overflow: visible !important;
-            }
-
+      # BUILDING SUMMARY - MWS SUMMARY CARD
       # ---------------------------------------------------------------------
-      # BUILDING SUMMARY
-      # ---------------------------------------------------------------------
-      - type: custom:mod-card
+      - type: custom:mws-summary-card
         view_layout:
           grid-area: summary
-        card:
-          type: vertical-stack
-          cards:
-            - type: custom:mushroom-title-card
-              title: Building Summary
-              subtitle: Managed rooms currently connected to V1.16
+        title: Building Summary
+        subtitle: Managed rooms currently connected to V1.16
+        columns: 2
+        metrics:
+          - label: Active Rooms
+            icon: building
+            tone: info
+            type: count_states
+            entities:
+              - sensor.it_room_operating_mode
+              - sensor.makerspace_operating_mode
+            active_states:
+              - School Hours
+              - Overtime
+            total: 2
 
-            - type: grid
-              columns: 2
-              square: false
-              cards:
-                - type: custom:mushroom-template-card
-                  primary: Active Rooms
-                  secondary: >-
-                    {{
-                      (1 if states('sensor.it_room_operating_mode') in ['School Hours','Overtime'] else 0)
-                      +
-                      (1 if states('sensor.makerspace_operating_mode') in ['School Hours','Overtime'] else 0)
-                    }} of 2
-                  icon: mdi:office-building-marker-outline
-                  icon_color: blue
-                  tap_action:
-                    action: none
+          - label: Rooms in Overtime
+            icon: timer
+            tone: warning
+            active_tone: warning
+            type: count_on
+            entities:
+              - input_boolean.it_room_overtime_enabled
+              - input_boolean.makerspace_overtime_enabled
+            total: 2
+            navigation_path: '#popup-room-overtime'
 
-                - type: custom:mushroom-template-card
-                  primary: Rooms in Overtime
-                  secondary: >-
-                    {{
-                      (1 if is_state('input_boolean.it_room_overtime_enabled', 'on') else 0)
-                      +
-                      (1 if is_state('input_boolean.makerspace_overtime_enabled', 'on') else 0)
-                    }} of 2
-                  icon: mdi:clock-plus-outline
-                  icon_color: amber
-                  tap_action:
-                    action: navigate
-                    navigation_path: '#popup-room-overtime'
+          - label: Lights ON
+            icon: light
+            tone: warning
+            active_tone: warning
+            type: count_on
+            entities:
+              - switch.it_lamp_switch_zigbee_left
+              - switch.jh_mkrspace_lamp_sw_left
+              - switch.jh_mkrspace_lamp_sw_right
+            total: 3
 
-                - type: custom:mushroom-template-card
-                  primary: Lights ON
-                  secondary: >-
-                    {{
-                      (1 if is_state('switch.it_lamp_switch_zigbee_left', 'on') else 0)
-                      +
-                      (1 if is_state('switch.jh_mkrspace_lamp_sw_left', 'on') else 0)
-                      +
-                      (1 if is_state('switch.jh_mkrspace_lamp_sw_right', 'on') else 0)
-                    }} of 3
-                  icon: mdi:lightbulb-group-outline
-                  icon_color: amber
-                  tap_action:
-                    action: none
-
-                - type: custom:mushroom-template-card
-                  primary: Warnings
-                  secondary: >-
-                    {{
-                      (1 if states('calendar.school_holidays') in ['unknown','unavailable'] else 0)
-                      +
-                      (1 if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] else 0)
-                      +
-                      (1 if states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] else 0)
-                      +
-                      (1 if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] else 0)
-                      +
-                      (1 if states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] else 0)
-                    }} active
-                  icon: mdi:alert-outline
-                  icon_color: >-
-                    {% set n =
-                      (1 if states('calendar.school_holidays') in ['unknown','unavailable'] else 0)
-                      + (1 if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] else 0)
-                      + (1 if states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] else 0)
-                      + (1 if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] else 0)
-                      + (1 if states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] else 0)
-                    %}
-                    {{ 'green' if n == 0 else 'red' }}
-                  tap_action:
-                    action: navigate
-                    navigation_path: '#popup-building-alerts'
-        card_mod:
-          style: |
-            ha-card {
-              height: 100%;
-              background: transparent !important;
-              border: none !important;
-              box-shadow: none !important;
-            }
+          - label: Warnings
+            icon: warning
+            type: unavailable_count
+            format: active
+            zero_tone: success
+            active_tone: danger
+            entities:
+              - calendar.school_holidays
+              - binary_sensor.it_motion_sensor_zigbee_occupancy
+              - switch.it_lamp_switch_zigbee_left
+              - switch.jh_mkrspace_lamp_sw_left
+              - switch.jh_mkrspace_lamp_sw_right
+            navigation_path: '#popup-building-alerts'
 
       # ---------------------------------------------------------------------
-      # ALERTS
+      # ALERTS - MWS ALERTS CARD
       # ---------------------------------------------------------------------
-      - type: custom:mod-card
+      - type: custom:mws-alerts-card
         view_layout:
           grid-area: alerts
-        card:
-          type: vertical-stack
-          cards:
-            - type: custom:mushroom-title-card
-              title: Alerts
-              subtitle: Availability warnings from current devices
+        title: Alerts
+        subtitle: Availability warnings from current devices
+        details_path: '#popup-building-alerts'
 
-            - type: custom:mushroom-template-card
-              primary: >-
-                {% set n =
-                  (1 if states('calendar.school_holidays') in ['unknown','unavailable'] else 0)
-                  + (1 if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] else 0)
-                  + (1 if states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] else 0)
-                  + (1 if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] else 0)
-                  + (1 if states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] else 0)
-                %}
-                {{ 'All systems available' if n == 0 else n ~ ' warning(s) detected' }}
-              secondary: >-
-                {% set n =
-                  (1 if states('calendar.school_holidays') in ['unknown','unavailable'] else 0)
-                  + (1 if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] else 0)
-                  + (1 if states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] else 0)
-                  + (1 if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] else 0)
-                  + (1 if states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] else 0)
-                %}
-                {% if n == 0 %}
-                  No availability problem is currently detected.
-                {% else %}
-                  Tap to see which entity needs attention.
-                {% endif %}
-              icon: >-
-                {% set n =
-                  (1 if states('calendar.school_holidays') in ['unknown','unavailable'] else 0)
-                  + (1 if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] else 0)
-                  + (1 if states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] else 0)
-                  + (1 if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] else 0)
-                  + (1 if states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] else 0)
-                %}
-                {{ 'mdi:shield-check-outline' if n == 0 else 'mdi:alert-outline' }}
-              icon_color: >-
-                {% set n =
-                  (1 if states('calendar.school_holidays') in ['unknown','unavailable'] else 0)
-                  + (1 if states('binary_sensor.it_motion_sensor_zigbee_occupancy') in ['unknown','unavailable'] else 0)
-                  + (1 if states('switch.it_lamp_switch_zigbee_left') in ['unknown','unavailable'] else 0)
-                  + (1 if states('switch.jh_mkrspace_lamp_sw_left') in ['unknown','unavailable'] else 0)
-                  + (1 if states('switch.jh_mkrspace_lamp_sw_right') in ['unknown','unavailable'] else 0)
-                %}
-                {{ 'green' if n == 0 else 'red' }}
-              multiline_secondary: true
-              tap_action:
-                action: navigate
-                navigation_path: '#popup-building-alerts'
-              card_mod:
-                style: |
-                  ha-card {
-                    min-height: 118px;
-                    cursor: pointer;
-                  }
+        monitors:
+          - entity: calendar.school_holidays
+            name: School Holidays Calendar
+            location: Global Schedule
 
-            - type: custom:mushroom-template-card
-              entity: sensor.school_schedule_status
-              primary: School Schedule
-              secondary: >-
-                {{ states(entity) }} -
-                {{ 'Regular hours open' if is_state('binary_sensor.school_regular_hours_open', 'on') else 'Regular hours closed' }}
-              icon: mdi:calendar-school
-              icon_color: >-
-                {% if is_state('input_boolean.school_force_closed', 'on') %}
-                  red
-                {% elif is_state('calendar.school_holidays', 'on') %}
-                  amber
-                {% elif is_state('binary_sensor.school_regular_hours_open', 'on') %}
-                  green
-                {% else %}
-                  blue
-                {% endif %}
-              tap_action:
-                action: navigate
-                navigation_path: '#popup-schedule-settings'
-        card_mod:
-          style: |
-            ha-card {
-              height: 100%;
-              background: transparent !important;
-              border: none !important;
-              box-shadow: none !important;
-            }
+          - entity: binary_sensor.it_motion_sensor_zigbee_occupancy
+            name: IT Room Motion Sensor
+            location: IT Room
+
+          - entity: switch.it_lamp_switch_zigbee_left
+            name: IT Room Lamp
+            location: IT Room
+
+          - entity: switch.jh_mkrspace_lamp_sw_left
+            name: Makerspace Left Lamp
+            location: Makerspace
+
+          - entity: switch.jh_mkrspace_lamp_sw_right
+            name: Makerspace Right Lamp
+            location: Makerspace
+
+        context:
+          label: School Schedule
+          status_entity: sensor.school_schedule_status
+          open_entity: binary_sensor.school_regular_hours_open
+          holiday_entity: calendar.school_holidays
+          force_closed_entity: input_boolean.school_force_closed
+          navigation_path: '#popup-schedule-settings'
 
       # ---------------------------------------------------------------------
-      # QUICK ACTIONS
+      # QUICK ACTIONS - MWS ACTION PANEL
       # ---------------------------------------------------------------------
-      - type: custom:mod-card
+      - type: custom:mws-action-panel
         view_layout:
           grid-area: actions
-        card:
-          type: vertical-stack
-          cards:
-            - type: custom:mushroom-title-card
-              title: Quick Actions
-              subtitle: Common administrator actions
+        title: Quick Actions
+        subtitle: Common administrator actions
+        variant: quick
+        layout: grid
+        columns: 2
+        actions:
+          - name: Manage Holidays
+            description: Open School Holidays calendar
+            icon: calendar
+            tone: info
+            navigation_path: /calendar?disable_km
 
-            - type: grid
-              columns: 2
-              square: false
-              cards:
-                - type: custom:mushroom-template-card
-                  primary: Manage Holidays
-                  secondary: Open School Holidays calendar
-                  icon: mdi:calendar-edit
-                  icon_color: blue
-                  tap_action:
-                    action: navigate
-                    navigation_path: /calendar?disable_km
+          - name: Schedule Settings
+            description: Weekday, Saturday and Early Close
+            icon: schedule
+            tone: info
+            navigation_path: '#popup-schedule-settings'
 
-                - type: custom:mushroom-template-card
-                  primary: Schedule Settings
-                  secondary: Weekday, Saturday and Early Close
-                  icon: mdi:calendar-clock
-                  icon_color: blue
-                  tap_action:
-                    action: navigate
-                    navigation_path: '#popup-schedule-settings'
+          - name: Room Overtime
+            description: Set flexible overtime end times
+            icon: timer
+            tone: warning
+            navigation_path: '#popup-room-overtime'
 
-                - type: custom:mushroom-template-card
-                  primary: Room Overtime
-                  secondary: Set flexible overtime end times
-                  icon: mdi:clock-plus-outline
-                  icon_color: amber
-                  tap_action:
-                    action: navigate
-                    navigation_path: '#popup-room-overtime'
+          - name: Open IT Room
+            description: Go to the current IT Room dashboard
+            icon: monitor
+            tone: info
+            navigation_path: /lovelace/it-room
 
-                - type: custom:mushroom-template-card
-                  primary: Open IT Room
-                  secondary: Go to the current IT Room dashboard
-                  icon: mdi:desktop-tower-monitor
-                  icon_color: blue
-                  tap_action:
-                    action: navigate
-                    navigation_path: /lovelace/it-room
-
-                - type: custom:mushroom-template-card
-                  primary: Open Makerspace
-                  secondary: Go to the current Makerspace dashboard
-                  icon: mdi:tools
-                  icon_color: amber
-                  tap_action:
-                    action: navigate
-                    navigation_path: /lovelace/makerspace-jh
-
-            - type: custom:mushroom-template-card
-              primary: Force Close School
-              secondary: Close all managed rooms and cancel overtime
-              icon: mdi:power
-              icon_color: red
-              tap_action:
-                action: perform-action
-                perform_action: script.school_force_close_now
-                confirmation:
-                  title: Force close the school?
-                  text: This closes managed rooms and cancels overtime.
-                  confirm_text: Force Close
-                  dismiss_text: Cancel
-              card_mod:
-                style: |
-                  ha-card {
-                    min-height: 78px;
-                    cursor: pointer;
-                    border: 1px solid color-mix(in srgb, var(--mws-status-danger) 70%, var(--mws-border-default));
-                    border-left: 4px solid var(--mws-status-danger);
-                    background:
-                      linear-gradient(135deg,
-                        color-mix(in srgb, var(--mws-status-danger) 9%, var(--mws-surface-card)),
-                        var(--mws-surface-card));
-                  }
-        card_mod:
-          style: |
-            ha-card {
-              height: 100%;
-              background: transparent !important;
-              border: none !important;
-              box-shadow: none !important;
-            }
+          - name: Open Makerspace
+            description: Go to the current Makerspace dashboard
+            icon: tools
+            tone: gold
+            navigation_path: /lovelace/makerspace-jh
 
       # ---------------------------------------------------------------------
       # POPUP - SCHEDULE SETTINGS
@@ -1101,8 +677,17 @@ views:
         icon: mdi:calendar-clock
         popup_mode: adaptive-dialog
         width_desktop: 760px
-        show_close_button: true
+        show_close_button: false
+        close_by_clicking_outside: true
         styles: |
+          .bubble-close-button,
+          .bubble-header-actions {
+            display: none !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+          }
+
           #root.is-popup-opened .bubble-pop-up-background {
             border-top: 3px solid var(--mws-status-info) !important;
             background:
@@ -1264,8 +849,17 @@ views:
         icon: mdi:clock-plus-outline
         popup_mode: adaptive-dialog
         width_desktop: 760px
-        show_close_button: true
+        show_close_button: false
+        close_by_clicking_outside: true
         styles: |
+          .bubble-close-button,
+          .bubble-header-actions {
+            display: none !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+          }
+
           #root.is-popup-opened .bubble-pop-up-background {
             border-top: 3px solid var(--mws-status-warning) !important;
             background:
@@ -1367,8 +961,17 @@ views:
         icon: mdi:bell-alert-outline
         popup_mode: adaptive-dialog
         width_desktop: 720px
-        show_close_button: true
+        show_close_button: false
+        close_by_clicking_outside: true
         styles: |
+          .bubble-close-button,
+          .bubble-header-actions {
+            display: none !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+          }
+
           #root.is-popup-opened .bubble-pop-up-background {
             border-top: 3px solid var(--mws-status-warning) !important;
             background: var(--mws-surface-elevated) !important;
