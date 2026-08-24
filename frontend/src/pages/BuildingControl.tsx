@@ -1,10 +1,21 @@
 import { useMemo, useState } from 'react'
+import { DialogHeader } from '../components/DialogHeader'
 import { MwsIcon } from '../components/MwsIcon'
+import { TimePickerDialog } from '../components/TimePickerDialog'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
 import { entityAttribute, entityState, formatWeatherState, isOn } from '../ha/selectors'
 
 type ModalName = 'weather' | 'schedule' | 'overtime' | null
+type TimeFieldKey = 'weekdayClose' | 'saturdayClose' | 'earlyCloseTime' | 'itOvertimeEnd' | 'makerOvertimeEnd'
+type TimeTone = 'blue' | 'gold' | 'rose' | 'neutral'
+type TimePickerState = {
+  key: TimeFieldKey
+  title: string
+  subtitle: string
+  value: string
+  tone: TimeTone
+} | null
 
 const mockForecast = [
   { day: 'Mon', hi: '32.5°', lo: '26.8°', rain: '22%' },
@@ -38,6 +49,8 @@ function BuildingControl() {
   const { hass, isMock } = useHass()
   const [modal, setModal] = useState<ModalName>(null)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [timePicker, setTimePicker] = useState<TimePickerState>(null)
+  const [previewTimes, setPreviewTimes] = useState<Partial<Record<TimeFieldKey, string>>>({})
 
   const weatherState = entityState(hass, entities.weather.building, 'partlycloudy')
   const weatherTemperature = entityAttribute<number>(hass, entities.weather.building, 'temperature', 30.8)
@@ -55,11 +68,11 @@ function BuildingControl() {
   const forceClosed = isOn(hass, entities.school.forceClosed)
   const holiday = isOn(hass, entities.school.holiday)
 
-  const weekdayClose = formatTime(entityState(hass, 'input_datetime.school_weekday_close_time', '16:00:00'), '16:00')
-  const saturdayClose = formatTime(entityState(hass, 'input_datetime.school_saturday_close_time', '13:00:00'), '13:00')
+  const weekdayCloseBase = formatTime(entityState(hass, 'input_datetime.school_weekday_close_time', '16:00:00'), '16:00')
+  const saturdayCloseBase = formatTime(entityState(hass, 'input_datetime.school_saturday_close_time', '13:00:00'), '13:00')
   const saturdayOpen = isOn(hass, 'input_boolean.school_saturday_open')
   const earlyClose = isOn(hass, 'input_boolean.school_early_close_enabled')
-  const earlyCloseTime = formatTime(entityState(hass, 'input_datetime.school_early_close_time', '14:00:00'), '14:00')
+  const earlyCloseTimeBase = formatTime(entityState(hass, 'input_datetime.school_early_close_time', '14:00:00'), '14:00')
 
   const itMode = entityState(hass, entities.itRoom.operatingMode, 'School Hours')
   const itAutomation = entityState(hass, entities.itRoom.automationStatus, 'Active')
@@ -67,7 +80,7 @@ function BuildingControl() {
   const itLamp = isOn(hass, entities.itRoom.lampLeft)
   const itAc = isOn(hass, entities.itRoom.acExpected)
   const itOvertime = isOn(hass, entities.itRoom.overtimeEnabled)
-  const itOvertimeEnd = formatTime(entityState(hass, entities.itRoom.overtimeEnd, '18:00:00'), '18:00')
+  const itOvertimeEndBase = formatTime(entityState(hass, entities.itRoom.overtimeEnd, '18:00:00'), '18:00')
 
   const makerMode = entityState(hass, entities.makerspace.operatingMode, 'School Hours')
   const makerAutomation = entityState(hass, entities.makerspace.automationStatus, 'Active')
@@ -75,7 +88,13 @@ function BuildingControl() {
   const makerLeft = isOn(hass, entities.makerspace.lampLeft)
   const makerRight = isOn(hass, entities.makerspace.lampRight)
   const makerOvertime = isOn(hass, entities.makerspace.overtimeEnabled)
-  const makerOvertimeEnd = formatTime(entityState(hass, entities.makerspace.overtimeEnd, '18:00:00'), '18:00')
+  const makerOvertimeEndBase = formatTime(entityState(hass, entities.makerspace.overtimeEnd, '18:00:00'), '18:00')
+
+  const weekdayClose = previewTimes.weekdayClose ?? weekdayCloseBase
+  const saturdayClose = previewTimes.saturdayClose ?? saturdayCloseBase
+  const earlyCloseTime = previewTimes.earlyCloseTime ?? earlyCloseTimeBase
+  const itOvertimeEnd = previewTimes.itOvertimeEnd ?? itOvertimeEndBase
+  const makerOvertimeEnd = previewTimes.makerOvertimeEnd ?? makerOvertimeEndBase
 
   const activeRooms = [itMode, makerMode].filter((mode) => ['School Hours', 'Overtime'].includes(mode)).length
   const activeOvertime = [itOvertime, makerOvertime].filter(Boolean).length
@@ -103,6 +122,29 @@ function BuildingControl() {
       await document.exitFullscreen?.()
     }
     setMoreOpen(false)
+  }
+
+  const closeModal = () => {
+    setTimePicker(null)
+    setModal(null)
+  }
+
+  const openTimePicker = (
+    key: TimeFieldKey,
+    title: string,
+    subtitle: string,
+    value: string,
+    tone: TimeTone = 'blue',
+  ) => {
+    setTimePicker({ key, title, subtitle, value, tone })
+  }
+
+  const confirmTimePicker = (value: string) => {
+    if (!timePicker) return
+    // UI preview only for now. The next backend-control phase will replace this
+    // with input_datetime.set_datetime while keeping the same dialog component.
+    setPreviewTimes((current) => ({ ...current, [timePicker.key]: value }))
+    setTimePicker(null)
   }
 
   return (
@@ -240,14 +282,11 @@ function BuildingControl() {
       </nav>
 
       {modal && (
-        <div className="bc-modal-backdrop" role="presentation" onMouseDown={() => setModal(null)}>
+        <div className="bc-modal-backdrop" role="presentation" onMouseDown={closeModal}>
           <section className={`bc-modal ${modal === 'weather' ? 'bc-modal-wide' : ''}`} role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
-            <button className="bc-modal-close" type="button" onClick={() => setModal(null)} aria-label="Close"><MwsIcon name="close" size={21} /></button>
-
             {modal === 'weather' && (
               <>
-                <p className="bc-modal-kicker">MWS WEATHER</p>
-                <h2>Building Weather</h2>
+                <DialogHeader icon="weather" title="Building Weather" subtitle="Live building conditions" onClose={closeModal} />
                 <div className="bc-weather-hero">
                   <div className="bc-weather-art large"><span className="sun" /><MwsIcon name="cloud" size={96} className="cloud" /></div>
                   <div><h3>{formatWeatherState(weatherState)}</h3><strong>{weatherTemperature}<small>°C</small></strong><p>PirateWeather</p></div>
@@ -273,19 +312,19 @@ function BuildingControl() {
 
             {modal === 'schedule' && (
               <>
-                <div className="bc-modal-titlebar"><span className="bc-title-icon"><MwsIcon name="schedule" size={21} /></span><h2>School Schedule Settings</h2></div>
+                <DialogHeader icon="schedule" title="School Schedule Settings" onClose={closeModal} />
                 <div className="bc-modal-section"><h3>Default Schedule</h3><p>These settings remain in effect until you change them.</p>
                   <div className="bc-setting-grid">
-                    <div className="bc-setting-card blue"><span><MwsIcon name="clock" size={21} /></span><div><strong>Weekday Close</strong><small>Default Monday–Friday</small></div><b>{weekdayClose}</b><em>EDIT</em></div>
+                    <button className="bc-setting-card blue bc-setting-action" type="button" onClick={() => openTimePicker('weekdayClose', 'Weekday Close', 'Default Monday–Friday closing time', weekdayClose, 'blue')}><span><MwsIcon name="clock" size={21} /></span><div><strong>Weekday Close</strong><small>Default Monday–Friday</small></div><b>{weekdayClose}</b><em>EDIT</em></button>
                     <div className="bc-setting-card blue"><span><MwsIcon name="calendar" size={21} /></span><div><strong>Saturday School</strong><small>Tap to enable Saturday school</small></div><b>{saturdayOpen ? 'ON' : 'OFF'}</b><em>TOGGLE</em></div>
-                    <div className="bc-setting-card gold"><span><MwsIcon name="clock" size={21} /></span><div><strong>Saturday Close</strong><small>Used when Saturday is enabled</small></div><b>{saturdayClose}</b><em>EDIT</em></div>
+                    <button className="bc-setting-card gold bc-setting-action" type="button" onClick={() => openTimePicker('saturdayClose', 'Saturday Close', 'Closing time used when Saturday school is enabled', saturdayClose, 'gold')}><span><MwsIcon name="clock" size={21} /></span><div><strong>Saturday Close</strong><small>Used when Saturday is enabled</small></div><b>{saturdayClose}</b><em>EDIT</em></button>
                     <div className="bc-setting-card green"><span><MwsIcon name="schedule" size={21} /></span><div><strong>Effective Close Today</strong><small>{scheduleStatus}</small></div><b>{closeTime}</b><em>LIVE</em></div>
                   </div>
                 </div>
                 <div className="bc-modal-section"><h3>Today Override</h3><p>Early Close resets automatically after midnight.</p>
                   <div className="bc-setting-grid">
                     <div className="bc-setting-card blue"><span><MwsIcon name="clock" size={21} /></span><div><strong>Early Close Today</strong><small>Enable one-day override</small></div><b>{earlyClose ? 'ON' : 'OFF'}</b><em>TOGGLE</em></div>
-                    <div className="bc-setting-card gold"><span><MwsIcon name="clock" size={21} /></span><div><strong>Early Close Time</strong><small>Override closing time</small></div><b>{earlyCloseTime}</b><em>EDIT</em></div>
+                    <button className="bc-setting-card gold bc-setting-action" type="button" onClick={() => openTimePicker('earlyCloseTime', 'Early Close Time', 'One-day override closing time', earlyCloseTime, 'gold')}><span><MwsIcon name="clock" size={21} /></span><div><strong>Early Close Time</strong><small>Override closing time</small></div><b>{earlyCloseTime}</b><em>EDIT</em></button>
                     <div className="bc-setting-card full blue"><span><MwsIcon name="calendar" size={21} /></span><div><strong>School Holidays</strong><small>Manage school calendar</small></div><b>{holiday ? 'ACTIVE' : 'CLEAR'}</b><em>OPEN</em></div>
                   </div>
                 </div>
@@ -294,19 +333,36 @@ function BuildingControl() {
 
             {modal === 'overtime' && (
               <>
-                <div className="bc-modal-titlebar"><span className="bc-title-icon"><MwsIcon name="overtime" size={21} /></span><h2>Room Overtime</h2></div>
+                <DialogHeader icon="overtime" title="Room Overtime" onClose={closeModal} />
                 <div className="bc-overtime-close"><div><strong>Today's Regular Close</strong><small>Room overtime must end later than this time</small></div><b>{closeTime}</b><span>LIVE</span></div>
                 <div className="bc-modal-section"><h3>IT Room</h3><p>Flexible overtime for IT Room only.</p>
-                  <div className="bc-setting-grid"><div className="bc-setting-card blue"><span><MwsIcon name="overtime" size={21} /></span><div><strong>IT Room Overtime</strong><small>Enable room overtime</small></div><b>{itOvertime ? 'ON' : 'OFF'}</b><em>TOGGLE</em></div><div className="bc-setting-card gold"><span><MwsIcon name="clock" size={21} /></span><div><strong>IT Room Overtime Until</strong><small>Select when IT Room overtime ends</small></div><b>{itOvertimeEnd}</b><em>EDIT</em></div></div>
+                  <div className="bc-setting-grid">
+                    <div className="bc-setting-card blue"><span><MwsIcon name="overtime" size={21} /></span><div><strong>IT Room Overtime</strong><small>Enable room overtime</small></div><b>{itOvertime ? 'ON' : 'OFF'}</b><em>TOGGLE</em></div>
+                    <button className="bc-setting-card gold bc-setting-action" type="button" onClick={() => openTimePicker('itOvertimeEnd', 'IT Room Overtime Until', 'Select when IT Room overtime ends', itOvertimeEnd, 'gold')}><span><MwsIcon name="clock" size={21} /></span><div><strong>IT Room Overtime Until</strong><small>Select when IT Room overtime ends</small></div><b>{itOvertimeEnd}</b><em>EDIT</em></button>
+                  </div>
                 </div>
                 <div className="bc-modal-section"><h3>Makerspace</h3><p>Flexible overtime for Makerspace only.</p>
-                  <div className="bc-setting-grid"><div className="bc-setting-card blue"><span><MwsIcon name="overtime" size={21} /></span><div><strong>Makerspace Overtime</strong><small>Enable room overtime</small></div><b>{makerOvertime ? 'ON' : 'OFF'}</b><em>TOGGLE</em></div><div className="bc-setting-card rose"><span><MwsIcon name="clock" size={21} /></span><div><strong>Makerspace Overtime Until</strong><small>Select overtime end</small></div><b>{makerOvertimeEnd}</b><em>EDIT</em></div></div>
+                  <div className="bc-setting-grid">
+                    <div className="bc-setting-card blue"><span><MwsIcon name="overtime" size={21} /></span><div><strong>Makerspace Overtime</strong><small>Enable room overtime</small></div><b>{makerOvertime ? 'ON' : 'OFF'}</b><em>TOGGLE</em></div>
+                    <button className="bc-setting-card rose bc-setting-action" type="button" onClick={() => openTimePicker('makerOvertimeEnd', 'Makerspace Overtime Until', 'Select when Makerspace overtime ends', makerOvertimeEnd, 'rose')}><span><MwsIcon name="clock" size={21} /></span><div><strong>Makerspace Overtime Until</strong><small>Select overtime end</small></div><b>{makerOvertimeEnd}</b><em>EDIT</em></button>
+                  </div>
                 </div>
                 <div className="bc-validation"><MwsIcon name="shield" size={22} /><div><strong>Overtime Validation</strong><p>Invalid overtime is rejected automatically if it is before today's close, already expired, or the school is not operating.</p></div></div>
               </>
             )}
           </section>
         </div>
+      )}
+
+      {timePicker && (
+        <TimePickerDialog
+          title={timePicker.title}
+          subtitle={timePicker.subtitle}
+          value={timePicker.value}
+          tone={timePicker.tone}
+          onCancel={() => setTimePicker(null)}
+          onConfirm={confirmTimePicker}
+        />
       )}
     </div>
   )
