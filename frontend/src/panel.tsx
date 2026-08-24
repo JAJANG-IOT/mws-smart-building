@@ -12,6 +12,7 @@ import controlRefinement from './styles/control-refinement.css?inline'
 import safetyConfirm from './styles/safety-confirm.css?inline'
 import stateFeedback from './styles/building-state-feedback.css?inline'
 import mobileRefinement from './styles/mobile-refinement.css?inline'
+import visualUnification from './styles/visual-unification.css?inline'
 import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
 import { installWeatherDetailsBridge } from './ui/weatherDetailsBridge'
 
@@ -55,7 +56,7 @@ class MwsBuildingPanel extends HTMLElement {
     const shadow = this.attachShadow({ mode: 'open' })
 
     const style = document.createElement('style')
-    style.textContent = `${mwsTokens}\n${appStyles}\n${productTheme}\n${buildingControlPreview}\n${mwsGlobalBridge}\n${dialogRefinement}\n${controlRefinement}\n${safetyConfirm}\n${stateFeedback}\n${mobileRefinement}\n:host{display:block;min-height:100vh}`
+    style.textContent = `${mwsTokens}\n${appStyles}\n${productTheme}\n${buildingControlPreview}\n${mwsGlobalBridge}\n${dialogRefinement}\n${controlRefinement}\n${safetyConfirm}\n${stateFeedback}\n${mobileRefinement}\n${visualUnification}\n:host{display:block;min-height:100vh}`
     shadow.appendChild(style)
 
     this.mountNode = document.createElement('div')
