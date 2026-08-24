@@ -14,6 +14,19 @@
   display: none !important;
 }
 
+/* Product area title: keep the smaller BUILDING CONTROL kicker as context,
+   while the main white heading identifies the school level. */
+.bc-hero h1 {
+  font-size: 0;
+}
+
+.bc-hero h1::after {
+  content: 'Junior High';
+  display: block;
+  font: 800 clamp(30px, 3.2vw, 47px)/1 var(--mws-font-heading);
+  letter-spacing: -.04em;
+}
+
 .bc-weather-mini {
   width: 100%;
   min-width: 0;
