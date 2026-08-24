@@ -8,8 +8,10 @@ import './styles/mws-global-bridge.css'
 import './styles/dialog-refinement.css'
 import './styles/control-refinement.css'
 import './styles/safety-confirm.css'
+import './styles/building-state-feedback.css'
 import App from './App.tsx'
 import { HassProvider } from './ha/HassContext'
+import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -18,3 +20,5 @@ createRoot(document.getElementById('root')!).render(
     </HassProvider>
   </StrictMode>,
 )
+
+installBuildingStateFeedback(document)
