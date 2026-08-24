@@ -1,7 +1,7 @@
-/* Building Control dialog refinement
- * One consistent dialog shell for Schedule, Overtime and Weather.
- * The close control now lives visually inside the header pill instead of
- * appearing as a detached circle beside it.
+/* Building Control dialog system
+ * Shared chrome for Schedule, Overtime, Weather and nested Time Picker.
+ * The title, icon and close control live in one header surface so the X never
+ * appears detached from the dialog title.
  */
 
 .bc-modal {
@@ -13,108 +13,118 @@
 }
 
 /* --------------------------------------------------------------------------
- * Dialog header
+ * Shared dialog header
  * -------------------------------------------------------------------------- */
-.bc-modal-titlebar {
-  position: relative;
+.bc-dialog-header {
+  min-height: 66px;
   margin: -8px -8px 28px;
-  min-height: 64px;
-  padding: 11px 72px 11px 12px;
-  border: 1px solid rgb(255 255 255 / 3%);
-  border-radius: 999px;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid rgb(255 255 255 / 4%);
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: linear-gradient(180deg, rgb(14 21 27 / 99%), rgb(11 17 22 / 99%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 3%),
+    0 12px 30px rgb(0 0 0 / 13%);
+}
+
+.bc-dialog-heading {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 12px;
-  background:
-    linear-gradient(180deg, rgb(15 21 27 / 99%), rgb(12 18 23 / 99%));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 2.5%),
-    0 10px 26px rgb(0 0 0 / 12%);
 }
 
-.bc-modal-titlebar h2 {
-  margin: 0;
+.bc-dialog-copy {
   min-width: 0;
-  color: var(--mws-text-primary, #f3f5f7);
-  font: 800 15px/1.2 var(--mws-font-heading);
-  letter-spacing: -.015em;
 }
 
-.bc-title-icon {
+.bc-dialog-copy h2,
+.bc-dialog-copy p {
+  margin: 0;
+}
+
+.bc-dialog-copy h2 {
+  color: var(--mws-text-primary, #f3f5f7);
+  font: 800 15px/1.25 var(--mws-font-heading);
+  letter-spacing: -.018em;
+}
+
+.bc-dialog-copy p {
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--mws-text-tertiary, #8f9ba6);
+  font: 600 10px/1.3 var(--mws-font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bc-dialog-icon {
   width: 40px;
   height: 40px;
   flex: 0 0 40px;
+  display: grid;
+  place-items: center;
   border: 1px solid color-mix(in srgb, var(--mws-status-info, #7bbcea) 34%, transparent);
-  border-radius: 50%;
+  border-radius: 13px;
   color: var(--mws-status-info, #7bbcea);
   background: color-mix(in srgb, var(--mws-status-info, #7bbcea) 10%, #111820);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
 }
 
-/* The button is absolutely positioned over the right side of the full-width
- * title pill. This fixes the detached appearance visible in the previous UI. */
-.bc-modal-close {
-  position: absolute;
-  top: 17px;
-  right: 18px;
-  z-index: 8;
-  width: 44px;
-  height: 44px;
+.bc-dialog-icon-gold {
+  border-color: color-mix(in srgb, var(--mws-status-warning, #e0b45b) 34%, transparent);
+  color: var(--mws-status-warning, #e0b45b);
+  background: color-mix(in srgb, var(--mws-status-warning, #e0b45b) 10%, #17140e);
+}
+
+.bc-dialog-icon-rose {
+  border-color: color-mix(in srgb, var(--mws-status-danger, #e27e86) 34%, transparent);
+  color: var(--mws-status-danger, #e27e86);
+  background: color-mix(in srgb, var(--mws-status-danger, #e27e86) 10%, #1a1113);
+}
+
+.bc-dialog-icon-neutral {
+  border-color: #394853;
+  color: #aab6bf;
+  background: #1c252c;
+}
+
+.bc-dialog-close {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid #3b4954;
-  border-radius: 50%;
-  color: #bbc6cf;
-  background: linear-gradient(180deg, #242e36, #202930);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 4%),
-    0 8px 20px rgb(0 0 0 / 20%);
-  font-size: 0;
+  border: 1px solid #34424d;
+  border-radius: 14px;
+  color: #aeb9c2;
+  background: #1d262d;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
   cursor: pointer;
   transition:
     color var(--mws-motion-fast, 140ms) ease,
     background var(--mws-motion-fast, 140ms) ease,
     border-color var(--mws-motion-fast, 140ms) ease,
-    transform var(--mws-motion-fast, 140ms) ease,
-    box-shadow var(--mws-motion-fast, 140ms) ease;
+    transform var(--mws-motion-fast, 140ms) ease;
 }
 
-.bc-modal-close::before,
-.bc-modal-close::after {
-  content: '';
-  position: absolute;
-  width: 17px;
-  height: 1.8px;
-  border-radius: 999px;
-  background: currentColor;
-}
-
-.bc-modal-close::before { transform: rotate(45deg); }
-.bc-modal-close::after { transform: rotate(-45deg); }
-
-.bc-modal-close:hover {
+.bc-dialog-close:hover {
   color: #f2f6f8;
-  border-color: #536675;
-  background: linear-gradient(180deg, #2c3943, #27323a);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 6%),
-    0 10px 24px rgb(0 0 0 / 25%);
+  border-color: #516372;
+  background: #28343d;
 }
 
-.bc-modal-close:active {
+.bc-dialog-close:active {
   transform: scale(.94);
 }
 
-.bc-modal-close:focus-visible {
+.bc-dialog-close:focus-visible {
   outline: 2px solid var(--mws-status-info, #7bbcea);
   outline-offset: 3px;
-}
-
-/* Weather does not use .bc-modal-titlebar yet, so reserve the same close zone. */
-.bc-modal > .bc-modal-kicker:first-of-type,
-.bc-modal > .bc-modal-kicker:first-of-type + h2 {
-  padding-right: 66px;
 }
 
 /* --------------------------------------------------------------------------
@@ -146,8 +156,7 @@
   min-height: 94px;
   padding: 14px 16px;
   border-color: #34424d;
-  background:
-    linear-gradient(180deg, rgb(22 29 35 / 98%), rgb(20 27 32 / 98%));
+  background: linear-gradient(180deg, rgb(22 29 35 / 98%), rgb(20 27 32 / 98%));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 2%);
   transition:
     border-color var(--mws-motion-fast, 140ms) ease,
@@ -155,9 +164,29 @@
     transform var(--mws-motion-fast, 140ms) ease;
 }
 
-.bc-setting-card:hover {
-  border-color: #465867;
-  background: linear-gradient(180deg, #192229, #171f25);
+.bc-setting-action {
+  width: 100%;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  appearance: none;
+  cursor: pointer;
+}
+
+.bc-setting-action:hover {
+  border-color: #526675;
+  background: linear-gradient(180deg, #1a242b, #182027);
+  transform: translateY(-1px);
+}
+
+.bc-setting-action:active {
+  transform: translateY(0) scale(.995);
+}
+
+.bc-setting-action:focus-visible {
+  outline: 2px solid var(--mws-status-info, #7bbcea);
+  outline-offset: 2px;
 }
 
 .bc-setting-card > span {
@@ -191,8 +220,7 @@
   margin: 0 0 30px;
   padding: 17px 18px;
   border-color: color-mix(in srgb, var(--mws-status-info, #7bbcea) 55%, #34424d);
-  background:
-    linear-gradient(180deg, rgb(21 30 37 / 99%), rgb(19 27 33 / 99%));
+  background: linear-gradient(180deg, rgb(21 30 37 / 99%), rgb(19 27 33 / 99%));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 2%);
 }
 
@@ -214,35 +242,186 @@
 }
 
 /* --------------------------------------------------------------------------
- * Mobile: keep the same composition instead of detaching the close control.
+ * Nested time picker
+ * -------------------------------------------------------------------------- */
+.bc-time-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(4 8 11 / 62%);
+  backdrop-filter: blur(10px) saturate(82%);
+}
+
+.bc-time-dialog {
+  width: min(430px, 100%);
+  padding: 18px;
+  border: 1px solid #41515d;
+  border-radius: 24px;
+  color: var(--mws-text-primary, #f3f5f7);
+  background:
+    radial-gradient(circle at 18% -12%, rgb(123 188 234 / 9%), transparent 34%),
+    linear-gradient(180deg, #1c242a, #171e23);
+  box-shadow: 0 34px 100px rgb(0 0 0 / 60%);
+}
+
+.bc-time-dialog .bc-dialog-header {
+  margin: 0 0 18px;
+  border-radius: 18px;
+}
+
+.bc-time-selected {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 3px 0 12px;
+}
+
+.bc-time-selected span {
+  color: #8d99a4;
+  font: 800 10px/1 var(--mws-font-label);
+  letter-spacing: .1em;
+}
+
+.bc-time-selected strong {
+  color: var(--mws-status-info, #7bbcea);
+  font: 800 34px/1 var(--mws-font-heading);
+  letter-spacing: -.045em;
+}
+
+.bc-time-wheel {
+  width: min(286px, 100%);
+  margin: 2px auto 0;
+  display: grid;
+  grid-template-columns: 1fr 30px 1fr;
+  align-items: center;
+}
+
+.bc-time-column {
+  display: grid;
+  grid-template-rows: repeat(5, 46px);
+  align-items: center;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.bc-time-column button {
+  height: 46px;
+  border: 0;
+  border-radius: 0;
+  color: #65717b;
+  background: transparent;
+  font: 800 23px/1 var(--mws-font-heading);
+  cursor: pointer;
+  transition: color 120ms ease, opacity 120ms ease, background 120ms ease;
+}
+
+.bc-time-column button:nth-child(1),
+.bc-time-column button:nth-child(5) {
+  opacity: .22;
+}
+
+.bc-time-column button:nth-child(2),
+.bc-time-column button:nth-child(4) {
+  opacity: .52;
+}
+
+.bc-time-column button.selected {
+  border-top: 1px solid color-mix(in srgb, var(--mws-status-info, #7bbcea) 55%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--mws-status-info, #7bbcea) 55%, transparent);
+  color: #f6f8fa;
+  opacity: 1;
+  background: linear-gradient(90deg, transparent, rgb(123 188 234 / 5%), transparent);
+}
+
+.bc-time-column button:hover {
+  color: #dfe6eb;
+}
+
+.bc-time-separator {
+  color: var(--mws-status-info, #7bbcea);
+  font: 800 28px/1 var(--mws-font-heading);
+  text-align: center;
+}
+
+.bc-time-help {
+  margin: 14px 0 0;
+  color: #778490;
+  font-size: 10px;
+  text-align: center;
+}
+
+.bc-time-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.bc-time-actions button {
+  min-height: 48px;
+  border: 1px solid #34424d;
+  border-radius: 13px;
+  font: 800 12px/1 var(--mws-font-heading);
+  cursor: pointer;
+  transition: transform 120ms ease, filter 120ms ease, border-color 120ms ease;
+}
+
+.bc-time-actions button:active {
+  transform: scale(.985);
+}
+
+.bc-time-actions .secondary {
+  color: #c5cdd4;
+  background: #222a31;
+}
+
+.bc-time-actions .primary {
+  border-color: #75bce8;
+  color: #0c1820;
+  background: #7bc2ee;
+}
+
+.bc-time-actions button:hover {
+  filter: brightness(1.06);
+}
+
+/* --------------------------------------------------------------------------
+ * Mobile
  * -------------------------------------------------------------------------- */
 @media (max-width: 620px) {
   .bc-modal {
-    padding-top: 16px;
+    padding-top: 14px;
   }
 
-  .bc-modal-titlebar {
-    margin: -4px -2px 24px;
-    min-height: 58px;
-    padding: 9px 62px 9px 10px;
+  .bc-dialog-header {
+    min-height: 60px;
+    margin: -2px -1px 24px;
+    padding: 9px;
+    border-radius: 18px;
   }
 
-  .bc-title-icon {
+  .bc-dialog-icon {
     width: 38px;
     height: 38px;
     flex-basis: 38px;
   }
 
-  .bc-modal-close {
-    top: 13px;
-    right: 13px;
+  .bc-dialog-close {
     width: 40px;
     height: 40px;
+    flex-basis: 40px;
+    border-radius: 12px;
   }
 
-  .bc-modal-close::before,
-  .bc-modal-close::after {
-    width: 15px;
+  .bc-dialog-copy h2 {
+    font-size: 14px;
+  }
+
+  .bc-dialog-copy p {
+    max-width: 205px;
   }
 
   .bc-setting-card {
@@ -257,5 +436,37 @@
 
   .bc-overtime-close {
     margin-bottom: 24px;
+  }
+
+  .bc-time-backdrop {
+    align-items: end;
+    padding: 8px;
+  }
+
+  .bc-time-dialog {
+    width: 100%;
+    padding: 14px;
+    border-radius: 24px 24px 16px 16px;
+  }
+
+  .bc-time-dialog .bc-dialog-header {
+    margin: 0 0 14px;
+  }
+
+  .bc-time-selected strong {
+    font-size: 31px;
+  }
+
+  .bc-time-column {
+    grid-template-rows: repeat(5, 43px);
+  }
+
+  .bc-time-column button {
+    height: 43px;
+    font-size: 21px;
+  }
+
+  .bc-time-actions {
+    margin-top: 18px;
   }
 }
