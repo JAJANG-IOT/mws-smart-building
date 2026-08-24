@@ -1,0 +1,139 @@
+import type { HassEntity, HomeAssistantLike } from './types'
+
+const state = (value: string, attributes: Record<string, unknown> = {}): HassEntity => ({
+  state: value,
+  attributes,
+})
+
+function forecastIso(dayOffset: number, hour = 12) {
+  const date = new Date()
+  date.setHours(hour, 0, 0, 0)
+  date.setDate(date.getDate() + dayOffset)
+  return date.toISOString()
+}
+
+const dailyForecast = [
+  { datetime: forecastIso(0), condition: 'partlycloudy', temperature: 32.5, templow: 26.8, precipitation_probability: 22 },
+  { datetime: forecastIso(1), condition: 'partlycloudy', temperature: 32.7, templow: 26.6, precipitation_probability: 50 },
+  { datetime: forecastIso(2), condition: 'partlycloudy', temperature: 32.6, templow: 27.0, precipitation_probability: 80 },
+  { datetime: forecastIso(3), condition: 'partlycloudy', temperature: 32.3, templow: 26.9, precipitation_probability: 90 },
+  { datetime: forecastIso(4), condition: 'partlycloudy', temperature: 32.2, templow: 26.8, precipitation_probability: 70 },
+  { datetime: forecastIso(5), condition: 'partlycloudy', temperature: 32.3, templow: 27.1, precipitation_probability: 12 },
+  { datetime: forecastIso(6), condition: 'partlycloudy', temperature: 32.2, templow: 26.9, precipitation_probability: 30 },
+  { datetime: forecastIso(7), condition: 'partlycloudy', temperature: 33.0, templow: 27.6, precipitation_probability: 44 },
+]
+
+const twiceDailyForecast = Array.from({ length: 10 }, (_, index) => {
+  const isDaytime = index % 2 === 0
+  const dayOffset = Math.floor(index / 2)
+  return {
+    datetime: forecastIso(dayOffset, isDaytime ? 12 : 23),
+    condition: isDaytime ? 'partlycloudy' : 'clear-night',
+    is_daytime: isDaytime,
+    temperature: isDaytime ? 32.4 - dayOffset * 0.1 : 27.2 - dayOffset * 0.05,
+    precipitation_probability: isDaytime ? 30 + dayOffset * 7 : 18 + dayOffset * 4,
+  }
+})
+
+const hourlyForecast = Array.from({ length: 24 }, (_, index) => ({
+  datetime: forecastIso(0, index),
+  condition: index >= 18 || index < 6 ? 'clear-night' : 'partlycloudy',
+  temperature: 27.2 + Math.sin((index / 24) * Math.PI) * 5.2,
+  precipitation_probability: Math.max(8, Math.round(46 - Math.abs(13 - index) * 2.6)),
+}))
+
+export const mockHass: HomeAssistantLike = {
+  user: {
+    id: 'local-admin',
+    name: 'Admin User',
+    is_admin: true,
+    is_owner: true,
+  },
+  locale: { language: 'en' },
+  config: {
+    unit_system: {
+      temperature: '°C',
+      wind_speed: 'km/h',
+      length: 'km',
+    },
+  },
+  states: {
+    'sensor.school_schedule_status': state('School Day'),
+    'sensor.school_today_close_time': state('16:00'),
+    'input_boolean.school_force_closed': state('off'),
+    'calendar.school_holidays': state('off'),
+    'binary_sensor.school_regular_hours_open': state('on'),
+    'binary_sensor.school_operating_day': state('on'),
+    'input_datetime.school_weekday_close_time': state('16:00:00'),
+    'input_boolean.school_saturday_open': state('off'),
+    'input_datetime.school_saturday_close_time': state('13:00:00'),
+    'input_boolean.school_early_close_enabled': state('off'),
+    'input_datetime.school_early_close_time': state('14:00:00'),
+
+    'weather.it_room_weather_visual': state('partlycloudy', {
+      temperature: 32.4,
+      humidity: 58,
+      friendly_name: 'Building Weather',
+    }),
+    'weather.pirateweather': state('partlycloudy', {
+      friendly_name: 'PirateWeather',
+      supported_features: 7,
+      temperature: 32.4,
+      humidity: 58,
+      pressure: 1012.44,
+      cloud_coverage: 55,
+      wind_speed: 15.59,
+      wind_bearing: 'ENE',
+      visibility: 9.21,
+      apparent_temperature: 39.5,
+      dew_point: 23,
+      wind_gust_speed: 8.39,
+      temperature_unit: '°C',
+      wind_speed_unit: 'km/h',
+      pressure_unit: 'hPa',
+      visibility_unit: 'km',
+      precipitation_unit: 'mm',
+    }),
+    'sun.sun': state('above_horizon', {
+      next_rising: forecastIso(1, 5),
+      next_setting: forecastIso(0, 17),
+    }),
+
+    'sensor.it_room_operating_mode': state('School Hours'),
+    'sensor.it_room_automation_status': state('Running'),
+    'binary_sensor.it_motion_sensor_zigbee_occupancy': state('on'),
+    'switch.it_lamp_switch_zigbee_left': state('on'),
+    'input_boolean.it_room_ac_expected_state': state('on'),
+    'input_boolean.it_room_overtime_enabled': state('off'),
+    'input_datetime.it_room_overtime_end': state('18:00:00'),
+
+    'sensor.makerspace_operating_mode': state('School Hours'),
+    'sensor.makerspace_automation_status': state('Running'),
+    'sensor.makerspace_light_condition': state('Bright'),
+    'switch.jh_mkrspace_lamp_sw_left': state('off'),
+    'switch.jh_mkrspace_lamp_sw_right': state('on'),
+    'input_boolean.makerspace_overtime_enabled': state('off'),
+    'input_datetime.makerspace_overtime_end': state('18:00:00'),
+  },
+  connection: {
+    subscribeMessage(callback, message) {
+      const type = String(message.forecast_type || 'daily')
+      const forecast = type === 'hourly'
+        ? hourlyForecast
+        : type === 'twice_daily'
+          ? twiceDailyForecast
+          : dailyForecast
+
+      queueMicrotask(() => callback({ forecast }))
+      return Promise.resolve(() => undefined)
+    },
+  },
+  async callService(domain, service, serviceData, target) {
+    console.info('[Mock HA] callService', { domain, service, serviceData, target })
+    return undefined
+  },
+  async callWS<T>(message: Record<string, unknown>): Promise<T> {
+    console.info('[Mock HA] callWS', message)
+    return undefined as T
+  },
+}

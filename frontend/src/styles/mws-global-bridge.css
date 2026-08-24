@@ -1,0 +1,120 @@
+.mws-icon {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.bc-hero-icon .mws-icon,
+.bc-room-icon .mws-icon,
+.bc-title-icon .mws-icon,
+.bc-action-icon .mws-icon,
+.bc-strip-icon .mws-icon,
+.bc-floating-nav .mws-icon,
+.bc-more-menu .mws-icon,
+.bc-chip .mws-icon,
+.bc-card-footer .mws-icon,
+.bc-section-head h2 .mws-icon,
+.bc-modal-close .mws-icon,
+.bc-hero-close-icon .mws-icon {
+  pointer-events: none;
+}
+
+.bc-section-head h2,
+.bc-chip,
+.bc-card-footer span,
+.bc-floating-nav button,
+.bc-more-menu button,
+.bc-modal-titlebar,
+.bc-validation {
+  display: flex;
+  align-items: center;
+}
+
+.bc-section-head h2 { gap: 8px; }
+.bc-chip { gap: 6px; }
+.bc-card-footer span { gap: 6px; }
+.bc-floating-nav button { justify-content: center; }
+.bc-floating-nav button > .mws-icon { margin-bottom: 4px; }
+.bc-more-menu button { justify-content: flex-start; gap: 9px; }
+.bc-validation { gap: 10px; }
+
+/* The decorative three-block building graphic was removed: Today's Close is data, not illustration. */
+.bc-hero {
+  grid-template-columns: minmax(0, 1fr) 230px 360px;
+}
+
+.bc-hero-close {
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+}
+
+.bc-hero-close-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid #34566c;
+  color: #8fd1ff;
+  background: #142737;
+}
+
+.bc-room-icon {
+  font-size: 0;
+}
+
+.bc-room-icon .mws-icon {
+  width: 21px;
+  height: 21px;
+}
+
+.bc-action-icon {
+  display: grid;
+  place-items: center;
+}
+
+.bc-strip-icon {
+  display: grid;
+  place-items: center;
+}
+
+.bc-strip-icon .mws-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.bc-floating-nav button > span:not(.mws-icon) {
+  display: none;
+}
+
+.bc-modal-close {
+  display: grid;
+  place-items: center;
+}
+
+@media (max-width: 1180px) {
+  .bc-hero {
+    grid-template-columns: minmax(0, 1fr) 210px;
+  }
+
+  .bc-weather-mini {
+    grid-column: 1 / -1;
+    border-left: 0;
+    border-top: 1px solid #2a3540;
+  }
+}
+
+@media (max-width: 760px) {
+  .bc-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .bc-hero-close,
+  .bc-weather-mini {
+    border-left: 0;
+    border-top: 1px solid #2a3540;
+  }
+
+  .bc-hero-close {
+    grid-template-columns: 42px 1fr;
+  }
+}
