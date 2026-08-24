@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:panel": "tsc -b && vite build --config vite.panel.config.ts",
+    "build:panel": "tsc -b && vite build --config vite.panel.config.ts && node scripts/verify-panel.mjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },
