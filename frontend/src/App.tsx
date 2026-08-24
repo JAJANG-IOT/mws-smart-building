@@ -1,14 +1,54 @@
-const rooms = [
-  { name: 'IT Room', temperature: '22.4°C', humidity: '52%', state: 'Occupied', tone: 'green' },
-  { name: 'Makerspace', temperature: '26.1°C', humidity: '48%', state: 'Empty', tone: 'muted' },
-  { name: 'Classroom 1', temperature: '25.7°C', humidity: '56%', state: 'Occupied', tone: 'green' },
-  { name: 'Classroom 2', temperature: '24.8°C', humidity: '50%', state: 'Occupied', tone: 'green' },
+import { entities } from './ha/entities'
+import { useHass } from './ha/HassContext'
+import { entityAttribute, entityState, formatWeatherState, isOn } from './ha/selectors'
+
+const roomPresentation = [
+  { name: 'IT Room', temperature: '22.4°C', humidity: '52%' },
+  { name: 'Makerspace', temperature: '26.1°C', humidity: '48%' },
+  { name: 'Classroom 1', temperature: '25.7°C', humidity: '56%' },
+  { name: 'Classroom 2', temperature: '24.8°C', humidity: '50%' },
 ]
 
 const navItems = ['Overview', 'Building Control', 'IT Room', 'Makerspace', 'Schedules', 'Alerts']
 const mobileNavItems = ['Overview', 'Rooms', 'Alerts', 'More']
 
 function App() {
+  const { hass, isMock } = useHass()
+
+  const userName = hass.user?.name || 'Home Assistant User'
+  const weatherState = entityState(hass, entities.weather.building, 'partlycloudy')
+  const weatherTemperature = entityAttribute<number>(hass, entities.weather.building, 'temperature', 29)
+  const schoolOpen = isOn(hass, entities.school.regularHoursOpen)
+  const scheduleStatus = entityState(hass, entities.school.scheduleStatus, 'School Day')
+  const closeTime = entityState(hass, entities.school.closeTime, '16:00')
+
+  const itOccupied = isOn(hass, entities.itRoom.occupancy)
+  const itMode = entityState(hass, entities.itRoom.operatingMode, 'Unknown')
+  const makerspaceMode = entityState(hass, entities.makerspace.operatingMode, 'Unknown')
+
+  const rooms = roomPresentation.map((room) => {
+    if (room.name === 'IT Room') {
+      return {
+        ...room,
+        state: itOccupied ? 'Occupied' : 'Empty',
+        tone: itOccupied ? 'green' : 'muted',
+        detail: itMode,
+      }
+    }
+
+    if (room.name === 'Makerspace') {
+      const active = ['School Hours', 'Overtime'].includes(makerspaceMode)
+      return {
+        ...room,
+        state: active ? 'Active' : 'Idle',
+        tone: active ? 'green' : 'muted',
+        detail: makerspaceMode,
+      }
+    }
+
+    return { ...room, state: 'Occupied', tone: 'green', detail: 'Preview data' }
+  })
+
   return (
     <div className="app-shell" data-theme="dark">
       <aside className="sidebar">
@@ -30,10 +70,10 @@ function App() {
         </nav>
 
         <div className="sidebar-user">
-          <div className="avatar" aria-hidden="true">A</div>
+          <div className="avatar" aria-hidden="true">{userName.slice(0, 1).toUpperCase()}</div>
           <div>
-            <strong>Admin User</strong>
-            <span>Home Assistant</span>
+            <strong>{userName}</strong>
+            <span>{hass.user?.is_admin ? 'Administrator' : 'Home Assistant'}</span>
           </div>
           <span className="online-dot" aria-label="Online" />
         </div>
@@ -51,13 +91,13 @@ function App() {
             <div className="weather-pill">
               <span className="weather-icon" aria-hidden="true">☁</span>
               <div>
-                <strong>29°C</strong>
-                <span>Partly cloudy</span>
+                <strong>{weatherTemperature}°C</strong>
+                <span>{formatWeatherState(weatherState)}</span>
               </div>
             </div>
             <div className="connection-pill">
               <span className="online-dot" />
-              Local preview
+              {isMock ? 'Local preview' : 'Home Assistant'}
             </div>
           </div>
         </header>
@@ -67,8 +107,10 @@ function App() {
             <div className="panel-heading">
               <div>
                 <p className="eyebrow">BUILDING STATUS</p>
-                <h2 className="status-ok">Normal</h2>
-                <p className="subtle">All monitored systems are operating normally.</p>
+                <h2 className="status-ok">{schoolOpen ? 'Normal' : 'Closed'}</h2>
+                <p className="subtle">
+                  {schoolOpen ? 'All monitored systems are operating normally.' : `Schedule status: ${scheduleStatus}.`}
+                </p>
               </div>
               <div className="building-illustration" aria-hidden="true">
                 <span />
@@ -88,19 +130,19 @@ function App() {
           <article className="panel schedule-panel">
             <div className="panel-title-row">
               <p className="eyebrow">TODAY'S SCHEDULE</p>
-              <span className="badge success">Active</span>
+              <span className={`badge ${schoolOpen ? 'success' : ''}`}>{schoolOpen ? 'Active' : scheduleStatus}</span>
             </div>
             <div className="schedule-item">
               <div className="schedule-icon" aria-hidden="true">◷</div>
-              <div><strong>School Hours</strong><span>07:30 – 16:00</span></div>
+              <div><strong>School Hours</strong><span>07:30 – {closeTime}</span></div>
             </div>
             <div className="schedule-item">
               <div className="schedule-icon" aria-hidden="true">◷</div>
-              <div><strong>Extracurricular</strong><span>16:00 – 18:00</span></div>
+              <div><strong>IT Room Mode</strong><span>{itMode}</span></div>
             </div>
             <div className="schedule-item">
               <div className="schedule-icon" aria-hidden="true">◷</div>
-              <div><strong>Building Closed</strong><span>18:00 – 06:00</span></div>
+              <div><strong>Makerspace Mode</strong><span>{makerspaceMode}</span></div>
             </div>
           </article>
 
@@ -142,7 +184,7 @@ function App() {
                 </div>
                 <div className={`occupancy ${room.tone}`}>
                   <span className="occupancy-dot" />
-                  {room.state}
+                  {room.state} · {room.detail}
                 </div>
                 <div className="mini-chart" aria-hidden="true">
                   <svg viewBox="0 0 240 45" preserveAspectRatio="none">
