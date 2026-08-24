@@ -3,9 +3,12 @@ import { createRoot } from 'react-dom/client'
 import './styles/mws-tokens.css'
 import './index.css'
 import App from './App.tsx'
+import { HassProvider } from './ha/HassContext'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <HassProvider>
+      <App />
+    </HassProvider>
   </StrictMode>,
 )
