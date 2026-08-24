@@ -71,12 +71,20 @@ function findFullscreenButton(root: ShadowRoot) {
   )
 }
 
+function lastTextNode(element: HTMLElement) {
+  const nodes = Array.from(element.childNodes)
+  for (let index = nodes.length - 1; index >= 0; index -= 1) {
+    if (nodes[index].nodeType === Node.TEXT_NODE) return nodes[index]
+  }
+  return undefined
+}
+
 function updateFullscreenLabel(root: ShadowRoot) {
   const button = findFullscreenButton(root)
   if (!button) return
 
   const label = immersiveActive ? 'Exit Fullscreen' : 'Fullscreen'
-  const textNode = Array.from(button.childNodes).findLast((node) => node.nodeType === Node.TEXT_NODE)
+  const textNode = lastTextNode(button)
   if (textNode) textNode.textContent = label
   button.setAttribute('aria-pressed', immersiveActive ? 'true' : 'false')
   button.setAttribute('title', immersiveActive ? 'Exit immersive view' : 'Open immersive view')
@@ -96,13 +104,12 @@ export function installCompanionFullscreenBridge(root: ShadowRoot) {
     const label = button.textContent?.replace(/\s+/g, ' ').trim() ?? ''
     if (!/(?:Exit )?Fullscreen$/.test(label)) return
 
-    // In the Home Assistant custom panel the React app is embedded in a
-    // same-origin iframe. Companion App WebViews do not reliably implement
-    // the browser Fullscreen API for that iframe, so make the panel iframe
-    // cover the Home Assistant shell instead. Localhost/non-iframe usage is
-    // left to the normal browser Fullscreen API handled by React.
-    const frame = window.frameElement
-    if (!(frame instanceof HTMLElement)) return
+    // Home Assistant renders this panel in a same-origin iframe. Companion App
+    // WebViews do not reliably grant the browser Fullscreen API to that iframe,
+    // so immersive mode expands the panel iframe over the Home Assistant shell.
+    // Localhost/non-iframe use is left to React's normal browser fullscreen path.
+    const frame = window.frameElement as HTMLElement | null
+    if (!frame || !frame.style) return
 
     event.preventDefault()
     event.stopPropagation()
@@ -113,8 +120,8 @@ export function installCompanionFullscreenBridge(root: ShadowRoot) {
 
     updateFullscreenLabel(root)
 
-    // React normally closes this menu after its fullscreen handler runs. We
-    // intercepted that handler, so close the More menu through its own toggle.
+    // React normally closes this menu after its own fullscreen handler. Because
+    // the handler is intercepted here, close More through its regular toggle.
     queueMicrotask(() => {
       const moreButton = root.querySelector<HTMLButtonElement>('.bc-more-wrap > button')
       moreButton?.click()
