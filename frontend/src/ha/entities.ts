@@ -11,6 +11,8 @@ export const entities = {
     saturdayClose: 'input_datetime.school_saturday_close_time',
     earlyCloseEnabled: 'input_boolean.school_early_close_enabled',
     earlyCloseTime: 'input_datetime.school_early_close_time',
+    forceCloseScript: 'script.school_force_close_now',
+    resumeScheduleScript: 'script.school_resume_normal_schedule',
   },
   weather: {
     building: 'weather.it_room_weather_visual',
