@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:panel": "tsc -b && vite build --config vite.panel.config.ts",
     "lint": "oxlint",
     "preview": "vite preview"
   },
