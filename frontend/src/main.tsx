@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/mws-tokens.css'
 import './index.css'
+import './styles/smart-building-theme.css'
 import App from './App.tsx'
 import { HassProvider } from './ha/HassContext'
 
