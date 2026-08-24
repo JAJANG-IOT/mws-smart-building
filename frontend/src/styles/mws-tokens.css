@@ -2,48 +2,51 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* MWS UI Kit semantic palette */
-  --mws-color-surface-base: #171112;
-  --mws-color-surface-card: #211718;
-  --mws-color-surface-elevated: #2c2021;
-  --mws-color-surface-sunken: #2a211b;
+  /* MWS Smart Building product palette: Technical Navy + Sky + Sage */
+  --mws-color-surface-base: #0d1620;
+  --mws-color-surface-card: #121f2b;
+  --mws-color-surface-elevated: #172736;
+  --mws-color-surface-sunken: #0e1924;
 
-  --mws-color-text-primary: #fff7f1;
-  --mws-color-text-secondary: #dfcfca;
-  --mws-color-text-tertiary: #bdaaa5;
-  --mws-color-text-placeholder: #9f8b86;
+  --mws-color-text-primary: #f7f9fb;
+  --mws-color-text-secondary: #c8d0d8;
+  --mws-color-text-tertiary: #92a1af;
+  --mws-color-text-placeholder: #6f8090;
 
-  --mws-color-brand-primary: #ffb2b6;
-  --mws-color-brand-primary-hover: #ffd1d3;
-  --mws-color-brand-primary-soft: #351719;
-  --mws-color-brand-gold: #e4bc67;
-  --mws-color-brand-sage: #a8c4a0;
-  --mws-color-brand-sage-text: #d6ebd0;
-  --mws-color-brand-sky: #9fd1f4;
-  --mws-color-brand-sky-text: #d4ecff;
-  --mws-color-brand-rose: #e69397;
+  /* MWS identity remains present, but no longer dominates the product canvas */
+  --mws-color-brand-primary: #96343a;
+  --mws-color-brand-primary-hover: #ad444b;
+  --mws-color-brand-primary-soft: #21181b;
+  --mws-color-brand-burgundy: #7d2026;
+  --mws-color-brand-navy: #1e3a5f;
+  --mws-color-brand-gold: #e0b75e;
+  --mws-color-brand-sage: #9fbe99;
+  --mws-color-brand-sage-text: #cbe0c7;
+  --mws-color-brand-sky: #8fc8ec;
+  --mws-color-brand-sky-text: #cce9fb;
+  --mws-color-brand-rose: #df8c92;
 
-  --mws-color-border-subtle: #3a2b2d;
-  --mws-color-border-default: #4a383a;
-  --mws-color-border-strong: #6a5557;
-  --mws-color-border-focus: rgb(228 188 103 / 85%);
+  --mws-color-border-subtle: #203345;
+  --mws-color-border-default: #2c4255;
+  --mws-color-border-strong: #496073;
+  --mws-color-border-focus: rgb(143 200 236 / 90%);
 
-  --mws-color-status-success-bg: #1f2b20;
-  --mws-color-status-success-text: #d6ebd0;
-  --mws-color-status-warning-bg: #302414;
-  --mws-color-status-warning-text: #f0cf82;
-  --mws-color-status-danger-bg: #35191b;
-  --mws-color-status-danger-text: #ffc8cb;
-  --mws-color-status-info-bg: #142536;
-  --mws-color-status-info-text: #d4ecff;
+  --mws-color-status-success-bg: #17291f;
+  --mws-color-status-success-text: #bfd8ba;
+  --mws-color-status-warning-bg: #2f2513;
+  --mws-color-status-warning-text: #eccb7b;
+  --mws-color-status-danger-bg: #311a1d;
+  --mws-color-status-danger-text: #f1b3b7;
+  --mws-color-status-info-bg: #10293c;
+  --mws-color-status-info-text: #b6defa;
 
-  /* Smart-building semantic aliases built on the MWS kit */
+  /* Smart-building semantic aliases */
   --sb-accent: var(--mws-color-brand-sky);
   --sb-success: var(--mws-color-brand-sage-text);
   --sb-warning: var(--mws-color-status-warning-text);
   --sb-danger: var(--mws-color-status-danger-text);
 
-  /* Typography. Fonts intentionally use local/system fallbacks for HAOS reliability. */
+  /* Typography. Local/system fallbacks keep HAOS and local access reliable. */
   --mws-font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
   --mws-font-heading: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
   --mws-font-body: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
@@ -74,9 +77,9 @@
   --mws-radius-xl: 1.5rem;
   --mws-radius-full: 999px;
 
-  --mws-shadow-sm: 0 4px 12px rgb(0 0 0 / 26%);
-  --mws-shadow-md: 0 12px 30px rgb(0 0 0 / 28%);
-  --mws-shadow-lg: 0 18px 45px rgb(0 0 0 / 32%);
+  --mws-shadow-sm: 0 4px 12px rgb(0 0 0 / 24%);
+  --mws-shadow-md: 0 12px 30px rgb(0 0 0 / 26%);
+  --mws-shadow-lg: 0 18px 45px rgb(0 0 0 / 30%);
 
   --mws-motion-fast: 150ms;
   --mws-motion-base: 200ms;
