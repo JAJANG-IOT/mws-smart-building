@@ -1,0 +1,32 @@
+import type { HomeAssistantLike } from './types'
+
+function normaliseTime(value: string) {
+  const match = String(value).match(/(\d{1,2}):(\d{2})/)
+  if (!match) throw new Error(`Invalid time value: ${value}`)
+  return `${match[1].padStart(2, '0')}:${match[2]}:00`
+}
+
+export async function setInputDatetime(
+  hass: HomeAssistantLike,
+  entityId: string,
+  value: string,
+) {
+  await hass.callService(
+    'input_datetime',
+    'set_datetime',
+    { time: normaliseTime(value) },
+    { entity_id: entityId },
+  )
+}
+
+export async function toggleInputBoolean(
+  hass: HomeAssistantLike,
+  entityId: string,
+) {
+  await hass.callService(
+    'input_boolean',
+    'toggle',
+    undefined,
+    { entity_id: entityId },
+  )
+}
