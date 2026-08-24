@@ -6,10 +6,11 @@ const rooms = [
 ]
 
 const navItems = ['Overview', 'Building Control', 'IT Room', 'Makerspace', 'Schedules', 'Alerts']
+const mobileNavItems = ['Overview', 'Rooms', 'Alerts', 'More']
 
 function App() {
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-theme="dark">
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">M</div>
@@ -180,6 +181,15 @@ function App() {
           </article>
         </section>
       </main>
+
+      <nav className="mobile-nav" aria-label="Mobile navigation">
+        {mobileNavItems.map((item, index) => (
+          <button key={item} type="button" className={`mobile-nav-item ${index === 0 ? 'active' : ''}`}>
+            <span className="mobile-nav-icon" aria-hidden="true">{index === 0 ? '⌂' : index === 1 ? '▦' : index === 2 ? '!' : '•••'}</span>
+            <span>{item}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   )
 }
