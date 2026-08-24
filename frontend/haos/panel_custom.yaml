@@ -4,12 +4,15 @@
 #
 # Initial rollout is admin-only. We will add user-specific dashboard routing
 # after the panel is confirmed stable with the real Home Assistant backend.
+#
+# Bump the ?v= value whenever replacing the JS bundle during development so
+# Home Assistant/browser do not reuse an older cached bundle.
 
 panel_custom:
   - name: mws-building-panel
     url_path: mws-building
     sidebar_title: MWS Smart Building
     sidebar_icon: mdi:office-building-cog
-    module_url: /local/mws-building/mws-building-panel.js
+    module_url: /local/mws-building/mws-building-panel.js?v=20260824-1003
     embed_iframe: true
     require_admin: true
