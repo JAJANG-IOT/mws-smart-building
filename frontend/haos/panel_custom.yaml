@@ -1,21 +1,20 @@
+# Junior High Building Control - Beta v1
 # Add this block to /config/configuration.yaml in Home Assistant.
-# The built JavaScript file must exist at:
-# /config/www/mws-building/mws-building-panel.js
 #
-# The shared MWS global runtime must exist at:
+# Required files:
+# /config/www/mws-building/mws-building-panel.js
 # /config/www/mws/dist/mws-global.js
 #
-# Initial rollout is admin-only. We will add user-specific dashboard routing
-# after the panel is confirmed stable with the real Home Assistant backend.
+# Beta v1 is intentionally admin-only. User-specific routing will be added
+# after the real Home Assistant / Companion App beta is confirmed stable.
 #
-# Bump the ?v= value whenever replacing the JS bundle during development so
-# Home Assistant/browser do not reuse an older cached bundle.
+# Change the ?v= cache-buster whenever replacing the JavaScript panel bundle.
 
 panel_custom:
   - name: mws-building-panel
     url_path: mws-building
     sidebar_title: MWS Smart Building
     sidebar_icon: mdi:office-building-cog
-    module_url: /local/mws-building/mws-building-panel.js?v=20260824-1420
+    module_url: /local/mws-building/mws-building-panel.js?v=20260824-1424-beta1
     embed_iframe: true
     require_admin: true
