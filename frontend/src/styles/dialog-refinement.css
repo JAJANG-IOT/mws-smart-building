@@ -1,0 +1,124 @@
+/* Building Control dialog chrome refinement.
+ * Keeps all schedule/overtime/weather features intact while giving every
+ * dialog the same hierarchy, close control, spacing and mobile behaviour.
+ */
+
+.bc-modal {
+  scrollbar-gutter: stable;
+}
+
+/* Keep the title pill and the close control from competing for the same space. */
+.bc-modal-titlebar {
+  margin-right: 54px;
+  min-height: 60px;
+  padding-right: 18px;
+}
+
+/* One consistent close affordance for every modal. */
+.bc-modal-close {
+  top: 18px;
+  right: 20px;
+  z-index: 6;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #3a4854;
+  border-radius: 50%;
+  color: #bfc9d2;
+  background: #222b33;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 20%);
+  font-size: 0;
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+/* Draw the X with CSS so the control is visually identical everywhere. */
+.bc-modal-close::before,
+.bc-modal-close::after {
+  content: '';
+  position: absolute;
+  width: 17px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.bc-modal-close::before { transform: rotate(45deg); }
+.bc-modal-close::after { transform: rotate(-45deg); }
+
+.bc-modal-close:hover {
+  color: #eef4f8;
+  border-color: #526574;
+  background: #2b3640;
+}
+
+.bc-modal-close:active {
+  transform: scale(.94);
+}
+
+.bc-modal-close:focus-visible {
+  outline: 2px solid var(--mws-status-info, #7bbcea);
+  outline-offset: 3px;
+}
+
+/* Give non-titlebar dialogs (weather) enough breathing room for the close button. */
+.bc-modal > .bc-modal-kicker:first-of-type {
+  padding-right: 58px;
+}
+
+.bc-modal > .bc-modal-kicker:first-of-type + h2 {
+  padding-right: 58px;
+}
+
+/* Settings cards should read as one clear control, not four unrelated pieces. */
+.bc-setting-card {
+  position: relative;
+  min-height: 92px;
+}
+
+.bc-setting-card em {
+  min-width: 44px;
+  text-align: center;
+}
+
+.bc-setting-card b {
+  letter-spacing: -.035em;
+}
+
+/* Overtime header uses the same spacing rhythm as Schedule Settings. */
+.bc-overtime-close {
+  margin-top: 2px;
+}
+
+/* Validation is supportive information, not another primary card. */
+.bc-validation {
+  align-items: flex-start;
+}
+
+@media (max-width: 620px) {
+  .bc-modal-titlebar {
+    margin-right: 48px;
+    min-height: 56px;
+  }
+
+  .bc-modal-close {
+    top: 14px;
+    right: 14px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .bc-modal-close::before,
+  .bc-modal-close::after {
+    width: 15px;
+  }
+
+  .bc-setting-card {
+    min-height: 82px;
+  }
+}
