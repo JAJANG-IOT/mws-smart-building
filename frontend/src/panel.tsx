@@ -14,8 +14,10 @@ import stateFeedback from './styles/building-state-feedback.css?inline'
 import mobileRefinement from './styles/mobile-refinement.css?inline'
 import visualUnification from './styles/visual-unification.css?inline'
 import weatherMiniRefinement from './styles/weather-mini-refinement.css?inline'
+import headerLayoutRefinement from './styles/header-layout-refinement.css?inline'
 import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
 import { installWeatherDetailsBridge } from './ui/weatherDetailsBridge'
+import { installBuildingLocationBridge } from './ui/buildingLocationBridge'
 
 const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260824-1315'
 
@@ -49,6 +51,7 @@ class MwsBuildingPanel extends HTMLElement {
   private currentHass?: HomeAssistantLike
   private stateFeedbackCleanup?: () => void
   private weatherBridgeCleanup?: () => void
+  private locationBridgeCleanup?: () => void
   private ready = false
   private initialising?: Promise<void>
 
@@ -57,7 +60,7 @@ class MwsBuildingPanel extends HTMLElement {
     const shadow = this.attachShadow({ mode: 'open' })
 
     const style = document.createElement('style')
-    style.textContent = `${mwsTokens}\n${appStyles}\n${productTheme}\n${buildingControlPreview}\n${mwsGlobalBridge}\n${dialogRefinement}\n${controlRefinement}\n${safetyConfirm}\n${stateFeedback}\n${mobileRefinement}\n${visualUnification}\n${weatherMiniRefinement}\n:host{display:block;min-height:100vh}`
+    style.textContent = `${mwsTokens}\n${appStyles}\n${productTheme}\n${buildingControlPreview}\n${mwsGlobalBridge}\n${dialogRefinement}\n${controlRefinement}\n${safetyConfirm}\n${stateFeedback}\n${mobileRefinement}\n${visualUnification}\n${weatherMiniRefinement}\n${headerLayoutRefinement}\n:host{display:block;min-height:100vh}`
     shadow.appendChild(style)
 
     this.mountNode = document.createElement('div')
@@ -74,6 +77,8 @@ class MwsBuildingPanel extends HTMLElement {
     this.stateFeedbackCleanup = undefined
     this.weatherBridgeCleanup?.()
     this.weatherBridgeCleanup = undefined
+    this.locationBridgeCleanup?.()
+    this.locationBridgeCleanup = undefined
     this.root?.unmount()
     this.root = undefined
   }
@@ -93,6 +98,10 @@ class MwsBuildingPanel extends HTMLElement {
       this.ready = true
       this.stateFeedbackCleanup ??= installBuildingStateFeedback(this.shadowRoot)
       this.weatherBridgeCleanup ??= installWeatherDetailsBridge(
+        this.shadowRoot,
+        () => this.currentHass,
+      )
+      this.locationBridgeCleanup ??= installBuildingLocationBridge(
         this.shadowRoot,
         () => this.currentHass,
       )
