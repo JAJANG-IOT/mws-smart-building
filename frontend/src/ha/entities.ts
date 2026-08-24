@@ -15,11 +15,15 @@ export const entities = {
   itRoom: {
     operatingMode: 'sensor.it_room_operating_mode',
     automationStatus: 'sensor.it_room_automation_status',
+    lightCondition: 'sensor.it_room_light_condition',
     occupancy: 'binary_sensor.it_motion_sensor_zigbee_occupancy',
     lampLeft: 'switch.it_lamp_switch_zigbee_left',
     acExpected: 'input_boolean.it_room_ac_expected_state',
     overtimeEnabled: 'input_boolean.it_room_overtime_enabled',
     overtimeEnd: 'input_datetime.it_room_overtime_end',
+    manualHold: 'input_boolean.it_room_manual_hold',
+    lastDecision: 'input_text.it_room_last_decision',
+    decisionReason: 'input_text.it_room_decision_reason',
   },
   makerspace: {
     operatingMode: 'sensor.makerspace_operating_mode',
@@ -28,5 +32,8 @@ export const entities = {
     lampLeft: 'switch.jh_mkrspace_lamp_sw_left',
     lampRight: 'switch.jh_mkrspace_lamp_sw_right',
     overtimeEnabled: 'input_boolean.makerspace_overtime_enabled',
+    overtimeEnd: 'input_datetime.makerspace_overtime_end',
+    lastDecision: 'input_text.makerspace_last_decision',
+    decisionReason: 'input_text.makerspace_decision_reason',
   },
 } as const
