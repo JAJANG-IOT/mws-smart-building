@@ -1,0 +1,163 @@
+/*
+ * Building Control mobile refinement
+ * Keeps the phone layout compact without changing the desktop composition.
+ */
+
+@media (max-width: 620px) {
+  .bc-app {
+    overflow-x: hidden;
+  }
+
+  .bc-canvas {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+
+  .bc-hero-main {
+    flex-wrap: wrap;
+    column-gap: 12px;
+    row-gap: 0;
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  .bc-hero-main > div:last-child {
+    flex: 1 1 calc(100% - 56px);
+    min-width: 0;
+  }
+
+  .bc-hero h1 {
+    font-size: clamp(27px, 8vw, 30px);
+    line-height: 1.04;
+  }
+
+  .bc-muted {
+    margin-top: 6px;
+    font-size: 12px;
+  }
+
+  /* Let status chips use the full card width instead of being squeezed beside
+     the building icon. The long protection state gets its own row. */
+  .bc-chip-row {
+    width: calc(100% + 56px);
+    margin-left: -56px;
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .bc-chip {
+    min-width: 0;
+    min-height: 31px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+    padding: 7px 9px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .bc-chip:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .bc-hero-close {
+    min-height: 108px;
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  .bc-weather-mini {
+    min-height: 104px;
+    padding-top: 13px;
+    padding-bottom: 13px;
+  }
+
+  .bc-weather-art {
+    width: 82px;
+    height: 66px;
+  }
+
+  .bc-weather-mini strong {
+    font-size: 32px;
+  }
+
+  .bc-safety-action {
+    width: 100%;
+    min-height: 102px;
+    box-sizing: border-box;
+  }
+
+  .bc-room-section {
+    padding-bottom: 14px;
+  }
+
+  .bc-system-strip > div {
+    min-height: 66px;
+    padding: 9px;
+  }
+
+  .bc-system-strip strong {
+    font-size: 16px;
+  }
+
+  .bc-page-spacer {
+    height: calc(112px + env(safe-area-inset-bottom));
+  }
+
+  .bc-floating-nav {
+    left: 10px;
+    right: 10px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    padding: 5px;
+    border-radius: 19px;
+  }
+
+  .bc-floating-nav button {
+    width: min(64px, 19vw);
+    min-height: 49px;
+    padding: 4px 2px;
+  }
+
+  .bc-floating-nav button span {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 360px) {
+  .bc-hero-main {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+
+  .bc-chip-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .bc-chip {
+    font-size: 8px;
+  }
+
+  .bc-chip:nth-child(3),
+  .bc-chip:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+
+  .bc-schedule-card,
+  .bc-safety-card,
+  .bc-room-section {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+
+  .bc-floating-nav {
+    left: 6px;
+    right: 6px;
+  }
+
+  .bc-floating-nav button {
+    width: 18.5vw;
+  }
+}
