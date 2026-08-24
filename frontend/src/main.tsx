@@ -11,7 +11,12 @@ import './styles/safety-confirm.css'
 import './styles/building-state-feedback.css'
 import App from './App.tsx'
 import { HassProvider } from './ha/HassContext'
+import { mockHass } from './ha/mock'
 import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
+import { installWeatherDetailsBridge } from './ui/weatherDetailsBridge'
+
+installBuildingStateFeedback(document)
+installWeatherDetailsBridge(document, () => window.__MWS_HASS__ ?? mockHass)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -20,5 +25,3 @@ createRoot(document.getElementById('root')!).render(
     </HassProvider>
   </StrictMode>,
 )
-
-installBuildingStateFeedback(document)
