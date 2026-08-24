@@ -2,6 +2,9 @@
 # The built JavaScript file must exist at:
 # /config/www/mws-building/mws-building-panel.js
 #
+# The shared MWS global runtime must exist at:
+# /config/www/mws/dist/mws-global.js
+#
 # Initial rollout is admin-only. We will add user-specific dashboard routing
 # after the panel is confirmed stable with the real Home Assistant backend.
 #
@@ -13,6 +16,6 @@ panel_custom:
     url_path: mws-building
     sidebar_title: MWS Smart Building
     sidebar_icon: mdi:office-building-cog
-    module_url: /local/mws-building/mws-building-panel.js?v=20260824-1003
+    module_url: /local/mws-building/mws-building-panel.js?v=20260824-1235
     embed_iframe: true
     require_admin: true
