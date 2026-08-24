@@ -1,49 +1,91 @@
-/* Building Control dialog chrome refinement.
- * Keeps all schedule/overtime/weather features intact while giving every
- * dialog the same hierarchy, close control, spacing and mobile behaviour.
+/* Building Control dialog refinement
+ * One consistent dialog shell for Schedule, Overtime and Weather.
+ * The close control now lives visually inside the header pill instead of
+ * appearing as a detached circle beside it.
  */
 
 .bc-modal {
   scrollbar-gutter: stable;
+  border-color: color-mix(in srgb, var(--mws-border-default, #34424d) 88%, transparent);
+  background:
+    radial-gradient(circle at 16% -8%, rgb(123 188 234 / 7%), transparent 30%),
+    linear-gradient(180deg, #1c242b 0%, #171e24 100%);
 }
 
-/* Keep the title pill and the close control from competing for the same space. */
+/* --------------------------------------------------------------------------
+ * Dialog header
+ * -------------------------------------------------------------------------- */
 .bc-modal-titlebar {
-  margin-right: 54px;
-  min-height: 60px;
-  padding-right: 18px;
+  position: relative;
+  margin: -8px -8px 28px;
+  min-height: 64px;
+  padding: 11px 72px 11px 12px;
+  border: 1px solid rgb(255 255 255 / 3%);
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background:
+    linear-gradient(180deg, rgb(15 21 27 / 99%), rgb(12 18 23 / 99%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 2.5%),
+    0 10px 26px rgb(0 0 0 / 12%);
 }
 
-/* One consistent close affordance for every modal. */
+.bc-modal-titlebar h2 {
+  margin: 0;
+  min-width: 0;
+  color: var(--mws-text-primary, #f3f5f7);
+  font: 800 15px/1.2 var(--mws-font-heading);
+  letter-spacing: -.015em;
+}
+
+.bc-title-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 1px solid color-mix(in srgb, var(--mws-status-info, #7bbcea) 34%, transparent);
+  border-radius: 50%;
+  color: var(--mws-status-info, #7bbcea);
+  background: color-mix(in srgb, var(--mws-status-info, #7bbcea) 10%, #111820);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
+}
+
+/* The button is absolutely positioned over the right side of the full-width
+ * title pill. This fixes the detached appearance visible in the previous UI. */
 .bc-modal-close {
-  top: 18px;
-  right: 20px;
-  z-index: 6;
-  width: 42px;
-  height: 42px;
+  position: absolute;
+  top: 17px;
+  right: 18px;
+  z-index: 8;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid #3a4854;
+  border: 1px solid #3b4954;
   border-radius: 50%;
-  color: #bfc9d2;
-  background: #222b33;
-  box-shadow: 0 8px 22px rgb(0 0 0 / 20%);
+  color: #bbc6cf;
+  background: linear-gradient(180deg, #242e36, #202930);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 4%),
+    0 8px 20px rgb(0 0 0 / 20%);
   font-size: 0;
+  cursor: pointer;
   transition:
-    color 150ms ease,
-    background 150ms ease,
-    border-color 150ms ease,
-    transform 150ms ease;
+    color var(--mws-motion-fast, 140ms) ease,
+    background var(--mws-motion-fast, 140ms) ease,
+    border-color var(--mws-motion-fast, 140ms) ease,
+    transform var(--mws-motion-fast, 140ms) ease,
+    box-shadow var(--mws-motion-fast, 140ms) ease;
 }
 
-/* Draw the X with CSS so the control is visually identical everywhere. */
 .bc-modal-close::before,
 .bc-modal-close::after {
   content: '';
   position: absolute;
   width: 17px;
-  height: 2px;
+  height: 1.8px;
   border-radius: 999px;
   background: currentColor;
 }
@@ -52,9 +94,12 @@
 .bc-modal-close::after { transform: rotate(-45deg); }
 
 .bc-modal-close:hover {
-  color: #eef4f8;
-  border-color: #526574;
-  background: #2b3640;
+  color: #f2f6f8;
+  border-color: #536675;
+  background: linear-gradient(180deg, #2c3943, #27323a);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 6%),
+    0 10px 24px rgb(0 0 0 / 25%);
 }
 
 .bc-modal-close:active {
@@ -66,49 +111,131 @@
   outline-offset: 3px;
 }
 
-/* Give non-titlebar dialogs (weather) enough breathing room for the close button. */
-.bc-modal > .bc-modal-kicker:first-of-type {
-  padding-right: 58px;
-}
-
+/* Weather does not use .bc-modal-titlebar yet, so reserve the same close zone. */
+.bc-modal > .bc-modal-kicker:first-of-type,
 .bc-modal > .bc-modal-kicker:first-of-type + h2 {
-  padding-right: 58px;
+  padding-right: 66px;
 }
 
-/* Settings cards should read as one clear control, not four unrelated pieces. */
+/* --------------------------------------------------------------------------
+ * Section hierarchy
+ * -------------------------------------------------------------------------- */
+.bc-modal-section + .bc-modal-section {
+  margin-top: 32px;
+}
+
+.bc-modal-section h3 {
+  color: var(--mws-text-primary, #f3f5f7);
+  letter-spacing: -.025em;
+}
+
+.bc-modal-section > p {
+  max-width: 620px;
+  line-height: 1.45;
+}
+
+/* --------------------------------------------------------------------------
+ * Settings / overtime controls
+ * -------------------------------------------------------------------------- */
+.bc-setting-grid {
+  gap: 11px;
+}
+
 .bc-setting-card {
   position: relative;
-  min-height: 92px;
+  min-height: 94px;
+  padding: 14px 16px;
+  border-color: #34424d;
+  background:
+    linear-gradient(180deg, rgb(22 29 35 / 98%), rgb(20 27 32 / 98%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 2%);
+  transition:
+    border-color var(--mws-motion-fast, 140ms) ease,
+    background var(--mws-motion-fast, 140ms) ease,
+    transform var(--mws-motion-fast, 140ms) ease;
 }
 
-.bc-setting-card em {
-  min-width: 44px;
-  text-align: center;
+.bc-setting-card:hover {
+  border-color: #465867;
+  background: linear-gradient(180deg, #192229, #171f25);
+}
+
+.bc-setting-card > span {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+
+.bc-setting-card strong {
+  line-height: 1.25;
+}
+
+.bc-setting-card small {
+  line-height: 1.35;
 }
 
 .bc-setting-card b {
-  letter-spacing: -.035em;
+  letter-spacing: -.04em;
 }
 
-/* Overtime header uses the same spacing rhythm as Schedule Settings. */
+.bc-setting-card em {
+  min-width: 46px;
+  padding: 6px 9px;
+  border: 1px solid rgb(255 255 255 / 3%);
+  text-align: center;
+  background: #252d34;
+}
+
 .bc-overtime-close {
-  margin-top: 2px;
+  min-height: 90px;
+  margin: 0 0 30px;
+  padding: 17px 18px;
+  border-color: color-mix(in srgb, var(--mws-status-info, #7bbcea) 55%, #34424d);
+  background:
+    linear-gradient(180deg, rgb(21 30 37 / 99%), rgb(19 27 33 / 99%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 2%);
 }
 
-/* Validation is supportive information, not another primary card. */
+.bc-overtime-close b {
+  letter-spacing: -.04em;
+}
+
 .bc-validation {
   align-items: flex-start;
+  margin-top: 14px;
+  padding: 15px 16px;
+  background: rgb(20 28 33 / 88%);
 }
 
+.bc-validation > svg,
+.bc-validation > .mws-icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+/* --------------------------------------------------------------------------
+ * Mobile: keep the same composition instead of detaching the close control.
+ * -------------------------------------------------------------------------- */
 @media (max-width: 620px) {
+  .bc-modal {
+    padding-top: 16px;
+  }
+
   .bc-modal-titlebar {
-    margin-right: 48px;
-    min-height: 56px;
+    margin: -4px -2px 24px;
+    min-height: 58px;
+    padding: 9px 62px 9px 10px;
+  }
+
+  .bc-title-icon {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
   }
 
   .bc-modal-close {
-    top: 14px;
-    right: 14px;
+    top: 13px;
+    right: 13px;
     width: 40px;
     height: 40px;
   }
@@ -119,6 +246,16 @@
   }
 
   .bc-setting-card {
-    min-height: 82px;
+    min-height: 84px;
+    padding: 12px;
+  }
+
+  .bc-setting-card em {
+    min-width: 42px;
+    padding-inline: 7px;
+  }
+
+  .bc-overtime-close {
+    margin-bottom: 24px;
   }
 }
