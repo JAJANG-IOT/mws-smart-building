@@ -85,14 +85,13 @@
   min-width: 0;
 }
 
+/* The compact header widget does not need a redundant "Building Weather" label. */
 .bc-weather-mini > div:last-child > span {
-  color: #9db0bf;
-  font-size: 10px;
-  letter-spacing: .01em;
+  display: none;
 }
 
 .bc-weather-mini strong {
-  margin: 4px 0 3px;
+  margin: 0 0 3px;
   font-size: 33px;
   letter-spacing: -.035em;
 }
