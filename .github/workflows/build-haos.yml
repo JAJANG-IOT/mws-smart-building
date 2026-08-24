@@ -1,0 +1,44 @@
+name: Build HAOS Deployment
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'frontend/**'
+      - 'www/mws/**'
+      - '.github/workflows/build-haos.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-haos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build HAOS deployment
+        working-directory: frontend
+        run: npm run build:haos
+
+      - name: Upload HAOS deployment artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jh-building-control-beta-v1-haos
+          path: frontend/dist-haos/
+          if-no-files-found: error
+          retention-days: 30
