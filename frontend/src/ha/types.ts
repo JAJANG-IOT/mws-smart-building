@@ -13,10 +13,19 @@ export interface HassUser {
   is_owner?: boolean
 }
 
+export interface HassConnectionLike {
+  subscribeMessage?: (
+    callback: (message: Record<string, unknown>) => void,
+    message: Record<string, unknown>,
+  ) => Promise<(() => void) | void> | (() => void) | void
+}
+
 export interface HomeAssistantLike {
   states: Record<string, HassEntity>
   user?: HassUser | null
   config?: Record<string, unknown>
+  locale?: { language?: string }
+  connection?: HassConnectionLike
   callService: (
     domain: string,
     service: string,
