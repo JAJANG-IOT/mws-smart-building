@@ -6,6 +6,11 @@ export const entities = {
     holiday: 'calendar.school_holidays',
     regularHoursOpen: 'binary_sensor.school_regular_hours_open',
     operatingDay: 'binary_sensor.school_operating_day',
+    weekdayClose: 'input_datetime.school_weekday_close_time',
+    saturdayOpen: 'input_boolean.school_saturday_open',
+    saturdayClose: 'input_datetime.school_saturday_close_time',
+    earlyCloseEnabled: 'input_boolean.school_early_close_enabled',
+    earlyCloseTime: 'input_datetime.school_early_close_time',
   },
   weather: {
     building: 'weather.it_room_weather_visual',
