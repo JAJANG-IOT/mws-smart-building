@@ -1,0 +1,285 @@
+/* Building Control safety confirmation
+ * High-impact school actions use a dedicated confirmation layer. The visual
+ * hierarchy is intentionally calmer than an alarm dialog while still making
+ * the consequence and persistence of Force Closed unambiguous.
+ */
+
+.bc-chip-danger {
+  border-color: rgb(226 126 134 / 34%);
+  color: #ef969d;
+  background: rgb(82 31 37 / 42%);
+}
+
+.bc-safety-action {
+  transition:
+    transform 140ms ease,
+    filter 140ms ease,
+    opacity 140ms ease,
+    border-color 140ms ease;
+}
+
+.bc-safety-action:not(:disabled):hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.bc-safety-action:not(:disabled):active {
+  transform: translateY(0) scale(.992);
+}
+
+.bc-safety-action:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+  filter: saturate(.55);
+}
+
+.bc-setting-action:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+  transform: none;
+  filter: saturate(.55);
+}
+
+.bc-safety-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(3 7 10 / 72%);
+  backdrop-filter: blur(12px) saturate(78%);
+}
+
+.bc-safety-confirm-dialog {
+  width: min(540px, 100%);
+  padding: 18px;
+  border: 1px solid #43525d;
+  border-radius: 26px;
+  color: var(--mws-text-primary, #f3f5f7);
+  background:
+    radial-gradient(circle at 18% -15%, rgb(123 188 234 / 8%), transparent 34%),
+    linear-gradient(180deg, #1c242a, #171e23);
+  box-shadow: 0 38px 120px rgb(0 0 0 / 64%);
+}
+
+.bc-safety-confirm-dialog.danger {
+  border-color: rgb(174 82 91 / 65%);
+  background:
+    radial-gradient(circle at 18% -14%, rgb(226 126 134 / 12%), transparent 36%),
+    linear-gradient(180deg, #211d21, #181b1f);
+}
+
+.bc-safety-confirm-dialog .bc-dialog-header {
+  margin: 0 0 18px;
+  border-radius: 18px;
+}
+
+.bc-safety-confirm-hero {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  align-items: start;
+  gap: 15px;
+  padding: 6px 4px 18px;
+}
+
+.bc-safety-confirm-symbol {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #46677c;
+  border-radius: 15px;
+  color: #80c9f3;
+  background: #183043;
+}
+
+.bc-safety-confirm-dialog.danger .bc-safety-confirm-symbol {
+  border-color: #79424a;
+  color: #ef8c94;
+  background: #382328;
+}
+
+.bc-safety-confirm-eyebrow {
+  display: block;
+  margin-bottom: 7px;
+  color: #7f8c97;
+  font: 800 9px/1 var(--mws-font-label);
+  letter-spacing: .105em;
+}
+
+.bc-safety-confirm-dialog.danger .bc-safety-confirm-eyebrow {
+  color: #b77a80;
+}
+
+.bc-safety-confirm-hero h3,
+.bc-safety-confirm-hero p {
+  margin: 0;
+}
+
+.bc-safety-confirm-hero h3 {
+  font: 800 21px/1.15 var(--mws-font-heading);
+  letter-spacing: -.025em;
+}
+
+.bc-safety-confirm-hero p {
+  margin-top: 7px;
+  max-width: 420px;
+  color: #a2adb6;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.bc-safety-confirm-points {
+  display: grid;
+  gap: 8px;
+}
+
+.bc-safety-confirm-points > div {
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 31px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid #303b44;
+  border-radius: 12px;
+  background: rgb(18 25 30 / 68%);
+}
+
+.bc-safety-confirm-points > div > span {
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: #7fc6ef;
+  background: #192d3b;
+}
+
+.bc-safety-confirm-dialog.danger .bc-safety-confirm-points > div > span {
+  color: #eb8991;
+  background: #302126;
+}
+
+.bc-safety-confirm-points p {
+  margin: 0;
+  color: #c7cfd5;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.bc-safety-confirm-note {
+  margin-top: 11px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  color: #8f9ca6;
+  background: rgb(11 17 22 / 54%);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.bc-safety-confirm-note > svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.bc-safety-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.bc-safety-confirm-actions button {
+  min-height: 49px;
+  border: 1px solid #35434d;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  font: 800 11px/1 var(--mws-font-heading);
+  cursor: pointer;
+  transition: transform 120ms ease, filter 120ms ease, opacity 120ms ease;
+}
+
+.bc-safety-confirm-actions button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+.bc-safety-confirm-actions button:not(:disabled):active {
+  transform: scale(.985);
+}
+
+.bc-safety-confirm-actions .secondary {
+  color: #c4ccd3;
+  background: #222a31;
+}
+
+.bc-safety-confirm-actions .primary {
+  border-color: #5c9fc8;
+  color: #d9f0ff;
+  background: #1b4963;
+}
+
+.bc-safety-confirm-actions .danger {
+  border-color: #9a4b54;
+  color: #fff1f2;
+  background: linear-gradient(180deg, #7a3139, #63272e);
+}
+
+.bc-safety-confirm-actions button:not(:disabled):hover {
+  filter: brightness(1.07);
+}
+
+@media (max-width: 620px) {
+  .bc-safety-confirm-backdrop {
+    align-items: end;
+    padding: 8px;
+  }
+
+  .bc-safety-confirm-dialog {
+    width: 100%;
+    padding: 14px;
+    border-radius: 24px 24px 16px 16px;
+  }
+
+  .bc-safety-confirm-dialog .bc-dialog-header {
+    margin-bottom: 14px;
+  }
+
+  .bc-safety-confirm-hero {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px;
+    padding-bottom: 15px;
+  }
+
+  .bc-safety-confirm-symbol {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+  }
+
+  .bc-safety-confirm-hero h3 {
+    font-size: 18px;
+  }
+
+  .bc-safety-confirm-points > div {
+    grid-template-columns: 28px minmax(0, 1fr);
+    padding: 9px 10px;
+  }
+
+  .bc-safety-confirm-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .bc-safety-confirm-actions .secondary {
+    order: 2;
+  }
+}
