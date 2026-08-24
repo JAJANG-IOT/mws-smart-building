@@ -4,6 +4,12 @@ import { fileURLToPath } from 'node:url'
 
 export default defineConfig({
   plugins: [react()],
+  // React packages still contain process.env.NODE_ENV checks in their browser
+  // bundles. Home Assistant's custom panel runtime has no Node `process`
+  // global, so replace the check at build time.
+  define: {
+    'process.env.NODE_ENV': JSON.stringify('production'),
+  },
   build: {
     lib: {
       entry: fileURLToPath(new URL('./src/panel.tsx', import.meta.url)),
