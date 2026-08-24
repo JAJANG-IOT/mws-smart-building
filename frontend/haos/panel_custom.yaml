@@ -1,0 +1,12 @@
+# Add this block to /config/configuration.yaml in Home Assistant.
+# The built JavaScript file must exist at:
+# /config/www/mws-building/mws-building-panel.js
+
+panel_custom:
+  - name: mws-building-panel
+    url_path: mws-building
+    sidebar_title: MWS Smart Building
+    sidebar_icon: mdi:office-building-cog
+    module_url: /local/mws-building/mws-building-panel.js
+    embed_iframe: true
+    require_admin: false
