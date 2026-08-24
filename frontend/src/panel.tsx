@@ -19,7 +19,7 @@ import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
 import { installWeatherDetailsBridge } from './ui/weatherDetailsBridge'
 import { installBuildingLocationBridge } from './ui/buildingLocationBridge'
 
-const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260824-1315'
+const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260824-1424-beta1'
 
 type MwsWindow = Window & {
   MWS?: {
