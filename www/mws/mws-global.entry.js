@@ -6,6 +6,7 @@
  */
 
 import './core/mws-font-loader.js';
+import './core/mws-weather-responsive.js';
 import { MWS_GLOBAL } from './core/mws-global.js';
 import { openMwsWeatherDetails, version as weatherDetailsVersion } from './modules/mws-weather-details.js';
 
