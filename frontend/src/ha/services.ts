@@ -30,3 +30,15 @@ export async function toggleInputBoolean(
     { entity_id: entityId },
   )
 }
+
+export async function runScript(
+  hass: HomeAssistantLike,
+  entityId: string,
+) {
+  await hass.callService(
+    'script',
+    'turn_on',
+    undefined,
+    { entity_id: entityId },
+  )
+}
