@@ -38,10 +38,6 @@ class MwsBuildingPanel extends HTMLElement {
     this.renderPanel()
   }
 
-  get hass() {
-    return this.currentHass
-  }
-
   private renderPanel() {
     if (!this.isConnected || !this.mountNode) return
     if (!this.root) this.root = createRoot(this.mountNode)
