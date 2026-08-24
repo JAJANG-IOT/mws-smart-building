@@ -7,6 +7,7 @@ import appStyles from './index.css?inline'
 import productTheme from './styles/smart-building-theme.css?inline'
 import buildingControlPreview from './styles/building-control-preview.css?inline'
 import mwsGlobalBridge from './styles/mws-global-bridge.css?inline'
+import dialogRefinement from './styles/dialog-refinement.css?inline'
 
 class MwsBuildingPanel extends HTMLElement {
   private root?: Root
@@ -18,7 +19,7 @@ class MwsBuildingPanel extends HTMLElement {
     const shadow = this.attachShadow({ mode: 'open' })
 
     const style = document.createElement('style')
-    style.textContent = `${mwsTokens}\n${appStyles}\n${productTheme}\n${buildingControlPreview}\n${mwsGlobalBridge}\n:host{display:block;min-height:100vh}`
+    style.textContent = `${mwsTokens}\n${appStyles}\n${productTheme}\n${buildingControlPreview}\n${mwsGlobalBridge}\n${dialogRefinement}\n:host{display:block;min-height:100vh}`
     shadow.appendChild(style)
 
     this.mountNode = document.createElement('div')
