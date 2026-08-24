@@ -7,6 +7,7 @@ import './styles/building-control-preview.css'
 import './styles/mws-global-bridge.css'
 import './styles/dialog-refinement.css'
 import './styles/control-refinement.css'
+import './styles/safety-confirm.css'
 import App from './App.tsx'
 import { HassProvider } from './ha/HassContext'
 
