@@ -12,8 +12,9 @@ import controlRefinement from './styles/control-refinement.css?inline'
 import safetyConfirm from './styles/safety-confirm.css?inline'
 import stateFeedback from './styles/building-state-feedback.css?inline'
 import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
+import { installWeatherDetailsBridge } from './ui/weatherDetailsBridge'
 
-const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260824-1235'
+const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260824-1255'
 
 type MwsWindow = Window & {
   MWS?: {
@@ -44,6 +45,7 @@ class MwsBuildingPanel extends HTMLElement {
   private mountNode?: HTMLDivElement
   private currentHass?: HomeAssistantLike
   private stateFeedbackCleanup?: () => void
+  private weatherBridgeCleanup?: () => void
   private ready = false
   private initialising?: Promise<void>
 
@@ -67,6 +69,8 @@ class MwsBuildingPanel extends HTMLElement {
   disconnectedCallback() {
     this.stateFeedbackCleanup?.()
     this.stateFeedbackCleanup = undefined
+    this.weatherBridgeCleanup?.()
+    this.weatherBridgeCleanup = undefined
     this.root?.unmount()
     this.root = undefined
   }
@@ -85,6 +89,10 @@ class MwsBuildingPanel extends HTMLElement {
 
       this.ready = true
       this.stateFeedbackCleanup ??= installBuildingStateFeedback(this.shadowRoot)
+      this.weatherBridgeCleanup ??= installWeatherDetailsBridge(
+        this.shadowRoot,
+        () => this.currentHass,
+      )
       this.renderPanel()
     })()
 
