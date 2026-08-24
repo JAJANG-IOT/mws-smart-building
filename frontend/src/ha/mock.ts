@@ -19,6 +19,11 @@ export const mockHass: HomeAssistantLike = {
     'calendar.school_holidays': state('off'),
     'binary_sensor.school_regular_hours_open': state('on'),
     'binary_sensor.school_operating_day': state('on'),
+    'input_datetime.school_weekday_close_time': state('16:00:00'),
+    'input_boolean.school_saturday_open': state('off'),
+    'input_datetime.school_saturday_close_time': state('13:00:00'),
+    'input_boolean.school_early_close_enabled': state('off'),
+    'input_datetime.school_early_close_time': state('14:00:00'),
 
     'weather.it_room_weather_visual': state('partlycloudy', {
       temperature: 29,
@@ -40,6 +45,7 @@ export const mockHass: HomeAssistantLike = {
     'switch.jh_mkrspace_lamp_sw_left': state('off'),
     'switch.jh_mkrspace_lamp_sw_right': state('on'),
     'input_boolean.makerspace_overtime_enabled': state('off'),
+    'input_datetime.makerspace_overtime_end': state('18:00:00'),
   },
   async callService(domain, service, serviceData, target) {
     console.info('[Mock HA] callService', { domain, service, serviceData, target })
