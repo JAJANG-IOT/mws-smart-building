@@ -18,6 +18,7 @@ import headerLayoutRefinement from './styles/header-layout-refinement.css?inline
 import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
 import { installWeatherDetailsBridge } from './ui/weatherDetailsBridge'
 import { installBuildingLocationBridge } from './ui/buildingLocationBridge'
+import { installCompanionFullscreenBridge } from './ui/companionFullscreen'
 
 const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260824-1424-beta1'
 
@@ -52,6 +53,7 @@ class MwsBuildingPanel extends HTMLElement {
   private stateFeedbackCleanup?: () => void
   private weatherBridgeCleanup?: () => void
   private locationBridgeCleanup?: () => void
+  private companionFullscreenCleanup?: () => void
   private ready = false
   private initialising?: Promise<void>
 
@@ -79,6 +81,8 @@ class MwsBuildingPanel extends HTMLElement {
     this.weatherBridgeCleanup = undefined
     this.locationBridgeCleanup?.()
     this.locationBridgeCleanup = undefined
+    this.companionFullscreenCleanup?.()
+    this.companionFullscreenCleanup = undefined
     this.root?.unmount()
     this.root = undefined
   }
@@ -105,6 +109,7 @@ class MwsBuildingPanel extends HTMLElement {
         this.shadowRoot,
         () => this.currentHass,
       )
+      this.companionFullscreenCleanup ??= installCompanionFullscreenBridge(this.shadowRoot)
       this.renderPanel()
     })()
 
