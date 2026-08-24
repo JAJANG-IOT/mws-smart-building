@@ -19,6 +19,9 @@ function buildingLocationLabel(hass?: HomeAssistantLike) {
 
   if (configuredName) return configuredName
 
+  const zoneName = hass?.states?.['zone.home']?.attributes?.friendly_name
+  if (typeof zoneName === 'string' && zoneName.trim()) return zoneName.trim()
+
   const latitude = asFiniteNumber(config.latitude)
   const longitude = asFiniteNumber(config.longitude)
 
@@ -26,7 +29,7 @@ function buildingLocationLabel(hass?: HomeAssistantLike) {
     return `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`
   }
 
-  return 'Building location'
+  return 'MWS Smart Building'
 }
 
 /**
