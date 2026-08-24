@@ -1,0 +1,59 @@
+import { createRoot, type Root } from 'react-dom/client'
+import App from './App'
+import { HassProvider } from './ha/HassContext'
+import type { HomeAssistantLike } from './ha/types'
+import mwsTokens from './styles/mws-tokens.css?inline'
+import appStyles from './index.css?inline'
+import productTheme from './styles/smart-building-theme.css?inline'
+
+class MwsBuildingPanel extends HTMLElement {
+  private root?: Root
+  private mountNode?: HTMLDivElement
+  private currentHass?: HomeAssistantLike
+
+  constructor() {
+    super()
+    const shadow = this.attachShadow({ mode: 'open' })
+
+    const style = document.createElement('style')
+    style.textContent = `${mwsTokens}\n${appStyles}\n${productTheme}\n:host{display:block;min-height:100vh}`
+    shadow.appendChild(style)
+
+    this.mountNode = document.createElement('div')
+    this.mountNode.id = 'mws-react-root'
+    shadow.appendChild(this.mountNode)
+  }
+
+  connectedCallback() {
+    this.renderPanel()
+  }
+
+  disconnectedCallback() {
+    this.root?.unmount()
+    this.root = undefined
+  }
+
+  set hass(value: HomeAssistantLike) {
+    this.currentHass = value
+    this.renderPanel()
+  }
+
+  get hass() {
+    return this.currentHass
+  }
+
+  private renderPanel() {
+    if (!this.isConnected || !this.mountNode) return
+    if (!this.root) this.root = createRoot(this.mountNode)
+
+    this.root.render(
+      <HassProvider hass={this.currentHass}>
+        <App />
+      </HassProvider>,
+    )
+  }
+}
+
+if (!customElements.get('mws-building-panel')) {
+  customElements.define('mws-building-panel', MwsBuildingPanel)
+}
