@@ -4,6 +4,7 @@ import './styles/mws-tokens.css'
 import './index.css'
 import './styles/smart-building-theme.css'
 import './styles/building-control-preview.css'
+import './styles/mws-global-bridge.css'
 import App from './App.tsx'
 import { HassProvider } from './ha/HassContext'
 
