@@ -1,0 +1,148 @@
+/* Final interaction polish for Building Control controls. */
+
+.bc-setting-action:disabled {
+  cursor: wait;
+  opacity: .7;
+  transform: none;
+}
+
+.bc-setting-action:disabled:hover {
+  border-color: #34424d;
+  background: linear-gradient(180deg, rgb(22 29 35 / 98%), rgb(20 27 32 / 98%));
+  transform: none;
+}
+
+.bc-control-toast {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 220;
+  transform: translateX(-50%);
+  min-height: 42px;
+  max-width: min(520px, calc(100vw - 28px));
+  padding: 10px 14px;
+  border: 1px solid #384955;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #dce4e9;
+  background: rgb(22 30 36 / 96%);
+  box-shadow: 0 16px 44px rgb(0 0 0 / 42%);
+  backdrop-filter: blur(16px);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.bc-control-toast.success {
+  border-color: color-mix(in srgb, var(--mws-status-success, #7fa779) 48%, #384955);
+  color: #c8dfc4;
+}
+
+.bc-control-toast.info {
+  border-color: color-mix(in srgb, var(--mws-status-info, #7bbcea) 48%, #384955);
+  color: #c8e7f8;
+}
+
+.bc-control-toast.danger {
+  border-color: color-mix(in srgb, var(--mws-status-danger, #d96f78) 52%, #384955);
+  color: #f0b3b8;
+}
+
+/* Time picker: slightly tighter rhythm and clearer inactive values. */
+.bc-time-dialog {
+  width: min(420px, 100%);
+}
+
+.bc-time-selected {
+  gap: 7px;
+  padding: 2px 0 8px;
+}
+
+.bc-time-selected strong {
+  font-size: 33px;
+}
+
+.bc-time-wheel {
+  width: min(276px, 100%);
+  margin-top: 0;
+}
+
+.bc-time-column {
+  grid-template-rows: repeat(5, 42px);
+}
+
+.bc-time-column button {
+  height: 42px;
+  color: #788590;
+  font-size: 22px;
+}
+
+.bc-time-column button:nth-child(1),
+.bc-time-column button:nth-child(5) {
+  opacity: .34;
+}
+
+.bc-time-column button:nth-child(2),
+.bc-time-column button:nth-child(4) {
+  opacity: .68;
+}
+
+.bc-time-column button.selected {
+  color: #f4f7f9;
+  background: linear-gradient(90deg, transparent, rgb(123 188 234 / 4%), transparent);
+}
+
+.bc-time-help {
+  margin-top: 11px;
+  color: #84919c;
+  line-height: 1.4;
+}
+
+.bc-time-error {
+  margin: 10px 0 0;
+  padding: 9px 10px;
+  border: 1px solid rgb(217 111 120 / 28%);
+  border-radius: 10px;
+  color: #efadb3;
+  background: rgb(58 28 32 / 52%);
+  font-size: 10px;
+  text-align: center;
+}
+
+.bc-time-actions {
+  margin-top: 18px;
+}
+
+.bc-time-actions .primary {
+  border-color: #67add8;
+  color: #0c1820;
+  background: #70b4de;
+}
+
+.bc-time-actions button:disabled {
+  cursor: wait;
+  opacity: .62;
+  filter: none;
+}
+
+@media (max-width: 620px) {
+  .bc-control-toast {
+    top: max(10px, env(safe-area-inset-top));
+    min-height: 40px;
+    padding: 9px 12px;
+  }
+
+  .bc-time-dialog {
+    width: 100%;
+  }
+
+  .bc-time-column {
+    grid-template-rows: repeat(5, 40px);
+  }
+
+  .bc-time-column button {
+    height: 40px;
+    font-size: 20px;
+  }
+}
