@@ -12,14 +12,17 @@ import './styles/building-state-feedback.css'
 import './styles/mobile-refinement.css'
 import './styles/visual-unification.css'
 import './styles/weather-mini-refinement.css'
+import './styles/header-layout-refinement.css'
 import App from './App.tsx'
 import { HassProvider } from './ha/HassContext'
 import { mockHass } from './ha/mock'
 import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
 import { installWeatherDetailsBridge } from './ui/weatherDetailsBridge'
+import { installBuildingLocationBridge } from './ui/buildingLocationBridge'
 
 installBuildingStateFeedback(document)
 installWeatherDetailsBridge(document, () => window.__MWS_HASS__ ?? mockHass)
+installBuildingLocationBridge(document, () => window.__MWS_HASS__ ?? mockHass)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
