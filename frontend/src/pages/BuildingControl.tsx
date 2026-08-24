@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react'
 import { DialogHeader } from '../components/DialogHeader'
 import { MwsIcon } from '../components/MwsIcon'
+import { SafetyConfirmDialog } from '../components/SafetyConfirmDialog'
 import { TimePickerDialog } from '../components/TimePickerDialog'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
 import { entityAttribute, entityState, formatWeatherState, isOn } from '../ha/selectors'
-import { setInputDatetime, toggleInputBoolean } from '../ha/services'
+import { runScript, setInputDatetime, toggleInputBoolean } from '../ha/services'
 
 type ModalName = 'weather' | 'schedule' | 'overtime' | null
 type TimeFieldKey = 'weekdayClose' | 'saturdayClose' | 'earlyCloseTime' | 'itOvertimeEnd' | 'makerOvertimeEnd'
 type ToggleKey = 'saturdayOpen' | 'earlyClose' | 'itOvertime' | 'makerOvertime'
+type SafetyAction = 'force-close' | 'resume' | null
 type TimeTone = 'blue' | 'gold' | 'rose' | 'neutral'
 type NoticeTone = 'success' | 'danger' | 'info'
 type TimePickerState = {
@@ -66,6 +68,9 @@ function BuildingControl() {
   const [modal, setModal] = useState<ModalName>(null)
   const [moreOpen, setMoreOpen] = useState(false)
   const [timePicker, setTimePicker] = useState<TimePickerState>(null)
+  const [safetyAction, setSafetyAction] = useState<SafetyAction>(null)
+  const [safetyBusy, setSafetyBusy] = useState(false)
+  const [previewForceClosed, setPreviewForceClosed] = useState<boolean | null>(null)
   const [previewTimes, setPreviewTimes] = useState<Partial<Record<TimeFieldKey, string>>>({})
   const [previewToggles, setPreviewToggles] = useState<Partial<Record<ToggleKey, boolean>>>({})
   const [busyControl, setBusyControl] = useState<ToggleKey | null>(null)
@@ -81,10 +86,10 @@ function BuildingControl() {
   const weatherDewPoint = entityAttribute<number>(hass, entities.weather.forecast, 'dew_point', 23)
   const weatherFeelsLike = entityAttribute<number>(hass, entities.weather.forecast, 'apparent_temperature', 38.7)
 
-  const scheduleStatus = entityState(hass, entities.school.scheduleStatus, 'School Day')
-  const closeTime = entityState(hass, entities.school.closeTime, '16:00')
-  const schoolOpen = isOn(hass, entities.school.regularHoursOpen)
-  const forceClosed = isOn(hass, entities.school.forceClosed)
+  const scheduleStatusBase = entityState(hass, entities.school.scheduleStatus, 'School Day')
+  const closeTimeBase = entityState(hass, entities.school.closeTime, '16:00')
+  const schoolOpenBase = isOn(hass, entities.school.regularHoursOpen)
+  const forceClosedBase = isOn(hass, entities.school.forceClosed)
   const holiday = isOn(hass, entities.school.holiday)
 
   const weekdayCloseBase = formatTime(entityState(hass, entities.school.weekdayClose, '16:00:00'), '16:00')
@@ -93,21 +98,26 @@ function BuildingControl() {
   const earlyCloseBase = isOn(hass, entities.school.earlyCloseEnabled)
   const earlyCloseTimeBase = formatTime(entityState(hass, entities.school.earlyCloseTime, '14:00:00'), '14:00')
 
-  const itMode = entityState(hass, entities.itRoom.operatingMode, 'School Hours')
-  const itAutomation = entityState(hass, entities.itRoom.automationStatus, 'Active')
+  const itModeBase = entityState(hass, entities.itRoom.operatingMode, 'School Hours')
+  const itAutomationBase = entityState(hass, entities.itRoom.automationStatus, 'Active')
   const itOccupied = isOn(hass, entities.itRoom.occupancy)
   const itLamp = isOn(hass, entities.itRoom.lampLeft)
   const itAc = isOn(hass, entities.itRoom.acExpected)
   const itOvertimeBase = isOn(hass, entities.itRoom.overtimeEnabled)
   const itOvertimeEndBase = formatTime(entityState(hass, entities.itRoom.overtimeEnd, '18:00:00'), '18:00')
 
-  const makerMode = entityState(hass, entities.makerspace.operatingMode, 'School Hours')
-  const makerAutomation = entityState(hass, entities.makerspace.automationStatus, 'Active')
+  const makerModeBase = entityState(hass, entities.makerspace.operatingMode, 'School Hours')
+  const makerAutomationBase = entityState(hass, entities.makerspace.automationStatus, 'Active')
   const makerLight = entityState(hass, entities.makerspace.lightCondition, 'Bright')
   const makerLeft = isOn(hass, entities.makerspace.lampLeft)
   const makerRight = isOn(hass, entities.makerspace.lampRight)
   const makerOvertimeBase = isOn(hass, entities.makerspace.overtimeEnabled)
   const makerOvertimeEndBase = formatTime(entityState(hass, entities.makerspace.overtimeEnd, '18:00:00'), '18:00')
+
+  const forceClosed = previewForceClosed ?? forceClosedBase
+  const scheduleStatus = forceClosed ? 'Force Closed' : scheduleStatusBase
+  const closeTime = forceClosed ? 'Closed' : closeTimeBase
+  const schoolOpen = forceClosed ? false : schoolOpenBase
 
   const weekdayClose = previewTimes.weekdayClose ?? weekdayCloseBase
   const saturdayClose = previewTimes.saturdayClose ?? saturdayCloseBase
@@ -120,8 +130,13 @@ function BuildingControl() {
   const itOvertime = previewToggles.itOvertime ?? itOvertimeBase
   const makerOvertime = previewToggles.makerOvertime ?? makerOvertimeBase
 
+  const itMode = forceClosed ? 'Closed' : itModeBase
+  const makerMode = forceClosed ? 'Closed' : makerModeBase
+  const itAutomation = forceClosed ? 'Closed Lock' : itAutomationBase
+  const makerAutomation = forceClosed ? 'Closed Lock' : makerAutomationBase
+
   const activeRooms = [itMode, makerMode].filter((mode) => ['School Hours', 'Overtime'].includes(mode)).length
-  const activeOvertime = [itOvertime, makerOvertime].filter(Boolean).length
+  const activeOvertime = forceClosed ? 0 : [itOvertime, makerOvertime].filter(Boolean).length
   const lightsOn = [itLamp, makerLeft, makerRight].filter(Boolean).length
   const healthyAutomations = [itAutomation, makerAutomation].filter((status) =>
     ['Active', 'Running', 'Bright Grace', 'Closed Lock', 'Manual Choice'].includes(status),
@@ -217,6 +232,37 @@ function BuildingControl() {
     }
   }
 
+  const confirmSafetyAction = async () => {
+    if (!safetyAction || safetyBusy) return
+    const action = safetyAction
+    const closing = action === 'force-close'
+
+    if (isMock) {
+      setPreviewForceClosed(closing)
+      if (closing) {
+        setPreviewToggles((current) => ({ ...current, itOvertime: false, makerOvertime: false }))
+      }
+      setSafetyAction(null)
+      notify('info', `${closing ? 'Force Close School' : 'Normal Schedule'} applied in local preview`)
+      return
+    }
+
+    setSafetyBusy(true)
+    try {
+      await runScript(
+        hass,
+        closing ? entities.school.forceCloseScript : entities.school.resumeScheduleScript,
+      )
+      setSafetyAction(null)
+      notify('success', closing ? 'School force closed' : 'Normal schedule resumed')
+    } catch (error) {
+      console.error('[MWS] Failed to apply school safety action', error)
+      notify('danger', closing ? 'Could not force close school' : 'Could not resume normal schedule')
+    } finally {
+      setSafetyBusy(false)
+    }
+  }
+
   return (
     <div className="bc-app" data-theme="dark">
       <main className="bc-canvas" id="overview">
@@ -228,8 +274,8 @@ function BuildingControl() {
               <h1>Building Control</h1>
               <p className="bc-muted">{dateLabel}</p>
               <div className="bc-chip-row">
-                <span className="bc-chip bc-chip-green"><MwsIcon name="calendar" size={13} />{scheduleStatus}</span>
-                <span className="bc-chip bc-chip-green"><MwsIcon name={schoolOpen ? 'check' : 'power'} size={13} />{schoolOpen ? 'Open Now' : 'Closed'}</span>
+                <span className={`bc-chip ${forceClosed ? 'bc-chip-danger' : 'bc-chip-green'}`}><MwsIcon name={forceClosed ? 'power' : 'calendar'} size={13} />{scheduleStatus}</span>
+                <span className={`bc-chip ${schoolOpen ? 'bc-chip-green' : ''}`}><MwsIcon name={schoolOpen ? 'check' : 'power'} size={13} />{schoolOpen ? 'Open Now' : 'Closed'}</span>
                 <span className="bc-chip"><MwsIcon name="shield" size={13} />Schedule protected · Automation active</span>
                 {isMock && <span className="bc-chip bc-chip-blue"><MwsIcon name="info" size={13} />Local preview</span>}
               </div>
@@ -241,7 +287,7 @@ function BuildingControl() {
             <div>
               <span>TODAY'S CLOSE</span>
               <strong>{closeTime === 'Closed' ? '—' : closeTime}</strong>
-              <small>Effective building schedule</small>
+              <small>{forceClosed ? 'Force Closed override active' : 'Effective building schedule'}</small>
             </div>
           </div>
 
@@ -265,7 +311,7 @@ function BuildingControl() {
               <Metric label="WEEKDAY CLOSE" value={weekdayClose} />
               <Metric label="SATURDAY SCHOOL" value={saturdayOpen ? 'Enabled' : 'Disabled'} />
               <Metric label="EARLY CLOSE" value={earlyClose ? earlyCloseTime : 'Off'} />
-              <Metric label="TODAY'S CLOSE" value={closeTime === 'Closed' ? 'Closed' : closeTime} accent="green" />
+              <Metric label="TODAY'S CLOSE" value={closeTime} accent={forceClosed ? undefined : 'green'} />
             </div>
             <div className="bc-card-footer">
               <span><MwsIcon name="schedule" size={13} />Global schedule in use</span>
@@ -275,13 +321,23 @@ function BuildingControl() {
 
           <article className="bc-card bc-safety-card">
             <div className="bc-section-head"><h2><MwsIcon name="shield" size={17} />SAFETY ACTION</h2><span className="bc-safety-badge">SAFETY</span></div>
-            <button className="bc-safety-action danger" type="button" title="Safety control will be connected after its confirmation flow is finalised">
+            <button
+              className="bc-safety-action danger"
+              type="button"
+              disabled={forceClosed || safetyBusy}
+              onClick={() => setSafetyAction('force-close')}
+            >
               <span className="bc-action-icon"><MwsIcon name="power" size={23} /></span>
-              <span><strong>Force Close School</strong><small>Close building and cancel room overtime</small></span>
+              <span><strong>Force Close School</strong><small>{forceClosed ? 'School is already force closed' : 'Close building and cancel room overtime'}</small></span>
             </button>
-            <button className="bc-safety-action resume" type="button" title="Safety control will be connected after its confirmation flow is finalised">
+            <button
+              className="bc-safety-action resume"
+              type="button"
+              disabled={!forceClosed || safetyBusy}
+              onClick={() => setSafetyAction('resume')}
+            >
               <span className="bc-action-icon"><MwsIcon name="restore" size={23} /></span>
-              <span><strong>Resume Normal Schedule</strong><small>Normal schedule is already active</small></span>
+              <span><strong>Resume Normal Schedule</strong><small>{forceClosed ? 'Return to protected school schedule' : 'Normal schedule is already active'}</small></span>
             </button>
           </article>
         </section>
@@ -302,7 +358,7 @@ function BuildingControl() {
                 <Metric label="OCCUPANCY" value={itOccupied ? 'Occupied' : 'No Motion'} />
                 <Metric label="LIGHTING" value={prettyBoolean(itLamp)} />
                 <Metric label="AIR CONDITIONER" value={itAc ? 'Expected ON' : 'Expected OFF'} accent="blue" />
-                <Metric label="OVERTIME" value={itOvertime ? `Until ${itOvertimeEnd}` : 'No Overtime'} />
+                <Metric label="OVERTIME" value={!forceClosed && itOvertime ? `Until ${itOvertimeEnd}` : 'No Overtime'} />
               </div>
               <div className="bc-room-footer"><span>Automation &nbsp; <strong>{itAutomation}</strong></span><button type="button">Open Room →</button></div>
             </article>
@@ -316,7 +372,7 @@ function BuildingControl() {
                 <Metric label="NATURAL LIGHT" value={makerLight} />
                 <Metric label="LEFT LAMP" value={prettyBoolean(makerLeft)} />
                 <Metric label="RIGHT LAMP" value={prettyBoolean(makerRight)} />
-                <Metric label="OVERTIME" value={makerOvertime ? `Until ${makerOvertimeEnd}` : 'No Overtime'} />
+                <Metric label="OVERTIME" value={!forceClosed && makerOvertime ? `Until ${makerOvertimeEnd}` : 'No Overtime'} />
               </div>
               <div className="bc-room-footer"><span>Automation &nbsp; <strong>{makerAutomation}</strong></span><button type="button">Open Room →</button></div>
             </article>
@@ -327,7 +383,7 @@ function BuildingControl() {
             <div><span className="bc-strip-icon"><MwsIcon name="alert" size={18} /></span><strong>{issues}</strong><small>Active Alerts</small></div>
             <div><span className="bc-strip-icon gold"><MwsIcon name="overtime" size={18} /></span><strong>{activeOvertime}</strong><small>Overtime Active</small></div>
             <div><span className="bc-strip-icon blue"><MwsIcon name="light" size={18} /></span><strong>{lightsOn}/3</strong><small>Lights On</small></div>
-            <div className="bc-strip-status"><span className="bc-strip-icon green"><MwsIcon name="check" size={18} /></span><strong>{roomsHealthy && issues === 0 ? 'All Systems' : 'Needs Attention'}</strong><small>{roomsHealthy && issues === 0 ? 'Operational' : `${issues} issue(s)`}</small></div>
+            <div className="bc-strip-status"><span className={`bc-strip-icon ${issues === 0 ? 'green' : 'gold'}`}><MwsIcon name={issues === 0 ? 'check' : 'alert'} size={18} /></span><strong>{roomsHealthy && issues === 0 ? 'All Systems' : forceClosed ? 'Force Closed' : 'Needs Attention'}</strong><small>{roomsHealthy && issues === 0 ? 'Operational' : forceClosed ? 'Safety override active' : `${issues} issue(s)`}</small></div>
           </div>
         </section>
 
@@ -414,14 +470,14 @@ function BuildingControl() {
                 <div className="bc-overtime-close"><div><strong>Today's Regular Close</strong><small>Room overtime must end later than this time</small></div><b>{closeTime}</b><span>LIVE</span></div>
                 <div className="bc-modal-section"><h3>IT Room</h3><p>Flexible overtime for IT Room only.</p>
                   <div className="bc-setting-grid">
-                    <button className="bc-setting-card blue bc-setting-action" type="button" disabled={Boolean(busyControl)} aria-pressed={itOvertime} onClick={() => toggleControl('itOvertime', entities.itRoom.overtimeEnabled, itOvertime, 'IT Room Overtime')}><span><MwsIcon name="overtime" size={21} /></span><div><strong>IT Room Overtime</strong><small>Enable room overtime</small></div><b>{itOvertime ? 'ON' : 'OFF'}</b><em>{busyControl === 'itOvertime' ? 'WAIT' : 'TOGGLE'}</em></button>
-                    <button className="bc-setting-card gold bc-setting-action" type="button" onClick={() => openTimePicker('itOvertimeEnd', 'IT Room Overtime Until', 'Select when IT Room overtime ends', itOvertimeEnd, 'gold')}><span><MwsIcon name="clock" size={21} /></span><div><strong>IT Room Overtime Until</strong><small>Select when IT Room overtime ends</small></div><b>{itOvertimeEnd}</b><em>EDIT</em></button>
+                    <button className="bc-setting-card blue bc-setting-action" type="button" disabled={Boolean(busyControl) || forceClosed} aria-pressed={itOvertime} onClick={() => toggleControl('itOvertime', entities.itRoom.overtimeEnabled, itOvertime, 'IT Room Overtime')}><span><MwsIcon name="overtime" size={21} /></span><div><strong>IT Room Overtime</strong><small>{forceClosed ? 'Unavailable while school is Force Closed' : 'Enable room overtime'}</small></div><b>{forceClosed ? 'OFF' : itOvertime ? 'ON' : 'OFF'}</b><em>{busyControl === 'itOvertime' ? 'WAIT' : 'TOGGLE'}</em></button>
+                    <button className="bc-setting-card gold bc-setting-action" type="button" disabled={forceClosed} onClick={() => openTimePicker('itOvertimeEnd', 'IT Room Overtime Until', 'Select when IT Room overtime ends', itOvertimeEnd, 'gold')}><span><MwsIcon name="clock" size={21} /></span><div><strong>IT Room Overtime Until</strong><small>Select when IT Room overtime ends</small></div><b>{itOvertimeEnd}</b><em>EDIT</em></button>
                   </div>
                 </div>
                 <div className="bc-modal-section"><h3>Makerspace</h3><p>Flexible overtime for Makerspace only.</p>
                   <div className="bc-setting-grid">
-                    <button className="bc-setting-card blue bc-setting-action" type="button" disabled={Boolean(busyControl)} aria-pressed={makerOvertime} onClick={() => toggleControl('makerOvertime', entities.makerspace.overtimeEnabled, makerOvertime, 'Makerspace Overtime')}><span><MwsIcon name="overtime" size={21} /></span><div><strong>Makerspace Overtime</strong><small>Enable room overtime</small></div><b>{makerOvertime ? 'ON' : 'OFF'}</b><em>{busyControl === 'makerOvertime' ? 'WAIT' : 'TOGGLE'}</em></button>
-                    <button className="bc-setting-card rose bc-setting-action" type="button" onClick={() => openTimePicker('makerOvertimeEnd', 'Makerspace Overtime Until', 'Select when Makerspace overtime ends', makerOvertimeEnd, 'rose')}><span><MwsIcon name="clock" size={21} /></span><div><strong>Makerspace Overtime Until</strong><small>Select overtime end</small></div><b>{makerOvertimeEnd}</b><em>EDIT</em></button>
+                    <button className="bc-setting-card blue bc-setting-action" type="button" disabled={Boolean(busyControl) || forceClosed} aria-pressed={makerOvertime} onClick={() => toggleControl('makerOvertime', entities.makerspace.overtimeEnabled, makerOvertime, 'Makerspace Overtime')}><span><MwsIcon name="overtime" size={21} /></span><div><strong>Makerspace Overtime</strong><small>{forceClosed ? 'Unavailable while school is Force Closed' : 'Enable room overtime'}</small></div><b>{forceClosed ? 'OFF' : makerOvertime ? 'ON' : 'OFF'}</b><em>{busyControl === 'makerOvertime' ? 'WAIT' : 'TOGGLE'}</em></button>
+                    <button className="bc-setting-card rose bc-setting-action" type="button" disabled={forceClosed} onClick={() => openTimePicker('makerOvertimeEnd', 'Makerspace Overtime Until', 'Select when Makerspace overtime ends', makerOvertimeEnd, 'rose')}><span><MwsIcon name="clock" size={21} /></span><div><strong>Makerspace Overtime Until</strong><small>Select overtime end</small></div><b>{makerOvertimeEnd}</b><em>EDIT</em></button>
                   </div>
                 </div>
                 <div className="bc-validation"><MwsIcon name="shield" size={22} /><div><strong>Overtime Validation</strong><p>Invalid overtime is rejected automatically if it is before today's close, already expired, or the school is not operating.</p></div></div>
@@ -439,6 +495,15 @@ function BuildingControl() {
           tone={timePicker.tone}
           onCancel={() => setTimePicker(null)}
           onConfirm={confirmTimePicker}
+        />
+      )}
+
+      {safetyAction && (
+        <SafetyConfirmDialog
+          action={safetyAction}
+          busy={safetyBusy}
+          onCancel={() => { if (!safetyBusy) setSafetyAction(null) }}
+          onConfirm={confirmSafetyAction}
         />
       )}
     </div>
