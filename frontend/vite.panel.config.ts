@@ -13,9 +13,9 @@ export default defineConfig({
     outDir: 'dist-panel',
     emptyOutDir: true,
     cssCodeSplit: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        inlineDynamicImports: true,
+        codeSplitting: false,
       },
     },
   },
