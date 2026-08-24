@@ -13,9 +13,13 @@ const HassContext = createContext<HassContextValue>({
   isMock: true,
 })
 
-export function HassProvider({ children }: PropsWithChildren) {
-  const hass = window.__MWS_HASS__ ?? mockHass
-  const isMock = !window.__MWS_HASS__
+type HassProviderProps = PropsWithChildren<{
+  hass?: HomeAssistantLike
+}>
+
+export function HassProvider({ children, hass: injectedHass }: HassProviderProps) {
+  const hass = injectedHass ?? window.__MWS_HASS__ ?? mockHass
+  const isMock = !injectedHass && !window.__MWS_HASS__
 
   return (
     <HassContext.Provider value={{ hass, isMock }}>
