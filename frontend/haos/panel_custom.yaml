@@ -1,6 +1,9 @@
 # Add this block to /config/configuration.yaml in Home Assistant.
 # The built JavaScript file must exist at:
 # /config/www/mws-building/mws-building-panel.js
+#
+# Initial rollout is admin-only. We will add user-specific dashboard routing
+# after the panel is confirmed stable with the real Home Assistant backend.
 
 panel_custom:
   - name: mws-building-panel
@@ -9,4 +12,4 @@ panel_custom:
     sidebar_icon: mdi:office-building-cog
     module_url: /local/mws-building/mws-building-panel.js
     embed_iframe: true
-    require_admin: false
+    require_admin: true
