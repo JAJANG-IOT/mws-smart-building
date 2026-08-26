@@ -5,12 +5,13 @@ import { TimePickerDialog } from './TimePickerDialog'
 import '../styles/schedule-dialog-v2.css'
 
 type TimeKey = 'weekdayClose' | 'saturdayClose' | 'earlyCloseTime'
+type TimeTone = 'blue' | 'gold' | 'rose' | 'neutral'
 type PickerState = {
   key: TimeKey
   title: string
   subtitle: string
   value: string
-  tone: 'blue' | 'gold' | 'rose' | 'neutral'
+  tone: TimeTone
 } | null
 
 type ScheduleDialogV2Props = {
@@ -65,7 +66,7 @@ export function ScheduleDialogV2({
     title: string,
     subtitle: string,
     value: string,
-    tone: PickerState extends infer _T ? 'blue' | 'gold' | 'rose' | 'neutral' : never,
+    tone: TimeTone,
   ) => setPicker({ key, title, subtitle, value, tone })
 
   const confirmPicker = async (value: string) => {
