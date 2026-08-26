@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MwsIcon } from '../components/MwsIcon'
 import { SafetyConfirmDialog } from '../components/SafetyConfirmDialog'
+import { ScheduleDialogV2 } from '../components/ScheduleDialogV2'
 import { WeatherPill } from '../components/WeatherPill'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
 import { entityAttribute, entityState, isOn } from '../ha/selectors'
-import { runScript } from '../ha/services'
+import { runScript, setInputDatetime, toggleInputBoolean } from '../ha/services'
 import '../styles/building-control-v2.css'
 
 type Tone = 'success' | 'info' | 'warning' | 'danger' | 'neutral'
 type SafetyAction = 'force-close' | 'resume' | null
+type ScheduleTimeKey = 'weekdayClose' | 'saturdayClose' | 'earlyCloseTime'
+type ScheduleToggleKey = 'saturdayOpen' | 'earlyClose'
 
 type AlertItem = {
   title: string
@@ -20,6 +23,12 @@ type AlertItem = {
 }
 
 const healthyAutomationStates = ['Active', 'Running', 'Bright Grace', 'Closed Lock', 'Manual Choice']
+
+const scheduleTimeEntities: Record<ScheduleTimeKey, string> = {
+  weekdayClose: entities.school.weekdayClose,
+  saturdayClose: entities.school.saturdayClose,
+  earlyCloseTime: entities.school.earlyCloseTime,
+}
 
 function formatDateTime(date: Date) {
   const datePart = new Intl.DateTimeFormat('en-GB', {
@@ -116,6 +125,10 @@ function HealthItem({
 export default function BuildingControlV2() {
   const { hass, isMock } = useHass()
   const [now, setNow] = useState(() => new Date())
+  const [scheduleOpen, setScheduleOpen] = useState(false)
+  const [scheduleBusy, setScheduleBusy] = useState<ScheduleToggleKey | null>(null)
+  const [previewTimes, setPreviewTimes] = useState<Partial<Record<ScheduleTimeKey, string>>>({})
+  const [previewToggles, setPreviewToggles] = useState<Partial<Record<ScheduleToggleKey, boolean>>>({})
   const [safetyAction, setSafetyAction] = useState<SafetyAction>(null)
   const [safetyBusy, setSafetyBusy] = useState(false)
   const [previewForceClosed, setPreviewForceClosed] = useState<boolean | null>(null)
@@ -139,8 +152,31 @@ export default function BuildingControlV2() {
   const regularHoursOpen = isOn(hass, entities.school.regularHoursOpen)
   const scheduleStatusBase = entityState(hass, entities.school.scheduleStatus, 'School Day')
   const scheduleStatus = forceClosed ? 'Force Closed' : scheduleStatusBase
-  const closeTime = forceClosed ? '—' : formatTime(entityState(hass, entities.school.closeTime, '16:00'))
+  const closeTimeBase = formatTime(entityState(hass, entities.school.closeTime, '16:00'))
   const schoolOpen = !forceClosed && regularHoursOpen
+
+  const weekdayCloseBase = formatTime(entityState(hass, entities.school.weekdayClose, '16:00:00'), '16:00')
+  const saturdayCloseBase = formatTime(entityState(hass, entities.school.saturdayClose, '13:00:00'), '13:00')
+  const earlyCloseTimeBase = formatTime(entityState(hass, entities.school.earlyCloseTime, '14:00:00'), '14:00')
+  const saturdayOpenBase = isOn(hass, entities.school.saturdayOpen)
+  const earlyCloseBase = isOn(hass, entities.school.earlyCloseEnabled)
+
+  const weekdayClose = previewTimes.weekdayClose ?? weekdayCloseBase
+  const saturdayClose = previewTimes.saturdayClose ?? saturdayCloseBase
+  const earlyCloseTime = previewTimes.earlyCloseTime ?? earlyCloseTimeBase
+  const saturdayOpen = previewToggles.saturdayOpen ?? saturdayOpenBase
+  const earlyClose = previewToggles.earlyClose ?? earlyCloseBase
+
+  const previewEffectiveClose = (() => {
+    if (forceClosed || holiday) return '—'
+    if (earlyClose) return earlyCloseTime
+    const day = now.getDay()
+    if (day === 0) return 'Closed'
+    if (day === 6) return saturdayOpen ? saturdayClose : 'Closed'
+    return weekdayClose
+  })()
+
+  const closeTime = forceClosed ? '—' : isMock ? previewEffectiveClose : closeTimeBase
 
   const itModeBase = entityState(hass, entities.itRoom.operatingMode, 'School Hours')
   const makerModeBase = entityState(hass, entities.makerspace.operatingMode, 'School Hours')
@@ -211,6 +247,49 @@ export default function BuildingControlV2() {
   const notify = (message: string) => {
     setNotice(message)
     window.setTimeout(() => setNotice((current) => (current === message ? null : current)), 2600)
+  }
+
+  const setScheduleTime = async (key: ScheduleTimeKey, value: string, label: string) => {
+    if (isMock) {
+      setPreviewTimes((current) => ({ ...current, [key]: value }))
+      notify(`${label} updated in local preview`)
+      return
+    }
+
+    try {
+      await setInputDatetime(hass, scheduleTimeEntities[key], value)
+      notify(`${label} updated`)
+    } catch (error) {
+      console.error(`[MWS V2] Failed to update ${label}`, error)
+      notify(`Could not update ${label}`)
+      throw error
+    }
+  }
+
+  const toggleScheduleControl = async (
+    key: ScheduleToggleKey,
+    entityId: string,
+    currentValue: boolean,
+    label: string,
+  ) => {
+    if (scheduleBusy) return
+
+    if (isMock) {
+      setPreviewToggles((current) => ({ ...current, [key]: !currentValue }))
+      notify(`${label} updated in local preview`)
+      return
+    }
+
+    setScheduleBusy(key)
+    try {
+      await toggleInputBoolean(hass, entityId)
+      notify(`${label} updated`)
+    } catch (error) {
+      console.error(`[MWS V2] Failed to toggle ${label}`, error)
+      notify(`Could not update ${label}`)
+    } finally {
+      setScheduleBusy(null)
+    }
   }
 
   const confirmSafetyAction = async () => {
@@ -429,7 +508,7 @@ export default function BuildingControlV2() {
                 <div><strong>{schoolOpen ? 'OPEN' : 'CLOSED'}</strong><span>Current building state</span></div>
                 <div><strong>{closeTime}</strong><span>Effective close today</span></div>
               </div>
-              <button className="bcv2-manage-button" type="button" onClick={() => openHaMoreInfo(entities.school.weekdayClose)}>
+              <button className="bcv2-manage-button" type="button" onClick={() => setScheduleOpen(true)}>
                 <MwsIcon name="schedule" size={16} /> Manage Schedule
               </button>
             </div>
@@ -438,6 +517,27 @@ export default function BuildingControlV2() {
       </main>
 
       {notice && <div className="bcv2-toast" role="status">{notice}</div>}
+
+      {scheduleOpen && (
+        <ScheduleDialogV2
+          weekdayClose={weekdayClose}
+          saturdayOpen={saturdayOpen}
+          saturdayClose={saturdayClose}
+          effectiveClose={closeTime}
+          earlyClose={earlyClose}
+          earlyCloseTime={earlyCloseTime}
+          holiday={holiday}
+          forceClosed={forceClosed}
+          busyToggle={scheduleBusy}
+          onClose={() => setScheduleOpen(false)}
+          onSetWeekdayClose={(value) => setScheduleTime('weekdayClose', value, 'Weekday Close')}
+          onToggleSaturday={() => toggleScheduleControl('saturdayOpen', entities.school.saturdayOpen, saturdayOpen, 'Saturday School')}
+          onSetSaturdayClose={(value) => setScheduleTime('saturdayClose', value, 'Saturday Close')}
+          onToggleEarlyClose={() => toggleScheduleControl('earlyClose', entities.school.earlyCloseEnabled, earlyClose, 'Early Close Today')}
+          onSetEarlyCloseTime={(value) => setScheduleTime('earlyCloseTime', value, 'Early Close Time')}
+          onOpenHoliday={() => openHaMoreInfo(entities.school.holiday)}
+        />
+      )}
 
       {safetyAction && (
         <SafetyConfirmDialog
