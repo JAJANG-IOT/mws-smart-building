@@ -1,0 +1,439 @@
+/* Building Control V2 — visual balance pass
+ * Adds stronger semantic accents and improves text-to-card proportions
+ * without changing Home Assistant data or control logic.
+ */
+
+.bcv2-app {
+  background:
+    radial-gradient(circle at 18% 0%, rgba(48, 116, 170, 0.16), transparent 30%),
+    radial-gradient(circle at 88% 12%, rgba(63, 112, 150, 0.08), transparent 24%),
+    linear-gradient(180deg, #07111b 0%, #08131d 48%, #061019 100%);
+}
+
+.bcv2-shell {
+  width: min(1580px, calc(100% - 32px));
+}
+
+/* HEADER */
+.bcv2-header {
+  min-height: 82px;
+  padding: 14px 18px;
+  border-color: rgba(111, 177, 220, 0.12);
+  background:
+    linear-gradient(135deg, rgba(18, 38, 55, 0.98), rgba(10, 25, 37, 0.98));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.035),
+    0 14px 34px rgba(0, 0, 0, 0.16);
+}
+
+.bcv2-brand-icon {
+  width: 44px;
+  height: 44px;
+  flex-basis: 44px;
+  border-color: rgba(106, 183, 232, 0.3);
+  color: #8ed1fa;
+  background:
+    radial-gradient(circle at 35% 28%, rgba(112, 196, 245, 0.18), transparent 46%),
+    rgba(38, 90, 128, 0.16);
+}
+
+.bcv2-brand h1 {
+  font-size: clamp(21px, 1.7vw, 27px);
+  font-weight: 760;
+}
+
+.bcv2-brand-subtitle {
+  margin-top: 3px;
+  color: #9aa9b7;
+  font-size: 11px;
+}
+
+.bcv2-chip {
+  min-height: 31px;
+  padding-inline: 11px;
+  font-size: 10px;
+}
+
+.bcv2-chip.is-success {
+  color: #a7e2a0;
+  border-color: rgba(116, 204, 119, 0.26);
+  background: rgba(91, 166, 92, 0.13);
+}
+
+.bcv2-chip.is-info {
+  color: #9bd7fb;
+  border-color: rgba(92, 171, 220, 0.25);
+  background: rgba(63, 136, 181, 0.14);
+}
+
+.bcv2-date {
+  color: #98a7b5;
+  font-size: 10px;
+}
+
+.mws-weather-pill {
+  min-height: 42px;
+  padding: 4px 12px 4px 7px;
+  border-color: rgba(103, 176, 221, 0.24);
+  background:
+    linear-gradient(180deg, rgba(29, 54, 74, 0.98), rgba(14, 33, 47, 0.98));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 7px 18px rgba(0, 0, 0, 0.14);
+}
+
+.mws-weather-pill-copy strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.mws-weather-pill-detail {
+  max-width: 190px;
+  color: #a1afbb;
+  font-size: 9px;
+}
+
+/* KPI ROW */
+.bcv2-kpi-grid {
+  gap: 11px;
+  margin-top: 11px;
+}
+
+.bcv2-kpi {
+  position: relative;
+  overflow: hidden;
+  min-height: 104px;
+  padding: 15px 16px;
+  border-color: rgba(255, 255, 255, 0.09);
+  background:
+    linear-gradient(180deg, rgba(16, 33, 47, 0.98), rgba(10, 24, 35, 0.98));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.025);
+}
+
+.bcv2-kpi::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  opacity: 0.9;
+  background: #71808e;
+}
+
+.bcv2-kpi.is-success::before { background: #65bd76; }
+.bcv2-kpi.is-info::before { background: #5daedf; }
+.bcv2-kpi.is-warning::before { background: #d8a943; }
+.bcv2-kpi.is-danger::before { background: #dd6570; }
+
+.bcv2-kpi.is-success {
+  background:
+    radial-gradient(circle at 10% 28%, rgba(86, 164, 96, 0.10), transparent 38%),
+    linear-gradient(180deg, rgba(16, 33, 47, 0.98), rgba(10, 24, 35, 0.98));
+}
+
+.bcv2-kpi.is-info {
+  background:
+    radial-gradient(circle at 10% 28%, rgba(67, 146, 198, 0.10), transparent 38%),
+    linear-gradient(180deg, rgba(16, 33, 47, 0.98), rgba(10, 24, 35, 0.98));
+}
+
+.bcv2-kpi.is-danger {
+  background:
+    radial-gradient(circle at 10% 28%, rgba(198, 72, 82, 0.10), transparent 38%),
+    linear-gradient(180deg, rgba(16, 33, 47, 0.98), rgba(10, 24, 35, 0.98));
+}
+
+/* Energy is a category accent even before a meter is connected. */
+.bcv2-kpi:nth-child(4)::before { background: #d8a943; }
+.bcv2-kpi:nth-child(4) .bcv2-kpi-icon {
+  color: #e7ba58;
+  background: rgba(216, 169, 67, 0.13);
+}
+
+.bcv2-kpi-icon {
+  width: 43px;
+  height: 43px;
+  flex-basis: 43px;
+  border: 1px solid rgba(255,255,255,0.035);
+}
+
+.bcv2-kpi.is-success .bcv2-kpi-icon {
+  color: #9fdb9d;
+  background: rgba(87, 165, 92, 0.15);
+}
+
+.bcv2-kpi.is-info .bcv2-kpi-icon {
+  color: #83c9f3;
+  background: rgba(66, 145, 197, 0.16);
+}
+
+.bcv2-kpi.is-warning .bcv2-kpi-icon {
+  color: #e7bb61;
+  background: rgba(197, 146, 45, 0.15);
+}
+
+.bcv2-kpi.is-danger .bcv2-kpi-icon {
+  color: #f09299;
+  background: rgba(195, 72, 82, 0.16);
+}
+
+.bcv2-kpi-copy {
+  gap: 3px;
+}
+
+.bcv2-kpi-copy > span {
+  color: #a6b3bf;
+  font-size: 10px;
+  font-weight: 760;
+}
+
+.bcv2-kpi-copy strong {
+  font-size: 21px;
+  font-weight: 780;
+}
+
+.bcv2-kpi-copy small {
+  color: #82919f;
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+
+/* MAIN PANELS */
+.bcv2-main-grid,
+.bcv2-bottom-grid {
+  gap: 11px;
+  margin-top: 11px;
+}
+
+.bcv2-panel {
+  border-color: rgba(255, 255, 255, 0.09);
+  background:
+    linear-gradient(180deg, rgba(14, 31, 44, 0.98), rgba(9, 23, 34, 0.98));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.025);
+}
+
+.bcv2-room-panel,
+.bcv2-alert-panel,
+.bcv2-safety-panel {
+  min-height: 216px;
+  padding: 15px 16px;
+}
+
+.bcv2-panel-head {
+  margin-bottom: 10px;
+}
+
+.bcv2-panel-eyebrow {
+  color: #d2dbe2;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+}
+
+.bcv2-panel-head small {
+  color: #7f8f9f;
+  font-size: 9px;
+}
+
+/* Room status */
+.bcv2-room-table-head {
+  min-height: 32px;
+  color: #8b99a7;
+  font-size: 9px;
+}
+
+.bcv2-room-row {
+  min-height: 52px;
+  font-size: 10.5px;
+}
+
+.bcv2-room-name strong {
+  color: #edf3f7;
+  font-size: 10.5px;
+}
+
+.bcv2-room-status {
+  font-weight: 700;
+}
+
+.bcv2-status-dot {
+  width: 7px;
+  height: 7px;
+  flex-basis: 7px;
+}
+
+.bcv2-room-foot {
+  margin-top: 8px;
+  padding-top: 10px;
+  color: #82919f;
+  font-size: 9px;
+}
+
+/* Alerts */
+.bcv2-alert-item {
+  min-height: 66px;
+  padding: 10px 12px;
+}
+
+.bcv2-alert-item strong,
+.bcv2-alert-empty strong {
+  color: #edf3f6;
+  font-size: 11px;
+}
+
+.bcv2-alert-item small,
+.bcv2-alert-empty small {
+  margin-top: 3px;
+  color: #82919f;
+  font-size: 9.5px;
+}
+
+.bcv2-alert-empty > span {
+  color: #9cdb98;
+  background: rgba(85, 164, 90, 0.14);
+}
+
+/* Safety actions */
+.bcv2-safety-button {
+  min-height: 66px;
+  border-width: 1px;
+}
+
+.bcv2-safety-button strong {
+  font-size: 11px;
+}
+
+.bcv2-safety-button small {
+  margin-top: 3px;
+  font-size: 9px;
+}
+
+.bcv2-safety-button.is-danger {
+  border-color: rgba(222, 91, 103, 0.42);
+  background:
+    linear-gradient(135deg, rgba(131, 39, 49, 0.30), rgba(72, 28, 39, 0.24));
+}
+
+.bcv2-safety-button.is-danger > span {
+  color: #f18b94;
+  background: rgba(207, 75, 86, 0.18);
+}
+
+.bcv2-safety-button.is-resume {
+  border-color: rgba(77, 151, 201, 0.24);
+  background:
+    linear-gradient(135deg, rgba(31, 86, 124, 0.24), rgba(22, 53, 76, 0.20));
+}
+
+.bcv2-safety-button.is-resume > span {
+  color: #86c8f0;
+  background: rgba(63, 139, 188, 0.16);
+}
+
+/* Bottom row */
+.bcv2-health-panel,
+.bcv2-schedule-panel {
+  min-height: 112px;
+  padding: 14px 16px;
+}
+
+.bcv2-health-item strong {
+  color: #dbe4ea;
+  font-size: 9.5px;
+}
+
+.bcv2-health-item span {
+  font-size: 9px;
+}
+
+.bcv2-health-item.is-success svg,
+.bcv2-health-item.is-success span { color: #78ce7e; }
+.bcv2-health-item.is-info svg,
+.bcv2-health-item.is-info span { color: #72bce9; }
+.bcv2-health-item.is-warning svg,
+.bcv2-health-item.is-warning span { color: #ddb454; }
+.bcv2-health-item.is-danger svg,
+.bcv2-health-item.is-danger span { color: #e47781; }
+
+.bcv2-schedule-lines strong {
+  font-size: 11px;
+}
+
+.bcv2-schedule-lines span {
+  color: #82919f;
+  font-size: 9px;
+}
+
+.bcv2-manage-button {
+  min-height: 38px;
+  padding-inline: 13px;
+  border-color: rgba(80, 160, 211, 0.25);
+  color: #a9ddfb;
+  background: rgba(48, 114, 156, 0.13);
+  font-size: 9.5px;
+}
+
+/* Reduce the "empty box" feeling on very wide desktop screens. */
+@media (min-width: 1280px) {
+  .bcv2-main-grid {
+    grid-template-columns: minmax(0, 1.48fr) minmax(300px, 0.98fr) minmax(280px, 0.82fr);
+  }
+}
+
+@media (max-width: 1040px) {
+  .bcv2-kpi-copy > span { font-size: 9.5px; }
+  .bcv2-kpi-copy strong { font-size: 19px; }
+  .bcv2-kpi-copy small { font-size: 9px; }
+}
+
+@media (max-width: 720px) {
+  .bcv2-shell {
+    width: min(100% - 18px, 720px);
+  }
+
+  .bcv2-header {
+    padding: 12px;
+  }
+
+  .bcv2-brand h1 {
+    font-size: 18px;
+  }
+
+  .bcv2-brand-subtitle {
+    font-size: 10px;
+  }
+
+  .bcv2-chip {
+    min-height: 27px;
+    font-size: 9px;
+  }
+
+  .mws-weather-pill {
+    min-height: 38px;
+  }
+
+  .bcv2-kpi {
+    min-height: 90px;
+    padding: 12px;
+  }
+
+  .bcv2-kpi-icon {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+  }
+
+  .bcv2-kpi-copy > span { font-size: 9px; }
+  .bcv2-kpi-copy strong { font-size: 17px; }
+  .bcv2-kpi-copy small { font-size: 8.5px; }
+
+  .bcv2-room-panel,
+  .bcv2-alert-panel,
+  .bcv2-safety-panel,
+  .bcv2-health-panel,
+  .bcv2-schedule-panel {
+    padding: 13px;
+  }
+
+  .bcv2-panel-eyebrow { font-size: 10px; }
+  .bcv2-panel-head small { font-size: 8.5px; }
+  .bcv2-room-row { font-size: 10px; }
+}
