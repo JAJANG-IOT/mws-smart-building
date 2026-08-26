@@ -1,7 +1,7 @@
-import BuildingControl from './pages/BuildingControl'
+import BuildingControlV2 from './pages/BuildingControlV2'
 
 function App() {
-  return <BuildingControl />
+  return <BuildingControlV2 />
 }
 
 export default App
