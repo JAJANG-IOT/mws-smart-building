@@ -1,0 +1,215 @@
+/* V2 time picker refinement
+ * More opaque than the early glass treatment and uses the selected semantic
+ * tone as an accent instead of making the whole dialog transparent.
+ */
+
+.bc-time-backdrop {
+  background:
+    radial-gradient(circle at 50% 32%, rgba(62, 124, 166, .13), transparent 34%),
+    rgba(2, 7, 12, .78);
+  backdrop-filter: blur(14px) saturate(96%);
+}
+
+.bc-time-dialog {
+  border-color: rgba(122, 177, 211, .22);
+  color: #eef4f7;
+  background:
+    radial-gradient(circle at 16% -8%, rgba(88, 166, 214, .15), transparent 34%),
+    linear-gradient(180deg, #122635 0%, #0d1d29 52%, #0a1721 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .055),
+    0 34px 100px rgba(0, 0, 0, .52);
+}
+
+.bc-time-dialog.tone-gold {
+  border-color: rgba(214, 171, 78, .25);
+  background:
+    radial-gradient(circle at 16% -8%, rgba(220, 174, 70, .17), transparent 35%),
+    radial-gradient(circle at 84% 12%, rgba(76, 145, 190, .08), transparent 30%),
+    linear-gradient(180deg, #162531 0%, #101f2a 52%, #0b1822 100%);
+}
+
+.bc-time-dialog.tone-rose {
+  border-color: rgba(218, 108, 119, .25);
+  background:
+    radial-gradient(circle at 16% -8%, rgba(218, 99, 111, .16), transparent 35%),
+    linear-gradient(180deg, #1c252f 0%, #151d27 52%, #0d1821 100%);
+}
+
+.bc-time-dialog .bc-dialog-header {
+  border-color: rgba(255, 255, 255, .075);
+  background:
+    linear-gradient(180deg, rgba(26, 47, 62, .96), rgba(18, 34, 46, .96));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .045),
+    0 10px 26px rgba(0, 0, 0, .12);
+}
+
+.bc-time-dialog.tone-gold .bc-dialog-header {
+  background:
+    radial-gradient(circle at 10% 50%, rgba(212, 166, 77, .10), transparent 34%),
+    linear-gradient(180deg, #1a2b36, #13232e);
+}
+
+.bc-time-dialog.tone-rose .bc-dialog-header {
+  background:
+    radial-gradient(circle at 10% 50%, rgba(217, 111, 120, .10), transparent 34%),
+    linear-gradient(180deg, #202934, #17212b);
+}
+
+.bc-time-dialog .bc-dialog-close {
+  border-color: rgba(136, 178, 205, .18);
+  background: #172a37;
+}
+
+.bc-time-selected {
+  margin: 0 2px 10px;
+  padding: 12px 10px 16px;
+  border: 1px solid rgba(109, 175, 215, .10);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(91, 172, 221, .10), transparent 58%),
+    #0d1b26;
+}
+
+.bc-time-dialog.tone-gold .bc-time-selected {
+  border-color: rgba(214, 170, 77, .12);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(218, 173, 72, .12), transparent 58%),
+    #101c25;
+}
+
+.bc-time-dialog.tone-rose .bc-time-selected {
+  border-color: rgba(218, 108, 119, .12);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(218, 101, 113, .11), transparent 58%),
+    #111b24;
+}
+
+.bc-time-selected span {
+  color: #8fa5b5;
+}
+
+.bc-time-selected strong {
+  color: #82c9f2;
+  text-shadow: 0 0 22px rgba(96, 182, 232, .13);
+}
+
+.bc-time-dialog.tone-gold .bc-time-selected strong,
+.bc-time-dialog.tone-gold .bc-time-separator {
+  color: #e2b95c;
+  text-shadow: 0 0 22px rgba(219, 173, 70, .12);
+}
+
+.bc-time-dialog.tone-rose .bc-time-selected strong,
+.bc-time-dialog.tone-rose .bc-time-separator {
+  color: #ee929b;
+  text-shadow: 0 0 22px rgba(219, 104, 115, .12);
+}
+
+.bc-time-wheel {
+  padding: 8px 10px;
+  border-radius: 18px;
+  background: #0a1721;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+}
+
+.bc-time-column button {
+  color: #637583;
+}
+
+.bc-time-column button.selected {
+  border-top-color: rgba(115, 190, 234, .48);
+  border-bottom-color: rgba(115, 190, 234, .48);
+  border-radius: 10px;
+  color: #f5f8fa;
+  background:
+    linear-gradient(90deg, rgba(77, 157, 205, .04), rgba(77, 157, 205, .13), rgba(77, 157, 205, .04));
+}
+
+.bc-time-dialog.tone-gold .bc-time-column button.selected {
+  border-top-color: rgba(220, 177, 83, .45);
+  border-bottom-color: rgba(220, 177, 83, .45);
+  background:
+    linear-gradient(90deg, rgba(185, 139, 48, .035), rgba(185, 139, 48, .13), rgba(185, 139, 48, .035));
+}
+
+.bc-time-dialog.tone-rose .bc-time-column button.selected {
+  border-top-color: rgba(225, 118, 128, .43);
+  border-bottom-color: rgba(225, 118, 128, .43);
+  background:
+    linear-gradient(90deg, rgba(171, 72, 82, .035), rgba(171, 72, 82, .12), rgba(171, 72, 82, .035));
+}
+
+.bc-time-help {
+  color: #7f94a4;
+}
+
+.bc-time-actions .secondary {
+  border-color: rgba(137, 173, 197, .16);
+  color: #c8d3db;
+  background: linear-gradient(180deg, #1a2b37, #14232e);
+}
+
+.bc-time-actions .primary {
+  border-color: rgba(108, 190, 238, .45);
+  color: #07131b;
+  background: linear-gradient(180deg, #83cdf6, #67b7e8);
+  box-shadow: 0 8px 24px rgba(71, 153, 201, .12);
+}
+
+.bc-time-dialog.tone-gold .bc-time-actions .primary {
+  border-color: rgba(225, 184, 92, .50);
+  color: #1a1307;
+  background: linear-gradient(180deg, #e5bf66, #cfa44b);
+  box-shadow: 0 8px 24px rgba(191, 141, 42, .12);
+}
+
+.bc-time-dialog.tone-rose .bc-time-actions .primary {
+  border-color: rgba(228, 128, 138, .48);
+  color: #fff3f4;
+  background: linear-gradient(180deg, #b95763, #93404b);
+  box-shadow: 0 8px 24px rgba(167, 67, 78, .12);
+}
+
+/* Early Close Time is intentionally progressive disclosure: it appears only
+ * after Early Close Today is enabled. */
+.bcv2-schedule-row-reveal {
+  animation: bcv2-schedule-row-reveal 180ms ease-out both;
+  border-color: rgba(211, 168, 76, .09);
+  background:
+    linear-gradient(180deg, rgba(177, 133, 47, .045), rgba(255, 255, 255, .012));
+}
+
+.bcv2-schedule-row-value.is-gold-value {
+  color: #dfba65;
+}
+
+@keyframes bcv2-schedule-row-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 620px) {
+  .bc-time-dialog {
+    background:
+      radial-gradient(circle at 16% -6%, rgba(88, 166, 214, .14), transparent 34%),
+      linear-gradient(180deg, #122635 0%, #0b1924 100%);
+  }
+
+  .bc-time-dialog.tone-gold {
+    background:
+      radial-gradient(circle at 16% -6%, rgba(220, 174, 70, .16), transparent 34%),
+      linear-gradient(180deg, #172733 0%, #0c1a24 100%);
+  }
+
+  .bc-time-selected {
+    margin-bottom: 8px;
+  }
+}
