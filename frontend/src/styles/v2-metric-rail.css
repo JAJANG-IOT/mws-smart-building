@@ -32,10 +32,7 @@
   display: none;
 }
 
-.bcv2-kpi-grid {
-  grid-auto-columns: calc((100% - 30px) / 4);
-}
-
+.bcv2-kpi-grid,
 .rcv2-metrics {
   grid-auto-columns: calc((100% - 30px) / 4);
 }
@@ -45,13 +42,6 @@
   min-width: 0;
   scroll-snap-align: start;
   scroll-snap-stop: normal;
-}
-
-/* A little breathing room at the end makes the final card easier to snap to. */
-.bcv2-kpi-grid::after,
-.rcv2-metrics::after {
-  content: "";
-  width: 1px;
 }
 
 @media (max-width: 1180px) {
