@@ -1,0 +1,366 @@
+/*
+ * V2 mobile shell refinement
+ * - Mobile Building Control header follows the compact two-row reference.
+ * - Large dialogs use the available phone viewport instead of floating low on screen.
+ * - Schedule toggle controls stay on one line.
+ * - Room timer settings stay compact and touch friendly.
+ * - Floating Settings icon is optically centred.
+ */
+
+@media (max-width: 680px) {
+  /* ------------------------------------------------------------------------
+   * Building overview header
+   * Row 1: title + notification affordance
+   * Row 2: School Day / Open Now + compact weather pill
+   * ---------------------------------------------------------------------- */
+  .bcv2-header {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-rows: auto auto;
+    column-gap: 8px;
+    row-gap: 10px;
+    padding: 14px 13px;
+    border-radius: 18px;
+  }
+
+  .bcv2-brand {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    padding-right: 30px;
+  }
+
+  .bcv2-brand-icon {
+    display: none !important;
+  }
+
+  .bcv2-brand h1 {
+    max-width: none;
+    overflow: hidden;
+    font-size: 16px !important;
+    line-height: 1.16;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bcv2-brand-subtitle {
+    margin-top: 3px;
+    font-size: 8.5px;
+  }
+
+  /* Visual bell only. Alert details remain available in the Active Alerts panel. */
+  .bcv2-header::after {
+    content: "";
+    position: absolute;
+    top: 17px;
+    right: 15px;
+    width: 20px;
+    height: 20px;
+    opacity: .86;
+    pointer-events: none;
+    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c5d3dc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9a6 6 0 0 1 12 0c0 5 2.5 7 2.5 7h-17S6 14 6 9Z'/%3E%3Cpath d='M10 20h4'/%3E%3C/svg%3E");
+  }
+
+  .bcv2-header-center {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: flex-start !important;
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .bcv2-header-right {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    justify-content: flex-end;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .bcv2-date,
+  .bcv2-chip.is-info {
+    display: none !important;
+  }
+
+  .bcv2-chip {
+    min-height: 26px;
+    padding-inline: 8px;
+    font-size: 7.8px;
+  }
+
+  .bcv2-chip svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .bcv2-header-right .mws-weather-pill {
+    min-height: 30px;
+    padding: 1px 8px 1px 3px;
+    gap: 3px;
+    border-radius: 999px;
+  }
+
+  .bcv2-header-right .mws-weather-icon {
+    margin-inline: -2px;
+    transform: scale(.78);
+  }
+
+  .bcv2-header-right .mws-weather-pill-copy strong {
+    font-size: 10.5px;
+  }
+
+  .bcv2-header-right .mws-weather-pill-detail {
+    display: none !important;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Full-height mobile dialog shell.
+   * Eliminates the large unused dark area above Schedule / Room Timers.
+   * ---------------------------------------------------------------------- */
+  .bcv2-schedule-backdrop,
+  .mws-auto-settings-backdrop {
+    place-items: stretch !important;
+    align-items: stretch !important;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      8px
+      max(8px, env(safe-area-inset-bottom)) !important;
+  }
+
+  .bcv2-schedule-dialog,
+  .mws-auto-settings-dialog {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border-radius: 22px !important;
+    overscroll-behavior: contain;
+  }
+
+  .bcv2-schedule-dialog {
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  .bcv2-schedule-dialog .bc-dialog-header {
+    margin-bottom: 12px;
+  }
+
+  .bcv2-schedule-live {
+    padding: 12px 13px;
+    border-radius: 16px;
+  }
+
+  .bcv2-schedule-live strong {
+    font-size: 22px;
+  }
+
+  .bcv2-schedule-section {
+    margin-top: 14px;
+  }
+
+  .bcv2-schedule-row {
+    min-height: 60px;
+    border-radius: 14px;
+  }
+
+  /* Saturday School / Early Close: icon, text, state and switch stay on row 1. */
+  .bcv2-schedule-row:has(.bcv2-schedule-switch) {
+    grid-template-columns: 34px minmax(0, 1fr) auto auto !important;
+    gap: 7px !important;
+  }
+
+  .bcv2-schedule-row:has(.bcv2-schedule-switch) .bcv2-schedule-row-value {
+    font-size: 9px;
+  }
+
+  .bcv2-schedule-row:has(.bcv2-schedule-switch) .bcv2-schedule-switch {
+    width: 34px;
+    height: 20px;
+  }
+
+  .bcv2-schedule-note {
+    margin-top: 12px;
+    padding: 10px;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Room timer settings
+   * ---------------------------------------------------------------------- */
+  .mws-auto-settings-dialog {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .mws-auto-settings-head {
+    min-height: 74px;
+    padding: 12px 13px;
+  }
+
+  .mws-auto-settings-title > span {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+
+  .mws-auto-settings-title h2 {
+    font-size: 18px;
+  }
+
+  .mws-auto-settings-body {
+    min-height: 0;
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .mws-auto-room-section {
+    padding: 10px;
+    border-radius: 15px;
+  }
+
+  .mws-auto-room-heading {
+    margin-bottom: 9px;
+  }
+
+  .mws-auto-room-heading > .mws-auto-timer-state,
+  .mws-auto-room-heading > .mws-auto-dual-state {
+    grid-column: 2 !important;
+    justify-self: start;
+    margin: 2px 0 0 !important;
+  }
+
+  .mws-auto-settings-footer {
+    min-height: 0;
+    padding: 10px 11px max(10px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  .mws-auto-settings-footer small {
+    display: none;
+  }
+
+  .mws-ha-settings-button {
+    min-height: 42px;
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .mws-ha-settings-button svg:last-child {
+    display: none;
+  }
+
+  /* Floating launcher: optical centring on phone. */
+  .mws-settings-launcher {
+    right: max(14px, env(safe-area-inset-right)) !important;
+    bottom: max(14px, env(safe-area-inset-bottom)) !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    display: grid !important;
+    place-items: center !important;
+    gap: 0 !important;
+    line-height: 0 !important;
+    border-radius: 14px;
+  }
+
+  .mws-settings-launcher span {
+    display: none !important;
+  }
+
+  .mws-settings-launcher svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    margin: 0 !important;
+  }
+}
+
+@media (max-width: 520px) {
+  /* Keep timer settings compact on phones instead of moving every stepper to
+   * a separate full-width row. */
+  .mws-auto-setting-row,
+  .mws-auto-toggle-row {
+    min-height: 64px;
+    padding: 8px;
+    grid-template-columns: 34px minmax(0, 1fr) auto !important;
+    gap: 8px;
+  }
+
+  .mws-auto-setting-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .mws-auto-setting-copy strong {
+    font-size: 8.6px;
+  }
+
+  .mws-auto-setting-copy small {
+    font-size: 7.4px;
+    line-height: 1.3;
+  }
+
+  .mws-auto-stepper,
+  .mws-auto-toggle {
+    grid-column: auto !important;
+    justify-self: end !important;
+    margin-left: 0 !important;
+  }
+
+  .mws-auto-stepper {
+    width: 116px !important;
+    min-width: 116px;
+    height: 36px;
+    grid-template-columns: 29px minmax(46px, 1fr) 29px;
+  }
+
+  .mws-auto-stepper button {
+    width: 28px;
+    height: 28px;
+  }
+
+  .mws-auto-stepper b {
+    font-size: 12px;
+  }
+
+  .mws-auto-toggle {
+    width: 88px !important;
+    max-width: 88px !important;
+  }
+
+  .mws-auto-room-note {
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 390px) {
+  .bcv2-brand h1 {
+    font-size: 15px !important;
+  }
+
+  .bcv2-chip {
+    padding-inline: 7px;
+    font-size: 7.4px;
+  }
+
+  .bcv2-header-right .mws-weather-pill-copy strong {
+    font-size: 10px;
+  }
+
+  /* Very narrow phones can stack the stepper under the copy. */
+  .mws-auto-setting-row,
+  .mws-auto-toggle-row {
+    grid-template-columns: 32px minmax(0, 1fr) !important;
+  }
+
+  .mws-auto-stepper,
+  .mws-auto-toggle {
+    grid-column: 2 !important;
+    justify-self: stretch !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+}
