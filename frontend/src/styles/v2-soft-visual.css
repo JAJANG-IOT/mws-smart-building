@@ -1,0 +1,406 @@
+/* Building Control V2 — soft glass / ambient semantic treatment
+ * Keeps the Technical Navy identity while reducing rigid solid blocks.
+ * Semantic colour is expressed as light, glow and tint rather than large fills.
+ */
+
+.bcv2-app {
+  background:
+    radial-gradient(circle at 14% -8%, rgba(77, 143, 190, 0.12), transparent 28%),
+    radial-gradient(circle at 82% 4%, rgba(98, 147, 186, 0.07), transparent 24%),
+    linear-gradient(180deg, #08121b 0%, #09141e 46%, #07111a 100%);
+}
+
+.bcv2-header,
+.bcv2-kpi,
+.bcv2-panel {
+  border-color: rgba(154, 190, 215, 0.105);
+  background:
+    linear-gradient(180deg, rgba(17, 35, 49, 0.78), rgba(10, 24, 35, 0.84));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.028),
+    0 12px 28px rgba(0, 0, 0, 0.075);
+  backdrop-filter: blur(10px) saturate(112%);
+}
+
+.bcv2-header {
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 8% 18%, rgba(86, 155, 201, 0.07), transparent 24%),
+    linear-gradient(180deg, rgba(16, 34, 48, 0.88), rgba(10, 24, 35, 0.9));
+}
+
+.bcv2-brand-icon {
+  border-color: rgba(117, 188, 229, 0.18);
+  color: #9bd3f2;
+  background:
+    radial-gradient(circle at 35% 28%, rgba(122, 201, 247, 0.16), transparent 52%),
+    rgba(65, 126, 170, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+}
+
+.bcv2-chip {
+  border-color: rgba(255, 255, 255, 0.065);
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.022);
+}
+
+.bcv2-chip.is-success {
+  color: #a8d7a5;
+  border-color: rgba(112, 190, 119, 0.17);
+  background: linear-gradient(180deg, rgba(79, 149, 87, 0.10), rgba(63, 116, 69, 0.055));
+}
+
+.bcv2-chip.is-info {
+  color: #a0d5f4;
+  border-color: rgba(93, 174, 222, 0.18);
+  background: linear-gradient(180deg, rgba(65, 139, 184, 0.11), rgba(47, 106, 142, 0.055));
+}
+
+.bcv2-chip.is-danger {
+  color: #f0a2aa;
+  border-color: rgba(217, 111, 120, 0.18);
+  background: linear-gradient(180deg, rgba(166, 67, 76, 0.11), rgba(108, 45, 51, 0.06));
+}
+
+.mws-weather-pill {
+  border-color: rgba(111, 183, 224, 0.16);
+  background:
+    radial-gradient(circle at 18% 35%, rgba(224, 174, 68, 0.09), transparent 30%),
+    linear-gradient(180deg, rgba(29, 50, 66, 0.72), rgba(16, 34, 48, 0.76));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 5px 18px rgba(0, 0, 0, 0.08);
+}
+
+.mws-weather-pill:hover {
+  border-color: rgba(111, 183, 224, 0.28);
+  background:
+    radial-gradient(circle at 18% 35%, rgba(224, 174, 68, 0.11), transparent 32%),
+    linear-gradient(180deg, rgba(34, 58, 77, 0.78), rgba(18, 39, 54, 0.8));
+}
+
+/* KPI cards: remove the hard coloured strip and replace it with ambient light. */
+.bcv2-kpi {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(16, 33, 47, 0.82), rgba(10, 24, 35, 0.86));
+}
+
+.bcv2-kpi::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.78;
+  background: radial-gradient(circle at 9% 18%, rgba(146, 165, 178, 0.07), transparent 34%);
+}
+
+.bcv2-kpi::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent);
+  opacity: .5;
+}
+
+.bcv2-kpi.is-success::before {
+  background: radial-gradient(circle at 8% 18%, rgba(102, 190, 111, 0.13), transparent 34%);
+}
+
+.bcv2-kpi.is-info::before {
+  background: radial-gradient(circle at 8% 18%, rgba(90, 177, 227, 0.13), transparent 34%);
+}
+
+.bcv2-kpi.is-warning::before {
+  background: radial-gradient(circle at 8% 18%, rgba(220, 175, 77, 0.13), transparent 34%);
+}
+
+.bcv2-kpi.is-danger::before {
+  background: radial-gradient(circle at 8% 18%, rgba(220, 104, 114, 0.13), transparent 34%);
+}
+
+.bcv2-kpi > * {
+  position: relative;
+  z-index: 1;
+}
+
+.bcv2-kpi-icon {
+  border: 1px solid rgba(255, 255, 255, 0.045);
+  background: rgba(255, 255, 255, 0.035);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.035),
+    0 7px 20px rgba(0,0,0,.07);
+}
+
+.bcv2-kpi.is-success .bcv2-kpi-icon {
+  color: #9bd39a;
+  border-color: rgba(106, 191, 116, 0.10);
+  background: linear-gradient(145deg, rgba(87, 162, 95, 0.12), rgba(55, 108, 61, 0.055));
+}
+
+.bcv2-kpi.is-info .bcv2-kpi-icon {
+  color: #7fc4ec;
+  border-color: rgba(103, 181, 226, 0.11);
+  background: linear-gradient(145deg, rgba(70, 144, 189, 0.13), rgba(46, 103, 140, 0.055));
+}
+
+.bcv2-kpi.is-warning .bcv2-kpi-icon {
+  color: #e2bc62;
+  border-color: rgba(212, 166, 77, 0.11);
+  background: linear-gradient(145deg, rgba(174, 132, 49, 0.13), rgba(117, 86, 32, 0.055));
+}
+
+.bcv2-kpi.is-danger .bcv2-kpi-icon {
+  color: #ec9098;
+  border-color: rgba(217, 111, 120, 0.11);
+  background: linear-gradient(145deg, rgba(164, 72, 81, 0.13), rgba(105, 46, 52, 0.055));
+}
+
+/* Main panels */
+.bcv2-panel {
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(77, 142, 186, 0.035), transparent 34%),
+    linear-gradient(180deg, rgba(15, 32, 45, 0.83), rgba(9, 23, 34, 0.87));
+}
+
+.bcv2-panel-eyebrow {
+  color: #d3dce3;
+  letter-spacing: 0.025em;
+}
+
+.bcv2-panel-head small,
+.bcv2-kpi-copy small,
+.bcv2-brand-subtitle,
+.bcv2-date {
+  color: #8193a4;
+}
+
+.bcv2-room-table,
+.bcv2-room-row,
+.bcv2-room-foot {
+  border-color: rgba(255, 255, 255, 0.035);
+}
+
+.bcv2-room-row {
+  border-radius: 11px;
+  margin: 3px 0;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.bcv2-room-row:hover {
+  transform: translateX(2px);
+  background: linear-gradient(90deg, rgba(91, 169, 216, 0.05), rgba(91, 169, 216, 0.015));
+}
+
+.bcv2-alert-empty {
+  border: 1px solid rgba(100, 181, 110, 0.065);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 18% 30%, rgba(93, 181, 103, 0.08), transparent 38%),
+    rgba(255,255,255,.012);
+}
+
+.bcv2-alert-empty > span {
+  color: #a4d9a2;
+  background: linear-gradient(145deg, rgba(91, 168, 99, 0.12), rgba(58, 111, 64, 0.055));
+}
+
+/* Safety controls: tone down large solid blocks while keeping consequence clear. */
+.bcv2-safety-button {
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.026);
+}
+
+.bcv2-safety-button.is-danger {
+  border-color: rgba(220, 105, 115, 0.24);
+  background:
+    radial-gradient(circle at 10% 24%, rgba(220, 101, 112, 0.10), transparent 38%),
+    linear-gradient(180deg, rgba(69, 32, 39, 0.36), rgba(44, 25, 30, 0.30));
+}
+
+.bcv2-safety-button.is-danger > span {
+  color: #ef939c;
+  background: linear-gradient(145deg, rgba(170, 66, 76, 0.19), rgba(102, 42, 49, 0.10));
+}
+
+.bcv2-safety-button.is-resume {
+  border-color: rgba(105, 177, 219, 0.13);
+  background:
+    radial-gradient(circle at 10% 24%, rgba(86, 164, 210, 0.075), transparent 38%),
+    linear-gradient(180deg, rgba(26, 54, 73, 0.34), rgba(18, 38, 52, 0.28));
+}
+
+.bcv2-safety-button.is-resume > span {
+  color: #88c9ef;
+  background: linear-gradient(145deg, rgba(68, 139, 181, 0.16), rgba(45, 95, 128, 0.08));
+}
+
+.bcv2-safety-button:disabled {
+  opacity: 0.34;
+  filter: saturate(0.72);
+}
+
+.bcv2-health-item {
+  border-radius: 12px;
+  padding: 7px 8px;
+  background: rgba(255,255,255,.012);
+}
+
+.bcv2-health-item.is-success {
+  background: linear-gradient(180deg, rgba(77, 144, 84, .045), rgba(77, 144, 84, .015));
+}
+
+.bcv2-health-item.is-info {
+  background: linear-gradient(180deg, rgba(65, 130, 171, .045), rgba(65, 130, 171, .015));
+}
+
+.bcv2-manage-button {
+  border-color: rgba(108, 181, 224, 0.15);
+  background: linear-gradient(180deg, rgba(39, 84, 112, 0.18), rgba(29, 64, 86, 0.11));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+
+/* -------------------------------------------------------------------------
+ * Safety confirmation dialogs — softer, layered and less rectangular.
+ * ------------------------------------------------------------------------- */
+.bc-safety-confirm-backdrop {
+  background:
+    radial-gradient(circle at 50% 36%, rgba(59, 99, 128, 0.10), transparent 34%),
+    rgba(2, 7, 11, 0.70);
+  backdrop-filter: blur(18px) saturate(90%);
+}
+
+.bc-safety-confirm-dialog,
+.bc-safety-confirm-dialog.danger {
+  border: 1px solid rgba(152, 188, 211, 0.16);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 12% -4%, rgba(102, 178, 222, 0.08), transparent 34%),
+    linear-gradient(180deg, rgba(17, 29, 39, 0.95), rgba(10, 20, 28, 0.97));
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.045),
+    0 34px 100px rgba(0,0,0,.48);
+}
+
+.bc-safety-confirm-dialog.danger {
+  background:
+    radial-gradient(circle at 13% 0%, rgba(203, 91, 102, 0.09), transparent 36%),
+    linear-gradient(180deg, rgba(28, 25, 31, 0.96), rgba(13, 20, 27, 0.97));
+}
+
+.bc-safety-confirm-dialog .bc-dialog-header {
+  border-color: rgba(255,255,255,.055);
+  border-radius: 19px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.027), rgba(255,255,255,.012));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.028);
+}
+
+.bc-safety-confirm-dialog .bc-dialog-close {
+  border-color: rgba(255,255,255,.075);
+  background: rgba(255,255,255,.035);
+}
+
+.bc-safety-confirm-symbol {
+  border-color: rgba(110, 184, 227, 0.14);
+  border-radius: 17px;
+  color: #8fcff3;
+  background:
+    radial-gradient(circle at 35% 25%, rgba(110, 184, 227, 0.16), transparent 55%),
+    rgba(53, 109, 145, 0.07);
+}
+
+.bc-safety-confirm-dialog.danger .bc-safety-confirm-symbol {
+  border-color: rgba(221, 104, 114, 0.15);
+  color: #ef949d;
+  background:
+    radial-gradient(circle at 35% 25%, rgba(220, 102, 112, 0.16), transparent 55%),
+    rgba(117, 46, 54, 0.07);
+}
+
+.bc-safety-confirm-points {
+  gap: 9px;
+}
+
+.bc-safety-confirm-points > div {
+  border-color: rgba(255,255,255,.055);
+  border-radius: 15px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.022), rgba(255,255,255,.010));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.018);
+}
+
+.bc-safety-confirm-points > div > span {
+  color: #8bc9ed;
+  background: rgba(74, 143, 184, 0.075);
+}
+
+.bc-safety-confirm-dialog.danger .bc-safety-confirm-points > div > span {
+  color: #e98c95;
+  background: rgba(156, 61, 70, 0.075);
+}
+
+.bc-safety-confirm-note {
+  border: 1px solid rgba(255,255,255,.035);
+  border-radius: 13px;
+  background: rgba(255,255,255,.014);
+}
+
+.bc-safety-confirm-actions button {
+  border-radius: 15px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+
+.bc-safety-confirm-actions .secondary {
+  border-color: rgba(255,255,255,.08);
+  color: #c6d0d8;
+  background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.025));
+}
+
+.bc-safety-confirm-actions .primary {
+  border-color: rgba(107, 184, 228, 0.25);
+  color: #d9f1ff;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(110, 189, 235, 0.16), transparent 45%),
+    linear-gradient(180deg, rgba(42, 100, 135, 0.42), rgba(27, 72, 99, 0.34));
+}
+
+.bc-safety-confirm-actions .danger {
+  border-color: rgba(224, 111, 121, 0.27);
+  color: #ffecef;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(226, 113, 123, 0.17), transparent 45%),
+    linear-gradient(180deg, rgba(116, 47, 56, 0.44), rgba(76, 34, 41, 0.34));
+}
+
+@media (max-width: 720px) {
+  .bcv2-header,
+  .bcv2-kpi,
+  .bcv2-panel {
+    backdrop-filter: none;
+  }
+
+  .bcv2-kpi,
+  .bcv2-panel {
+    border-radius: 16px;
+  }
+
+  .bcv2-room-row:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bcv2-header,
+  .bcv2-kpi,
+  .bcv2-panel,
+  .bc-safety-confirm-dialog {
+    backdrop-filter: none;
+  }
+}
