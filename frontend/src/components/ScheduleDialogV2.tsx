@@ -119,17 +119,19 @@ export function ScheduleDialogV2({
 
               <button className="bcv2-schedule-row" type="button" disabled={busyToggle !== null} aria-pressed={saturdayOpen} onClick={() => void onToggleSaturday()}>
                 <span className="bcv2-schedule-row-icon is-blue"><MwsIcon name="calendar" size={18} /></span>
-                <span className="bcv2-schedule-row-copy"><strong>Saturday School</strong><small>Allow scheduled operation on Saturday</small></span>
+                <span className="bcv2-schedule-row-copy"><strong>Saturday School</strong><small>{saturdayOpen ? `Enabled · closes at ${saturdayClose}` : 'Allow scheduled operation on Saturday'}</small></span>
                 <span className="bcv2-schedule-row-value">{busyToggle === 'saturdayOpen' ? 'Updating…' : saturdayOpen ? 'On' : 'Off'}</span>
                 <ToggleSwitch value={saturdayOpen} busy={busyToggle === 'saturdayOpen'} />
               </button>
 
-              <button className="bcv2-schedule-row" type="button" onClick={() => openPicker('saturdayClose', 'Saturday Close', 'Closing time used when Saturday School is enabled', saturdayClose, 'gold')}>
-                <span className="bcv2-schedule-row-icon is-gold"><MwsIcon name="clock" size={18} /></span>
-                <span className="bcv2-schedule-row-copy"><strong>Saturday Close</strong><small>{saturdayOpen ? 'Active when Saturday School is on' : 'Saved for the next enabled Saturday'}</small></span>
-                <span className="bcv2-schedule-row-value">{saturdayClose}</span>
-                <MwsIcon name="chevronRight" size={15} />
-              </button>
+              {saturdayOpen && (
+                <button className="bcv2-schedule-row bcv2-schedule-row-reveal" type="button" onClick={() => openPicker('saturdayClose', 'Saturday Close', 'Closing time used when Saturday School is enabled', saturdayClose, 'gold')}>
+                  <span className="bcv2-schedule-row-icon is-gold"><MwsIcon name="clock" size={18} /></span>
+                  <span className="bcv2-schedule-row-copy"><strong>Saturday Close</strong><small>Saturday closing time</small></span>
+                  <span className="bcv2-schedule-row-value is-gold-value">{saturdayClose}</span>
+                  <MwsIcon name="chevronRight" size={15} />
+                </button>
+              )}
             </div>
           </section>
 
