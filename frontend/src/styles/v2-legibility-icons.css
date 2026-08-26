@@ -102,6 +102,29 @@
   text-overflow: clip;
 }
 
+/* System Health: use six equal columns and centre each icon+copy group as a
+ * unit. Text stays left-aligned inside the group so labels remain easy to scan. */
+.bcv2-health-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: center;
+  justify-items: stretch;
+  column-gap: 8px;
+}
+
+.bcv2-health-item {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  justify-content: center;
+  text-align: left;
+}
+
+.bcv2-health-item > div {
+  display: grid;
+  align-content: center;
+}
+
 /* Dialog: avoid the clipped descenders/caps visible in fullscreen and HA
  * Companion WebView. The subtitle may wrap rather than being hard-clipped. */
 .bc-safety-confirm-dialog .bc-dialog-copy {
@@ -163,6 +186,13 @@
 }
 
 /* Browser/Companion font metrics can be a little taller at 125–150% scaling. */
+@media (max-width: 1040px) {
+  .bcv2-health-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 8px;
+  }
+}
+
 @media (max-width: 720px) {
   .bcv2-brand h1 {
     line-height: 1.22;
@@ -170,6 +200,15 @@
 
   .bcv2-kpi-copy strong {
     line-height: 1.2;
+  }
+
+  .bcv2-health-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bcv2-health-item {
+    margin-inline: 0;
+    justify-content: flex-start;
   }
 
   .bc-safety-confirm-dialog .bc-dialog-copy h2,
