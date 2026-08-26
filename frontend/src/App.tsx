@@ -7,6 +7,7 @@ import './styles/v2-ambient-refinement.css'
 import './styles/v2-legibility-icons.css'
 import './styles/v2-timepicker-refinement.css'
 import './styles/v2-metric-rail.css'
+import './styles/v2-mobile-overview-polish.css'
 
 type ViewName = 'building' | 'it-room'
 
