@@ -1,10 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MwsIcon } from '../components/MwsIcon'
+import { SafetyConfirmDialog } from '../components/SafetyConfirmDialog'
 import { WeatherPill } from '../components/WeatherPill'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
 import { entityAttribute, entityState, isOn } from '../ha/selectors'
+import { runScript } from '../ha/services'
 import '../styles/building-control-v2.css'
+
+type Tone = 'success' | 'info' | 'warning' | 'danger' | 'neutral'
+type SafetyAction = 'force-close' | 'resume' | null
+
+type AlertItem = {
+  title: string
+  detail: string
+  tone: 'warning' | 'danger'
+  icon: string
+  entityId?: string
+}
+
+const healthyAutomationStates = ['Active', 'Running', 'Bright Grace', 'Closed Lock', 'Manual Choice']
 
 function formatDateTime(date: Date) {
   const datePart = new Intl.DateTimeFormat('en-GB', {
@@ -19,6 +34,12 @@ function formatDateTime(date: Date) {
     hour12: false,
   }).format(date)
   return `${datePart} · ${timePart}`
+}
+
+function formatTime(value: string, fallback = '—') {
+  if (!value || ['unknown', 'unavailable', '00:00:00'].includes(value.toLowerCase())) return fallback
+  const match = value.match(/(\d{1,2}):(\d{2})/)
+  return match ? `${match[1].padStart(2, '0')}:${match[2]}` : value
 }
 
 function openHaMoreInfo(entityId: string) {
@@ -52,11 +73,11 @@ function KpiCard({
   label: string
   value: string
   note: string
-  tone?: 'success' | 'info' | 'warning' | 'danger' | 'neutral'
+  tone?: Tone
 }) {
   return (
     <article className={`bcv2-kpi is-${tone}`}>
-      <span className="bcv2-kpi-icon"><MwsIcon name={icon} size={21} /></span>
+      <span className="bcv2-kpi-icon"><MwsIcon name={icon} size={22} /></span>
       <span className="bcv2-kpi-copy">
         <span>{label}</span>
         <strong>{value}</strong>
@@ -66,9 +87,39 @@ function KpiCard({
   )
 }
 
+function StatusDot({ tone = 'success' }: { tone?: Tone }) {
+  return <span className={`bcv2-status-dot is-${tone}`} aria-hidden="true" />
+}
+
+function HealthItem({
+  icon,
+  label,
+  value,
+  tone,
+}: {
+  icon: string
+  label: string
+  value: string
+  tone: Tone
+}) {
+  return (
+    <div className={`bcv2-health-item is-${tone}`}>
+      <MwsIcon name={icon} size={19} />
+      <div>
+        <strong>{label}</strong>
+        <span>{value}</span>
+      </div>
+    </div>
+  )
+}
+
 export default function BuildingControlV2() {
   const { hass, isMock } = useHass()
   const [now, setNow] = useState(() => new Date())
+  const [safetyAction, setSafetyAction] = useState<SafetyAction>(null)
+  const [safetyBusy, setSafetyBusy] = useState(false)
+  const [previewForceClosed, setPreviewForceClosed] = useState<boolean | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30_000)
@@ -80,29 +131,111 @@ export default function BuildingControlV2() {
   const weatherState = entityState(hass, weatherEntity, 'partlycloudy')
   const weatherTemperature = entityAttribute<number>(hass, weatherEntity, 'temperature', 30.8)
   const weatherHumidity = entityAttribute<number>(hass, weatherEntity, 'humidity', 63)
+  const weatherOnline = Boolean(hass.states[weatherEntity]) && weatherState !== 'unavailable'
 
-  const forceClosed = isOn(hass, entities.school.forceClosed)
+  const forceClosedBase = isOn(hass, entities.school.forceClosed)
+  const forceClosed = previewForceClosed ?? forceClosedBase
   const holiday = isOn(hass, entities.school.holiday)
   const regularHoursOpen = isOn(hass, entities.school.regularHoursOpen)
-  const scheduleStatus = entityState(hass, entities.school.scheduleStatus, 'School Day')
+  const scheduleStatusBase = entityState(hass, entities.school.scheduleStatus, 'School Day')
+  const scheduleStatus = forceClosed ? 'Force Closed' : scheduleStatusBase
+  const closeTime = forceClosed ? '—' : formatTime(entityState(hass, entities.school.closeTime, '16:00'))
   const schoolOpen = !forceClosed && regularHoursOpen
 
-  const itMode = entityState(hass, entities.itRoom.operatingMode, 'School Hours')
-  const makerMode = entityState(hass, entities.makerspace.operatingMode, 'School Hours')
-  const itAutomation = entityState(hass, entities.itRoom.automationStatus, 'Active')
-  const makerAutomation = entityState(hass, entities.makerspace.automationStatus, 'Active')
+  const itModeBase = entityState(hass, entities.itRoom.operatingMode, 'School Hours')
+  const makerModeBase = entityState(hass, entities.makerspace.operatingMode, 'School Hours')
+  const itMode = forceClosed ? 'Closed' : itModeBase
+  const makerMode = forceClosed ? 'Closed' : makerModeBase
 
-  const activeRooms = [itMode, makerMode].filter((mode) => ['School Hours', 'Overtime'].includes(mode)).length
-  const healthyAutomations = [itAutomation, makerAutomation].filter((status) =>
-    ['Active', 'Running', 'Bright Grace', 'Closed Lock', 'Manual Choice'].includes(status),
-  ).length
-  const activeIssues = Number(forceClosed) + Number(holiday) + Math.max(0, 2 - healthyAutomations)
+  const itAutomationBase = entityState(hass, entities.itRoom.automationStatus, 'Active')
+  const makerAutomationBase = entityState(hass, entities.makerspace.automationStatus, 'Active')
+  const itAutomation = forceClosed ? 'Closed Lock' : itAutomationBase
+  const makerAutomation = forceClosed ? 'Closed Lock' : makerAutomationBase
+  const itHealthy = healthyAutomationStates.includes(itAutomation)
+  const makerHealthy = healthyAutomationStates.includes(makerAutomation)
+
+  const itLamp = isOn(hass, entities.itRoom.lampLeft)
+  const makerLeft = isOn(hass, entities.makerspace.lampLeft)
+  const makerRight = isOn(hass, entities.makerspace.lampRight)
+  const lightsOn = [itLamp, makerLeft, makerRight].filter(Boolean).length
+  const itOccupancyAvailable = Boolean(hass.states[entities.itRoom.occupancy])
+  const itOccupied = isOn(hass, entities.itRoom.occupancy)
+
+  const activeRooms = forceClosed
+    ? 0
+    : [itMode, makerMode].filter((mode) => ['School Hours', 'Overtime'].includes(mode)).length
+  const healthyAutomations = [itHealthy, makerHealthy].filter(Boolean).length
+
+  const alerts = useMemo<AlertItem[]>(() => {
+    const items: AlertItem[] = []
+
+    if (forceClosed) {
+      items.push({
+        title: 'School Force Closed',
+        detail: 'Global safety override is active',
+        tone: 'danger',
+        icon: 'power',
+        entityId: entities.school.forceClosed,
+      })
+    }
+
+    if (!itHealthy) {
+      items.push({
+        title: 'IT Room',
+        detail: `Automation: ${itAutomation}`,
+        tone: 'warning',
+        icon: 'alert',
+        entityId: entities.itRoom.automationStatus,
+      })
+    }
+
+    if (!makerHealthy) {
+      items.push({
+        title: 'Makerspace',
+        detail: `Automation: ${makerAutomation}`,
+        tone: 'warning',
+        icon: 'alert',
+        entityId: entities.makerspace.automationStatus,
+      })
+    }
+
+    return items
+  }, [forceClosed, itAutomation, itHealthy, makerAutomation, makerHealthy])
+
+  const activeIssues = alerts.length
   const systemHealthy = activeIssues === 0
-
   const buildingStatus = forceClosed ? 'Force Closed' : holiday ? 'Holiday' : schoolOpen ? 'Normal' : 'Closed'
-  const buildingTone = forceClosed ? 'danger' : holiday ? 'warning' : schoolOpen ? 'success' : 'neutral'
-
+  const buildingTone: Tone = forceClosed ? 'danger' : holiday ? 'warning' : schoolOpen ? 'success' : 'neutral'
   const dateTimeLabel = useMemo(() => formatDateTime(now), [now])
+
+  const notify = (message: string) => {
+    setNotice(message)
+    window.setTimeout(() => setNotice((current) => (current === message ? null : current)), 2600)
+  }
+
+  const confirmSafetyAction = async () => {
+    if (!safetyAction || safetyBusy) return
+    const closing = safetyAction === 'force-close'
+
+    if (isMock) {
+      setPreviewForceClosed(closing)
+      setSafetyAction(null)
+      notify(closing ? 'Force Close applied in local preview' : 'Normal schedule restored in local preview')
+      return
+    }
+
+    setSafetyBusy(true)
+    try {
+      await runScript(hass, closing ? entities.school.forceCloseScript : entities.school.resumeScheduleScript)
+      setSafetyAction(null)
+      notify(closing ? 'School force closed' : 'Normal schedule resumed')
+    } catch (error) {
+      console.error('[MWS V2] Failed to apply safety action', error)
+      notify('Could not apply safety action')
+    } finally {
+      setSafetyBusy(false)
+    }
+  }
 
   return (
     <div className="bcv2-app" data-theme="dark">
@@ -111,15 +244,15 @@ export default function BuildingControlV2() {
           <div className="bcv2-brand">
             <span className="bcv2-brand-icon"><MwsIcon name="building" size={25} /></span>
             <div>
-              <span className="bcv2-kicker">BUILDING CONTROL</span>
-              <h1>Junior High</h1>
+              <h1>Junior High Building Control</h1>
+              <span className="bcv2-brand-subtitle">Overview</span>
             </div>
           </div>
 
           <div className="bcv2-header-center">
             <span className={`bcv2-chip ${forceClosed ? 'is-danger' : 'is-success'}`}>
               <MwsIcon name={forceClosed ? 'power' : 'calendar'} size={13} />
-              {forceClosed ? 'Force Closed' : scheduleStatus}
+              {scheduleStatus}
             </span>
             <span className={`bcv2-chip ${schoolOpen ? 'is-success' : ''}`}>
               <MwsIcon name={schoolOpen ? 'check' : 'power'} size={13} />
@@ -144,14 +277,14 @@ export default function BuildingControlV2() {
             icon={buildingTone === 'success' ? 'check' : buildingTone === 'danger' ? 'alert' : 'building'}
             label="Building Status"
             value={buildingStatus}
-            note={forceClosed ? 'Safety override active' : schoolOpen ? 'All scheduled systems operational' : 'Outside normal operating hours'}
+            note={forceClosed ? 'Safety override active' : schoolOpen ? 'All scheduled systems operational' : holiday ? 'Holiday schedule active' : 'Outside normal operating hours'}
             tone={buildingTone}
           />
           <KpiCard
             icon="rooms"
             label="Active Rooms"
             value={`${activeRooms} / 2`}
-            note="IT Room + Makerspace"
+            note="Managed rooms online"
             tone="info"
           />
           <KpiCard
@@ -162,6 +295,13 @@ export default function BuildingControlV2() {
             tone={activeIssues ? 'danger' : 'success'}
           />
           <KpiCard
+            icon="power"
+            label="Energy Monitoring"
+            value="—"
+            note="Meter not connected yet"
+            tone="neutral"
+          />
+          <KpiCard
             icon="shield"
             label="System Health"
             value={systemHealthy ? 'Healthy' : 'Attention'}
@@ -170,20 +310,143 @@ export default function BuildingControlV2() {
           />
         </section>
 
-        <section className="bcv2-foundation-card">
-          <div>
-            <span className="bcv2-kicker">BETA V2 FOUNDATION</span>
-            <h2>Header + Weather Pill are now separated from the heavy weather view.</h2>
-            <p>PirateWeather stays in Home Assistant. React only renders the current condition, a lightweight animated SVG and the overview metrics.</p>
-          </div>
-          <div className="bcv2-next-list">
-            <span><MwsIcon name="rooms" size={17} /> Room Status</span>
-            <span><MwsIcon name="alert" size={17} /> Active Alerts</span>
-            <span><MwsIcon name="power" size={17} /> Safety Action</span>
-            <span><MwsIcon name="schedule" size={17} /> Today&apos;s Schedule</span>
-          </div>
+        <section className="bcv2-main-grid">
+          <article className="bcv2-panel bcv2-room-panel">
+            <div className="bcv2-panel-head">
+              <div>
+                <span className="bcv2-panel-eyebrow">ROOM STATUS</span>
+                <small>2 managed rooms</small>
+              </div>
+            </div>
+
+            <div className="bcv2-room-table" role="table" aria-label="Managed room status">
+              <div className="bcv2-room-table-head" role="row">
+                <span>Room</span><span>Status</span><span>Mode</span><span>Lights</span>
+              </div>
+
+              <button className="bcv2-room-row" type="button" onClick={() => openHaMoreInfo(entities.itRoom.operatingMode)}>
+                <span className="bcv2-room-name"><MwsIcon name="monitor" size={16} /><strong>IT Room</strong></span>
+                <span className="bcv2-room-status"><StatusDot tone={itHealthy ? 'success' : 'warning'} />{itHealthy ? 'Normal' : 'Warning'}</span>
+                <span>{itMode}</span>
+                <span>{itLamp ? 'On' : 'Off'}</span>
+              </button>
+
+              <button className="bcv2-room-row" type="button" onClick={() => openHaMoreInfo(entities.makerspace.operatingMode)}>
+                <span className="bcv2-room-name"><MwsIcon name="tools" size={16} /><strong>Makerspace</strong></span>
+                <span className="bcv2-room-status"><StatusDot tone={makerHealthy ? 'success' : 'warning'} />{makerHealthy ? 'Normal' : 'Warning'}</span>
+                <span>{makerMode}</span>
+                <span>{makerLeft || makerRight ? `${Number(makerLeft) + Number(makerRight)}/2 On` : 'Off'}</span>
+              </button>
+            </div>
+
+            <div className="bcv2-room-foot">
+              <span><MwsIcon name="info" size={14} /> IT occupancy: {itOccupancyAvailable ? (itOccupied ? 'Occupied' : 'Clear') : 'Sensor unavailable'}</span>
+              <span>{lightsOn} / 3 managed lights currently on</span>
+            </div>
+          </article>
+
+          <article className="bcv2-panel bcv2-alert-panel">
+            <div className="bcv2-panel-head">
+              <div>
+                <span className="bcv2-panel-eyebrow">ACTIVE ALERTS</span>
+                <small>Live from Home Assistant states</small>
+              </div>
+            </div>
+
+            <div className="bcv2-alert-list">
+              {alerts.length ? alerts.map((alert) => (
+                <button
+                  className={`bcv2-alert-item is-${alert.tone}`}
+                  key={`${alert.title}-${alert.detail}`}
+                  type="button"
+                  onClick={alert.entityId ? () => openHaMoreInfo(alert.entityId!) : undefined}
+                >
+                  <span className="bcv2-alert-icon"><MwsIcon name={alert.icon} size={18} /></span>
+                  <span><strong>{alert.title}</strong><small>{alert.detail}</small></span>
+                  <MwsIcon name="chevronRight" size={15} />
+                </button>
+              )) : (
+                <div className="bcv2-alert-empty">
+                  <span><MwsIcon name="check" size={20} /></span>
+                  <div><strong>All clear</strong><small>No active building alerts</small></div>
+                </div>
+              )}
+            </div>
+          </article>
+
+          <article className="bcv2-panel bcv2-safety-panel">
+            <div className="bcv2-panel-head">
+              <div>
+                <span className="bcv2-panel-eyebrow">SAFETY ACTION</span>
+                <small>Protected global controls</small>
+              </div>
+            </div>
+
+            <div className="bcv2-safety-actions">
+              <button
+                className="bcv2-safety-button is-danger"
+                type="button"
+                disabled={forceClosed}
+                onClick={() => setSafetyAction('force-close')}
+              >
+                <span><MwsIcon name="power" size={23} /></span>
+                <div><strong>{forceClosed ? 'School Force Closed' : 'Force Close School'}</strong><small>Close building & cancel overtime</small></div>
+              </button>
+              <button
+                className="bcv2-safety-button is-resume"
+                type="button"
+                disabled={!forceClosed}
+                onClick={() => setSafetyAction('resume')}
+              >
+                <span><MwsIcon name="restore" size={22} /></span>
+                <div><strong>Resume Normal Schedule</strong><small>Return to protected schedule control</small></div>
+              </button>
+            </div>
+          </article>
+        </section>
+
+        <section className="bcv2-bottom-grid">
+          <article className="bcv2-panel bcv2-health-panel">
+            <div className="bcv2-panel-head is-compact">
+              <span className="bcv2-panel-eyebrow">SYSTEM HEALTH</span>
+            </div>
+            <div className="bcv2-health-grid">
+              <HealthItem icon="settings" label="Automation" value={`${healthyAutomations}/2 healthy`} tone={healthyAutomations === 2 ? 'success' : 'warning'} />
+              <HealthItem icon="light" label="Lighting" value={`${lightsOn}/3 on`} tone="info" />
+              <HealthItem icon="monitor" label="Occupancy" value={itOccupancyAvailable ? 'Connected' : 'Unavailable'} tone={itOccupancyAvailable ? 'success' : 'warning'} />
+              <HealthItem icon="weather" label="Weather" value={weatherOnline ? 'Online' : 'Unavailable'} tone={weatherOnline ? 'success' : 'warning'} />
+              <HealthItem icon="schedule" label="Schedule" value={scheduleStatus} tone={forceClosed ? 'danger' : 'success'} />
+              <HealthItem icon="shield" label="HA Core" value="Online" tone="success" />
+            </div>
+          </article>
+
+          <article className="bcv2-panel bcv2-schedule-panel">
+            <div className="bcv2-panel-head is-compact">
+              <span className="bcv2-panel-eyebrow">TODAY&apos;S SCHEDULE</span>
+            </div>
+            <div className="bcv2-schedule-content">
+              <div className="bcv2-schedule-lines">
+                <div><strong>{schoolOpen ? 'OPEN' : 'CLOSED'}</strong><span>Current building state</span></div>
+                <div><strong>{closeTime}</strong><span>Effective close today</span></div>
+              </div>
+              <button className="bcv2-manage-button" type="button" onClick={() => openHaMoreInfo(entities.school.weekdayClose)}>
+                <MwsIcon name="schedule" size={16} /> Manage Schedule
+              </button>
+            </div>
+          </article>
         </section>
       </main>
+
+      {notice && <div className="bcv2-toast" role="status">{notice}</div>}
+
+      {safetyAction && (
+        <SafetyConfirmDialog
+          action={safetyAction}
+          busy={safetyBusy}
+          onCancel={() => setSafetyAction(null)}
+          onConfirm={confirmSafetyAction}
+        />
+      )}
     </div>
   )
 }
