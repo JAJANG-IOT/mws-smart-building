@@ -144,17 +144,19 @@ export function ScheduleDialogV2({
             <div className="bcv2-schedule-list">
               <button className="bcv2-schedule-row" type="button" disabled={busyToggle !== null} aria-pressed={earlyClose} onClick={() => void onToggleEarlyClose()}>
                 <span className="bcv2-schedule-row-icon is-gold"><MwsIcon name="timer" size={18} /></span>
-                <span className="bcv2-schedule-row-copy"><strong>Early Close Today</strong><small>One-day closing-time override</small></span>
+                <span className="bcv2-schedule-row-copy"><strong>Early Close Today</strong><small>{earlyClose ? `Enabled · closes at ${earlyCloseTime}` : 'Enable a one-day closing-time override'}</small></span>
                 <span className="bcv2-schedule-row-value">{busyToggle === 'earlyClose' ? 'Updating…' : earlyClose ? 'On' : 'Off'}</span>
                 <ToggleSwitch value={earlyClose} busy={busyToggle === 'earlyClose'} />
               </button>
 
-              <button className="bcv2-schedule-row" type="button" onClick={() => openPicker('earlyCloseTime', 'Early Close Time', 'Closing time used by today’s override', earlyCloseTime, 'gold')}>
-                <span className="bcv2-schedule-row-icon is-gold"><MwsIcon name="clock" size={18} /></span>
-                <span className="bcv2-schedule-row-copy"><strong>Early Close Time</strong><small>{earlyClose ? 'Override is currently enabled' : 'Set the time before enabling the override'}</small></span>
-                <span className="bcv2-schedule-row-value">{earlyCloseTime}</span>
-                <MwsIcon name="chevronRight" size={15} />
-              </button>
+              {earlyClose && (
+                <button className="bcv2-schedule-row bcv2-schedule-row-reveal" type="button" onClick={() => openPicker('earlyCloseTime', 'Early Close Time', 'Closing time used by today’s override', earlyCloseTime, 'gold')}>
+                  <span className="bcv2-schedule-row-icon is-gold"><MwsIcon name="clock" size={18} /></span>
+                  <span className="bcv2-schedule-row-copy"><strong>Early Close Time</strong><small>Override closing time for today</small></span>
+                  <span className="bcv2-schedule-row-value is-gold-value">{earlyCloseTime}</span>
+                  <MwsIcon name="chevronRight" size={15} />
+                </button>
+              )}
 
               <button className="bcv2-schedule-row" type="button" onClick={onOpenHoliday}>
                 <span className="bcv2-schedule-row-icon is-neutral"><MwsIcon name="calendar" size={18} /></span>
