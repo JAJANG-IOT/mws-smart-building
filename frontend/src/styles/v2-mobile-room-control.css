@@ -1,0 +1,270 @@
+/*
+ * Room Control V2 mobile pass
+ * Optimises IT Room + Makerspace for HA Companion App / phone use.
+ * The desktop layout stays unchanged; this file only tightens mobile hierarchy,
+ * touch targets and panel ordering.
+ */
+
+@media (max-width: 760px) {
+  .rcv2-app {
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  .rcv2-shell {
+    width: 100%;
+    max-width: none;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      8px
+      calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .rcv2-header {
+    min-height: 0;
+    padding: 10px;
+    border-radius: 16px;
+    gap: 8px;
+  }
+
+  .rcv2-title-wrap {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .rcv2-back,
+  .rcv2-more-info {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+    flex: 0 0 38px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 12px;
+  }
+
+  .rcv2-room-icon {
+    display: none;
+  }
+
+  .rcv2-kicker {
+    margin-bottom: 1px;
+    font-size: 7.4px;
+    letter-spacing: .10em;
+  }
+
+  .rcv2-title-wrap h1 {
+    font-size: 18px;
+    line-height: 1.12;
+  }
+
+  .rcv2-status-line {
+    gap: 4px 8px;
+    margin-top: 4px;
+    font-size: 8.2px;
+    line-height: 1.25;
+  }
+
+  .rcv2-more-info {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .rcv2-force-banner {
+    margin-top: 8px;
+    padding: 10px 11px;
+    border-radius: 14px;
+  }
+
+  .rcv2-force-banner strong { font-size: 9.8px; }
+  .rcv2-force-banner span { font-size: 8.4px; line-height: 1.35; }
+
+  /* Metrics remain a two-card swipe rail on phones. */
+  .rcv2-metrics {
+    gap: 8px !important;
+    margin-top: 8px;
+    padding-bottom: 2px;
+    touch-action: pan-x;
+    scroll-snap-type: x mandatory;
+  }
+
+  .rcv2-metric {
+    min-height: 90px !important;
+    padding: 10px;
+    gap: 8px;
+    border-radius: 15px;
+  }
+
+  .rcv2-metric-icon {
+    width: 35px;
+    height: 35px;
+    flex-basis: 35px;
+    border-radius: 11px;
+  }
+
+  .rcv2-metric > div > span { font-size: 8px; }
+  .rcv2-metric strong { font-size: 14px; line-height: 1.15; }
+  .rcv2-metric small { font-size: 7.6px; line-height: 1.25; }
+
+  .rcv2-content-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  /* On phones actions come first; diagnostics can be read afterwards. */
+  .rcv2-controls-panel { order: 1; }
+  .rcv2-devices { order: 2; }
+  .rcv2-automation-panel { order: 3; }
+  .rcv2-activity-panel { order: 4; }
+
+  .rcv2-panel {
+    min-height: 0 !important;
+    padding: 11px;
+    border-radius: 15px;
+  }
+
+  .rcv2-panel-head {
+    min-height: 30px;
+    margin-bottom: 7px;
+  }
+
+  .rcv2-panel-head span {
+    font-size: 9.4px;
+    line-height: 1.2;
+  }
+
+  .rcv2-panel-head small {
+    font-size: 8px;
+    line-height: 1.25;
+  }
+
+  .rcv2-device-list,
+  .rcv2-activity-list,
+  .rcv2-control-list,
+  .rcv2-automation-summary {
+    gap: 6px;
+  }
+
+  .rcv2-device-row,
+  .rcv2-activity-row,
+  .rcv2-control-button,
+  .rcv2-automation-summary > div,
+  .rcv2-automation-summary > div.is-wide {
+    min-height: 60px !important;
+    border-radius: 12px;
+  }
+
+  .rcv2-device-row,
+  .rcv2-activity-row {
+    padding: 8px;
+  }
+
+  .rcv2-control-button {
+    min-height: 64px !important;
+    padding: 9px;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+
+  .rcv2-device-icon,
+  .rcv2-activity-icon,
+  .rcv2-control-button > span {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+
+  .rcv2-device-copy strong,
+  .rcv2-control-button strong,
+  .rcv2-activity-row strong {
+    font-size: 9.7px;
+    line-height: 1.25;
+  }
+
+  .rcv2-device-copy small,
+  .rcv2-control-button small,
+  .rcv2-activity-row small {
+    font-size: 8.2px;
+    line-height: 1.3;
+  }
+
+  .rcv2-control-button small {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .rcv2-control-button b {
+    font-size: 9.2px;
+  }
+
+  .rcv2-automation-summary > div,
+  .rcv2-automation-summary > div.is-wide {
+    padding: 10px;
+  }
+
+  .rcv2-automation-summary span { font-size: 8.3px; }
+  .rcv2-automation-summary strong { font-size: 10.5px; }
+  .rcv2-automation-summary p { font-size: 8.8px; line-height: 1.4; }
+
+  .rcv2-activity-row time {
+    font-size: 8px;
+    white-space: nowrap;
+  }
+
+  /* Keep toast clear of the floating Settings control / device safe area. */
+  .rcv2-toast {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 24px);
+  }
+}
+
+@media (max-width: 430px) {
+  .rcv2-shell {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .rcv2-header {
+    border-radius: 14px;
+  }
+
+  .rcv2-status-line span:nth-child(3) {
+    display: none;
+  }
+
+  .rcv2-metric {
+    min-height: 86px !important;
+    padding: 9px;
+  }
+
+  .rcv2-metric small {
+    max-width: 100%;
+  }
+
+  .rcv2-panel {
+    padding: 10px;
+    border-radius: 14px;
+  }
+
+  .rcv2-device-row,
+  .rcv2-activity-row,
+  .rcv2-control-button,
+  .rcv2-automation-summary > div,
+  .rcv2-automation-summary > div.is-wide {
+    min-height: 58px !important;
+  }
+
+  .rcv2-control-button {
+    min-height: 62px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rcv2-metrics {
+    scroll-behavior: auto;
+  }
+}
