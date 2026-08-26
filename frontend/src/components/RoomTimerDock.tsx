@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { MwsIcon } from './MwsIcon'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
@@ -88,16 +89,59 @@ function TimerItem({ timer }: { timer: TimerView }) {
   )
 }
 
+function findRoomContentGrid() {
+  const panel = document.querySelector('mws-building-panel') as (HTMLElement & { shadowRoot: ShadowRoot | null }) | null
+  const root: Document | ShadowRoot = panel?.shadowRoot ?? document
+  return root.querySelector<HTMLElement>('.rcv2-content-grid')
+}
+
 export function RoomTimerDock({ room }: RoomTimerDockProps) {
   const { hass, isMock } = useHass()
   const [now, setNow] = useState(() => Date.now())
   const [expanded, setExpanded] = useState(true)
+  const [mountNode, setMountNode] = useState<HTMLElement | null>(null)
   const mockStartedAt = useRef(Date.now())
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    let host: HTMLDivElement | null = null
+    let frame = 0
+
+    const mount = () => {
+      if (cancelled) return
+      const contentGrid = findRoomContentGrid()
+      const shell = contentGrid?.parentElement
+
+      if (!contentGrid || !shell) {
+        frame = window.requestAnimationFrame(mount)
+        return
+      }
+
+      host = document.createElement('div')
+      host.className = 'mws-room-timer-host'
+      shell.insertBefore(host, contentGrid)
+      setMountNode(host)
+    }
+
+    mount()
+
+    return () => {
+      cancelled = true
+      if (frame) window.cancelAnimationFrame(frame)
+      setMountNode(null)
+      host?.remove()
+    }
+  }, [room])
+
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 760px)').matches
+    setExpanded(!mobile)
+  }, [room])
 
   const timers = useMemo<TimerView[]>(() => {
     if (isMock) {
@@ -130,7 +174,7 @@ export function RoomTimerDock({ room }: RoomTimerDockProps) {
 
   const activeCount = timers.filter((timer) => timer.state === 'active').length
 
-  return (
+  const dock = (
     <aside className={`mws-room-timer-dock ${expanded ? 'is-expanded' : 'is-collapsed'}`} aria-label="Live room automation timers">
       <button className="mws-room-timer-summary" type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>
         <span className={`mws-room-timer-live-dot ${activeCount ? 'is-active' : ''}`} />
@@ -145,4 +189,6 @@ export function RoomTimerDock({ room }: RoomTimerDockProps) {
       )}
     </aside>
   )
+
+  return mountNode ? createPortal(dock, mountNode) : null
 }
