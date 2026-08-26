@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AutomationSettingsLauncher } from './components/AutomationSettingsLauncher'
+import { RoomTimerDock } from './components/RoomTimerDock'
 import BuildingControlV2 from './pages/BuildingControlV2'
 import ItRoomControlV2 from './pages/ItRoomControlV2'
 import MakerspaceControlV2 from './pages/MakerspaceControlV2'
@@ -13,6 +14,7 @@ import './styles/v2-mobile-overview-polish.css'
 import './styles/v2-room-uniformity.css'
 import './styles/v2-mobile-room-control.css'
 import './styles/v2-mobile-shell-refinement.css'
+import './styles/v2-room-timer-placement.css'
 
 type ViewName = 'building' | 'it-room' | 'makerspace'
 
@@ -55,6 +57,8 @@ function App() {
   return (
     <>
       {page}
+      {view === 'it-room' && <RoomTimerDock room="it-room" />}
+      {view === 'makerspace' && <RoomTimerDock room="makerspace" />}
       <AutomationSettingsLauncher />
     </>
   )
