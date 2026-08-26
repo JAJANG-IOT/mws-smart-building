@@ -38,3 +38,6 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Generated MWS runtime bundle
+www/mws/dist/
