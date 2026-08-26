@@ -19,6 +19,19 @@ export async function setInputDatetime(
   )
 }
 
+export async function setInputNumber(
+  hass: HomeAssistantLike,
+  entityId: string,
+  value: number,
+) {
+  await hass.callService(
+    'input_number',
+    'set_value',
+    { value },
+    { entity_id: entityId },
+  )
+}
+
 export async function toggleInputBoolean(
   hass: HomeAssistantLike,
   entityId: string,
