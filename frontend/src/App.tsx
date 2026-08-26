@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AutomationSettingsLauncher } from './components/AutomationSettingsLauncher'
 import BuildingControlV2 from './pages/BuildingControlV2'
 import ItRoomControlV2 from './pages/ItRoomControlV2'
 import MakerspaceControlV2 from './pages/MakerspaceControlV2'
@@ -40,15 +41,20 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [view])
 
+  let page = <BuildingControlV2 />
+
   if (view === 'it-room') {
-    return <ItRoomControlV2 onBack={() => setView('building')} />
+    page = <ItRoomControlV2 onBack={() => setView('building')} />
+  } else if (view === 'makerspace') {
+    page = <MakerspaceControlV2 onBack={() => setView('building')} />
   }
 
-  if (view === 'makerspace') {
-    return <MakerspaceControlV2 onBack={() => setView('building')} />
-  }
-
-  return <BuildingControlV2 />
+  return (
+    <>
+      {page}
+      <AutomationSettingsLauncher />
+    </>
+  )
 }
 
 export default App
