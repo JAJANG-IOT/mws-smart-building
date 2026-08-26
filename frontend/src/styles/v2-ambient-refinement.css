@@ -1,0 +1,266 @@
+/* Final V2 ambient refinement
+ * Purpose: make semantic colour feel like light/tint rather than solid blocks.
+ * No extra icon/animation library and no dashboard-wide backdrop blur.
+ */
+
+.bcv2-header,
+.bcv2-kpi,
+.bcv2-panel {
+  backdrop-filter: none;
+}
+
+/* Keep every KPI on the same navy surface; colour lives in the light wash + icon. */
+.bcv2-kpi,
+.bcv2-kpi.is-success,
+.bcv2-kpi.is-info,
+.bcv2-kpi.is-warning,
+.bcv2-kpi.is-danger {
+  border-color: rgba(139, 177, 204, 0.075);
+  background:
+    linear-gradient(180deg, rgba(15, 31, 44, 0.90), rgba(9, 23, 34, 0.92));
+}
+
+.bcv2-kpi::before,
+.bcv2-kpi:nth-child(4)::before {
+  inset: 0 !important;
+  width: auto !important;
+  opacity: 1;
+  background: radial-gradient(circle at 9% 22%, rgba(135, 155, 170, 0.055), transparent 35%) !important;
+}
+
+.bcv2-kpi.is-success::before {
+  background: radial-gradient(circle at 9% 22%, rgba(94, 177, 103, 0.105), transparent 35%) !important;
+}
+
+.bcv2-kpi.is-info::before {
+  background: radial-gradient(circle at 9% 22%, rgba(82, 161, 211, 0.105), transparent 35%) !important;
+}
+
+.bcv2-kpi.is-warning::before,
+.bcv2-kpi:nth-child(4)::before {
+  background: radial-gradient(circle at 9% 22%, rgba(205, 160, 67, 0.10), transparent 35%) !important;
+}
+
+.bcv2-kpi.is-danger::before {
+  background: radial-gradient(circle at 9% 22%, rgba(205, 91, 102, 0.10), transparent 35%) !important;
+}
+
+.bcv2-kpi:nth-child(4) .bcv2-kpi-icon {
+  color: #dfb85e;
+  border-color: rgba(205, 160, 67, 0.08);
+  background: linear-gradient(145deg, rgba(174, 132, 49, 0.09), rgba(117, 86, 32, 0.035));
+}
+
+.bcv2-kpi-icon,
+.bcv2-kpi.is-success .bcv2-kpi-icon,
+.bcv2-kpi.is-info .bcv2-kpi-icon,
+.bcv2-kpi.is-warning .bcv2-kpi-icon,
+.bcv2-kpi.is-danger .bcv2-kpi-icon {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+
+/* Panels: softer separation, fewer visible rectangles. */
+.bcv2-panel {
+  border-color: rgba(137, 174, 201, 0.07);
+  background:
+    radial-gradient(circle at 8% 0%, rgba(78, 139, 180, 0.025), transparent 34%),
+    linear-gradient(180deg, rgba(14, 30, 43, 0.90), rgba(9, 22, 33, 0.92));
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.018),
+    0 10px 26px rgba(0,0,0,.055);
+}
+
+.bcv2-room-table-head {
+  border-bottom-color: rgba(255,255,255,.025);
+}
+
+.bcv2-room-row {
+  border-top-color: rgba(255,255,255,.025);
+}
+
+.bcv2-room-row:hover {
+  background: linear-gradient(90deg, rgba(84, 158, 205, 0.045), transparent 74%);
+}
+
+.bcv2-alert-empty {
+  border-color: transparent;
+  background:
+    radial-gradient(circle at 24% 50%, rgba(88, 170, 97, 0.065), transparent 38%),
+    rgba(255,255,255,.008);
+}
+
+/* System health should read as one calm strip, not six little coloured tiles. */
+.bcv2-health-item,
+.bcv2-health-item.is-success,
+.bcv2-health-item.is-info,
+.bcv2-health-item.is-warning,
+.bcv2-health-item.is-danger {
+  background: transparent;
+  box-shadow: none;
+}
+
+.bcv2-health-item svg {
+  filter: drop-shadow(0 0 8px rgba(110, 185, 225, 0.10));
+}
+
+.bcv2-health-item.is-success svg {
+  filter: drop-shadow(0 0 8px rgba(103, 190, 111, 0.12));
+}
+
+/* Safety: keep meaning but lose the large solid red/blue surfaces. */
+.bcv2-safety-button.is-danger {
+  border-color: rgba(218, 104, 114, 0.19);
+  background:
+    radial-gradient(circle at 8% 50%, rgba(213, 98, 109, 0.085), transparent 34%),
+    linear-gradient(180deg, rgba(35, 27, 34, 0.74), rgba(22, 24, 30, 0.72));
+}
+
+.bcv2-safety-button.is-danger > span {
+  color: #ed929b;
+  background: rgba(188, 74, 84, 0.075);
+}
+
+.bcv2-safety-button.is-resume {
+  border-color: rgba(100, 174, 218, 0.105);
+  background:
+    radial-gradient(circle at 8% 50%, rgba(83, 157, 202, 0.06), transparent 34%),
+    linear-gradient(180deg, rgba(18, 34, 46, 0.72), rgba(13, 27, 38, 0.72));
+}
+
+.bcv2-safety-button.is-resume > span {
+  color: #82c3e8;
+  background: rgba(64, 139, 182, 0.06);
+}
+
+.bcv2-safety-button:not(:disabled):hover {
+  transform: translateY(-1px);
+  border-color: rgba(130, 184, 216, 0.20);
+  box-shadow: 0 9px 24px rgba(0,0,0,.08);
+}
+
+.bcv2-safety-button.is-danger:not(:disabled):hover {
+  border-color: rgba(218, 104, 114, 0.28);
+}
+
+/* Buttons: tinted glass, not filled blocks. */
+.bcv2-manage-button {
+  border-color: rgba(99, 174, 219, 0.12);
+  color: #a8d8f3;
+  background: linear-gradient(180deg, rgba(48, 108, 145, 0.10), rgba(31, 72, 98, 0.055));
+}
+
+/* Dialogs --------------------------------------------------------------- */
+.bc-safety-confirm-dialog,
+.bc-safety-confirm-dialog.danger {
+  border-color: rgba(137, 177, 204, 0.105);
+  background:
+    radial-gradient(circle at 10% -4%, rgba(89, 160, 202, 0.06), transparent 34%),
+    linear-gradient(180deg, rgba(16, 27, 36, 0.985), rgba(9, 18, 25, 0.99));
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.025),
+    0 38px 120px rgba(0,0,0,.46);
+}
+
+.bc-safety-confirm-dialog.danger {
+  background:
+    radial-gradient(circle at 10% -4%, rgba(202, 91, 101, 0.055), transparent 36%),
+    linear-gradient(180deg, rgba(23, 24, 30, 0.985), rgba(10, 18, 25, 0.99));
+}
+
+.bc-safety-confirm-dialog .bc-dialog-header {
+  border-color: rgba(255,255,255,.035);
+  background: linear-gradient(180deg, rgba(255,255,255,.018), rgba(255,255,255,.006));
+  box-shadow: none;
+}
+
+.bc-safety-confirm-dialog .bc-dialog-icon,
+.bc-safety-confirm-dialog .bc-dialog-icon-rose,
+.bc-safety-confirm-dialog .bc-dialog-icon-gold,
+.bc-safety-confirm-dialog .bc-dialog-icon-neutral {
+  border-color: rgba(111, 182, 223, 0.10);
+  background: rgba(75, 144, 183, 0.055);
+}
+
+.bc-safety-confirm-dialog.danger .bc-dialog-icon,
+.bc-safety-confirm-dialog.danger .bc-dialog-icon-rose {
+  border-color: rgba(217, 104, 114, 0.11);
+  background: rgba(164, 61, 71, 0.055);
+}
+
+.bc-safety-confirm-dialog .bc-dialog-close {
+  border-color: rgba(255,255,255,.05);
+  background: rgba(255,255,255,.022);
+  box-shadow: none;
+}
+
+.bc-safety-confirm-symbol {
+  border-color: transparent;
+  background:
+    radial-gradient(circle at 40% 35%, rgba(97, 177, 224, .11), transparent 58%),
+    rgba(72, 143, 183, 0.025);
+}
+
+.bc-safety-confirm-dialog.danger .bc-safety-confirm-symbol {
+  border-color: transparent;
+  background:
+    radial-gradient(circle at 40% 35%, rgba(214, 98, 109, .11), transparent 58%),
+    rgba(153, 57, 67, 0.025);
+}
+
+.bc-safety-confirm-points > div {
+  border-color: rgba(255,255,255,.032);
+  background: linear-gradient(180deg, rgba(255,255,255,.014), rgba(255,255,255,.004));
+  box-shadow: none;
+}
+
+.bc-safety-confirm-points > div > span {
+  background: rgba(72, 143, 183, 0.045);
+}
+
+.bc-safety-confirm-dialog.danger .bc-safety-confirm-points > div > span {
+  background: rgba(157, 60, 70, 0.045);
+}
+
+.bc-safety-confirm-note {
+  border-color: transparent;
+  background: rgba(255,255,255,.008);
+}
+
+.bc-safety-confirm-actions button {
+  border-color: rgba(255,255,255,.055);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.018);
+}
+
+.bc-safety-confirm-actions .secondary {
+  color: #bcc8d1;
+  background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.015));
+}
+
+.bc-safety-confirm-actions .primary {
+  border-color: rgba(99, 177, 222, 0.16);
+  color: #cfeafa;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(99, 178, 224, 0.10), transparent 45%),
+    linear-gradient(180deg, rgba(38, 88, 118, 0.22), rgba(24, 61, 84, 0.16));
+}
+
+.bc-safety-confirm-actions .danger {
+  border-color: rgba(219, 106, 116, 0.18);
+  color: #f7dfe2;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(218, 104, 114, 0.10), transparent 45%),
+    linear-gradient(180deg, rgba(97, 42, 50, 0.22), rgba(65, 30, 36, 0.16));
+}
+
+.bc-safety-confirm-actions button:not(:disabled):hover {
+  filter: brightness(1.05);
+  border-color: rgba(160, 195, 217, 0.16);
+}
+
+@media (max-width: 720px) {
+  .bcv2-kpi,
+  .bcv2-panel,
+  .bcv2-header {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.014);
+  }
+}
