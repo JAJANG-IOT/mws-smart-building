@@ -295,7 +295,7 @@ export default function BuildingControlV2() {
             tone={activeIssues ? 'danger' : 'success'}
           />
           <KpiCard
-            icon="power"
+            icon="energy"
             label="Energy Monitoring"
             value="—"
             note="Meter not connected yet"
@@ -340,7 +340,7 @@ export default function BuildingControlV2() {
             </div>
 
             <div className="bcv2-room-foot">
-              <span><MwsIcon name="info" size={14} /> IT occupancy: {itOccupancyAvailable ? (itOccupied ? 'Occupied' : 'Clear') : 'Sensor unavailable'}</span>
+              <span><MwsIcon name="occupancy" size={14} /> IT occupancy: {itOccupancyAvailable ? (itOccupied ? 'Occupied' : 'Clear') : 'Sensor unavailable'}</span>
               <span>{lightsOn} / 3 managed lights currently on</span>
             </div>
           </article>
@@ -411,9 +411,9 @@ export default function BuildingControlV2() {
               <span className="bcv2-panel-eyebrow">SYSTEM HEALTH</span>
             </div>
             <div className="bcv2-health-grid">
-              <HealthItem icon="settings" label="Automation" value={`${healthyAutomations}/2 healthy`} tone={healthyAutomations === 2 ? 'success' : 'warning'} />
+              <HealthItem icon="automation" label="Automation" value={`${healthyAutomations}/2 healthy`} tone={healthyAutomations === 2 ? 'success' : 'warning'} />
               <HealthItem icon="light" label="Lighting" value={`${lightsOn}/3 on`} tone="info" />
-              <HealthItem icon="monitor" label="Occupancy" value={itOccupancyAvailable ? 'Connected' : 'Unavailable'} tone={itOccupancyAvailable ? 'success' : 'warning'} />
+              <HealthItem icon="occupancy" label="Occupancy" value={itOccupancyAvailable ? 'Connected' : 'Unavailable'} tone={itOccupancyAvailable ? 'success' : 'warning'} />
               <HealthItem icon="weather" label="Weather" value={weatherOnline ? 'Online' : 'Unavailable'} tone={weatherOnline ? 'success' : 'warning'} />
               <HealthItem icon="schedule" label="Schedule" value={scheduleStatus} tone={forceClosed ? 'danger' : 'success'} />
               <HealthItem icon="shield" label="HA Core" value="Online" tone="success" />
