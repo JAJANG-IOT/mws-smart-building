@@ -1,0 +1,30 @@
+.mws-room-timer-host {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.mws-room-timer-host .mws-room-timer-dock {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  width: 100%;
+  transform: none;
+  z-index: auto;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+}
+
+.mws-room-timer-host .mws-room-timer-dock.is-collapsed {
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .mws-room-timer-host {
+    margin-top: 8px;
+  }
+
+  .mws-room-timer-host .mws-room-timer-dock,
+  .mws-room-timer-host .mws-room-timer-dock.is-collapsed {
+    width: 100%;
+    bottom: auto;
+  }
+}
