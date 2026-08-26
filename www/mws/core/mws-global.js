@@ -1,6 +1,6 @@
 /*
  * MWS Global Design Foundation
- * Version: 1.0.0
+ * Version: 1.0.1
  *
  * Shared visual/runtime primitives for MWS Smart Building.
  * This is intentionally framework-agnostic so the same source can be used by:
@@ -12,7 +12,7 @@
  * tokens, icons, formatting helpers and small UI primitives.
  */
 
-export const MWS_GLOBAL_VERSION = "1.0.0";
+export const MWS_GLOBAL_VERSION = "1.0.1";
 
 export const MWS_TOKENS = Object.freeze({
   font: {
@@ -85,7 +85,10 @@ export const MWS_ICONS = Object.freeze({
   check: '<path d="m5 12 4 4L19 6"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
   power: '<path d="M12 2v9"/><path d="M7 5.5a8 8 0 1 0 10 0"/>',
-  restore: '<path d="M4 8V3m0 0h5M4 3l3.5 3.5"/><path d="M5.4 9A8 8 0 1 1 4 15"/>',
+  energy: '<path d="M13.5 2.5 5.8 13h5.4l-.7 8.5L18.2 11h-5.4l.7-8.5Z"/>',
+  occupancy: '<circle cx="9" cy="8" r="3"/><path d="M3.8 19c.5-3.4 2.3-5.2 5.2-5.2s4.7 1.8 5.2 5.2"/><circle cx="17" cy="9" r="2"/><path d="M15.2 14.4c2.7-.5 4.6.9 5 3.6"/>',
+  automation: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  restore: '<path d="M20 6v5h-5"/><path d="M4 18v-5h5"/><path d="M18.4 9A7 7 0 0 0 6.1 5.8L4 8"/><path d="M5.6 15A7 7 0 0 0 17.9 18.2L20 16"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19 13.5v-3l-2-.4a7 7 0 0 0-.7-1.7l1.1-1.7-2.1-2.1-1.7 1.1A7 7 0 0 0 12 5l-.4-2h-3l-.4 2a7 7 0 0 0-1.7.7L4.8 4.6 2.7 6.7l1.1 1.7a7 7 0 0 0-.7 1.7l-2 .4v3l2 .4a7 7 0 0 0 .7 1.7l-1.1 1.7 2.1 2.1 1.7-1.1a7 7 0 0 0 1.7.7l.4 2h3l.4-2a7 7 0 0 0 1.7-.7l1.7 1.1 2.1-2.1-1.1-1.7a7 7 0 0 0 .7-1.7z"/>',
   diagnostics: '<path d="M4 19V9M10 19V5M16 19v-7M22 19V3"/>',
   weather: '<path d="M7 17.5h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.3 8.2 4.7 4.7 0 0 0 7 17.5Z"/><path d="M8.2 5.1 7 3.5M4.8 7.3 2.8 6.8M11 4V1.8"/>',
