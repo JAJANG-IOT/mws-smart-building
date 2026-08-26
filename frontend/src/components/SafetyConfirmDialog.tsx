@@ -19,9 +19,9 @@ const copy = {
     eyebrow: 'IMMEDIATE BUILDING OVERRIDE',
     description: 'Use this only when normal school operation needs to stop immediately.',
     points: [
-      'The global school schedule changes to Force Closed immediately.',
-      'V1.16 room packages cancel active overtime and hard-close managed rooms.',
-      'Force Closed remains active until an administrator resumes the normal schedule.',
+      'Building schedule changes to Force Closed immediately.',
+      'Active room overtime is cancelled and managed rooms close safely.',
+      'Force Closed stays active until an administrator resumes the schedule.',
     ],
     confirmLabel: 'Force Close School',
     confirmIcon: 'power',
@@ -34,9 +34,9 @@ const copy = {
     eyebrow: 'RETURN TO SCHEDULE CONTROL',
     description: 'This removes the Force Closed override and returns control to the protected school schedule.',
     points: [
-      'Weekday, Saturday, holiday and Early Close rules become authoritative again.',
-      'Rooms only reopen if the current school schedule says the building should be operating.',
-      'This does not bypass holidays, Sundays, disabled Saturdays or closed hours.',
+      'Weekday, Saturday, holiday and Early Close rules become active again.',
+      'Rooms reopen only when the current school schedule allows operation.',
+      'Holidays, Sundays and closed hours remain protected.',
     ],
     confirmLabel: 'Resume Normal Schedule',
     confirmIcon: 'restore',
@@ -92,7 +92,7 @@ export function SafetyConfirmDialog({
 
         <div className="bc-safety-confirm-note">
           <MwsIcon name="info" size={17} />
-          <span>{isDanger ? 'This action is persistent and will not reset automatically.' : 'Home Assistant will recalculate the effective operating state immediately.'}</span>
+          <span>{isDanger ? 'This action stays active until it is manually resumed.' : 'Home Assistant recalculates the building state immediately.'}</span>
         </div>
 
         <footer className="bc-safety-confirm-actions">
