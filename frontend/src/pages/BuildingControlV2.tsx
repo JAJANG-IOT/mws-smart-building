@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MwsIcon } from '../components/MwsIcon'
+import { RoomQuickView } from '../components/RoomQuickView'
 import { SafetyConfirmDialog } from '../components/SafetyConfirmDialog'
 import { ScheduleDialogV2 } from '../components/ScheduleDialogV2'
 import { WeatherPill } from '../components/WeatherPill'
@@ -13,6 +14,7 @@ type Tone = 'success' | 'info' | 'warning' | 'danger' | 'neutral'
 type SafetyAction = 'force-close' | 'resume' | null
 type ScheduleTimeKey = 'weekdayClose' | 'saturdayClose' | 'earlyCloseTime'
 type ScheduleToggleKey = 'saturdayOpen' | 'earlyClose'
+type RoomQuickName = 'itRoom' | 'makerspace' | null
 
 type AlertItem = {
   title: string
@@ -129,6 +131,7 @@ export default function BuildingControlV2() {
   const [scheduleBusy, setScheduleBusy] = useState<ScheduleToggleKey | null>(null)
   const [previewTimes, setPreviewTimes] = useState<Partial<Record<ScheduleTimeKey, string>>>({})
   const [previewToggles, setPreviewToggles] = useState<Partial<Record<ScheduleToggleKey, boolean>>>({})
+  const [roomQuickView, setRoomQuickView] = useState<RoomQuickName>(null)
   const [safetyAction, setSafetyAction] = useState<SafetyAction>(null)
   const [safetyBusy, setSafetyBusy] = useState(false)
   const [previewForceClosed, setPreviewForceClosed] = useState<boolean | null>(null)
@@ -191,8 +194,14 @@ export default function BuildingControlV2() {
   const makerHealthy = healthyAutomationStates.includes(makerAutomation)
 
   const itLamp = isOn(hass, entities.itRoom.lampLeft)
+  const itAcExpected = isOn(hass, entities.itRoom.acExpected)
+  const itOvertime = !forceClosed && isOn(hass, entities.itRoom.overtimeEnabled)
+  const itOvertimeEnd = formatTime(entityState(hass, entities.itRoom.overtimeEnd, '18:00:00'), '18:00')
   const makerLeft = isOn(hass, entities.makerspace.lampLeft)
   const makerRight = isOn(hass, entities.makerspace.lampRight)
+  const makerLightCondition = entityState(hass, entities.makerspace.lightCondition, 'Bright')
+  const makerOvertime = !forceClosed && isOn(hass, entities.makerspace.overtimeEnabled)
+  const makerOvertimeEnd = formatTime(entityState(hass, entities.makerspace.overtimeEnd, '18:00:00'), '18:00')
   const lightsOn = [itLamp, makerLeft, makerRight].filter(Boolean).length
   const itOccupancyAvailable = Boolean(hass.states[entities.itRoom.occupancy])
   const itOccupied = isOn(hass, entities.itRoom.occupancy)
@@ -290,6 +299,15 @@ export default function BuildingControlV2() {
     } finally {
       setScheduleBusy(null)
     }
+  }
+
+  const openRoomControl = (room: Exclude<RoomQuickName, null>) => {
+    setRoomQuickView(null)
+    if (isMock) {
+      notify(`${room === 'itRoom' ? 'IT Room' : 'Makerspace'} Control is the next V2 screen`)
+      return
+    }
+    openHaMoreInfo(room === 'itRoom' ? entities.itRoom.operatingMode : entities.makerspace.operatingMode)
   }
 
   const confirmSafetyAction = async () => {
@@ -403,15 +421,15 @@ export default function BuildingControlV2() {
                 <span>Room</span><span>Status</span><span>Mode</span><span>Lights</span>
               </div>
 
-              <button className="bcv2-room-row" type="button" onClick={() => openHaMoreInfo(entities.itRoom.operatingMode)}>
-                <span className="bcv2-room-name"><MwsIcon name="monitor" size={16} /><strong>IT Room</strong></span>
+              <button className="bcv2-room-row" type="button" onClick={() => setRoomQuickView('itRoom')}>
+                <span className="bcv2-room-name"><MwsIcon name="itRoom" size={17} /><strong>IT Room</strong></span>
                 <span className="bcv2-room-status"><StatusDot tone={itHealthy ? 'success' : 'warning'} />{itHealthy ? 'Normal' : 'Warning'}</span>
                 <span>{itMode}</span>
                 <span>{itLamp ? 'On' : 'Off'}</span>
               </button>
 
-              <button className="bcv2-room-row" type="button" onClick={() => openHaMoreInfo(entities.makerspace.operatingMode)}>
-                <span className="bcv2-room-name"><MwsIcon name="tools" size={16} /><strong>Makerspace</strong></span>
+              <button className="bcv2-room-row" type="button" onClick={() => setRoomQuickView('makerspace')}>
+                <span className="bcv2-room-name"><MwsIcon name="makerspace" size={17} /><strong>Makerspace</strong></span>
                 <span className="bcv2-room-status"><StatusDot tone={makerHealthy ? 'success' : 'warning'} />{makerHealthy ? 'Normal' : 'Warning'}</span>
                 <span>{makerMode}</span>
                 <span>{makerLeft || makerRight ? `${Number(makerLeft) + Number(makerRight)}/2 On` : 'Off'}</span>
@@ -517,6 +535,42 @@ export default function BuildingControlV2() {
       </main>
 
       {notice && <div className="bcv2-toast" role="status">{notice}</div>}
+
+      {roomQuickView === 'itRoom' && (
+        <RoomQuickView
+          name="IT Room"
+          icon="itRoom"
+          healthy={itHealthy}
+          automation={itAutomation}
+          mode={itMode}
+          metrics={[
+            { icon: 'occupancy', label: 'Occupancy', value: itOccupancyAvailable ? (itOccupied ? 'Occupied' : 'Clear') : 'Unavailable', tone: itOccupancyAvailable ? 'success' : 'warning' },
+            { icon: 'light', label: 'Lighting', value: itLamp ? 'On' : 'Off', tone: itLamp ? 'info' : 'neutral' },
+            { icon: 'snow', label: 'Air Conditioner', value: itAcExpected ? 'Expected On' : 'Expected Off', tone: itAcExpected ? 'info' : 'neutral' },
+            { icon: 'overtime', label: 'Overtime', value: itOvertime ? `Until ${itOvertimeEnd}` : 'Off', tone: itOvertime ? 'warning' : 'neutral' },
+          ]}
+          onClose={() => setRoomQuickView(null)}
+          onOpenRoom={() => openRoomControl('itRoom')}
+        />
+      )}
+
+      {roomQuickView === 'makerspace' && (
+        <RoomQuickView
+          name="Makerspace"
+          icon="makerspace"
+          healthy={makerHealthy}
+          automation={makerAutomation}
+          mode={makerMode}
+          metrics={[
+            { icon: 'light', label: 'Lighting', value: makerLeft || makerRight ? `${Number(makerLeft) + Number(makerRight)} / 2 On` : 'Off', tone: makerLeft || makerRight ? 'info' : 'neutral' },
+            { icon: 'weather', label: 'Natural Light', value: makerLightCondition, tone: 'success' },
+            { icon: 'overtime', label: 'Overtime', value: makerOvertime ? `Until ${makerOvertimeEnd}` : 'Off', tone: makerOvertime ? 'warning' : 'neutral' },
+            { icon: 'automation', label: 'Automation', value: makerAutomation, tone: makerHealthy ? 'success' : 'warning' },
+          ]}
+          onClose={() => setRoomQuickView(null)}
+          onOpenRoom={() => openRoomControl('makerspace')}
+        />
+      )}
 
       {scheduleOpen && (
         <ScheduleDialogV2
