@@ -30,6 +30,18 @@ export function RoomQuickView({
   onClose,
   onOpenRoom,
 }: RoomQuickViewProps) {
+  const openRoomControl = () => {
+    const event = new CustomEvent('mws-open-room-control', {
+      cancelable: true,
+      detail: { room: name },
+    })
+
+    // App can preventDefault() when it owns a native MWS room screen.
+    // Otherwise we preserve the existing fallback from BuildingControlV2.
+    const useFallback = window.dispatchEvent(event)
+    if (useFallback) onOpenRoom()
+  }
+
   return (
     <div className="bcv2-room-quick-backdrop" role="presentation" onMouseDown={onClose}>
       <section
@@ -76,7 +88,7 @@ export function RoomQuickView({
           <span>Quick View shows the room state only. Detailed controls and diagnostics live in Room Control.</span>
         </div>
 
-        <button className="bcv2-room-quick-open" type="button" onClick={onOpenRoom}>
+        <button className="bcv2-room-quick-open" type="button" onClick={openRoomControl}>
           <span>Open Room Control</span>
           <MwsIcon name="arrow" size={17} />
         </button>
