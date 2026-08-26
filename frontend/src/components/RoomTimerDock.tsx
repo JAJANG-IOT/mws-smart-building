@@ -1,0 +1,148 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { MwsIcon } from './MwsIcon'
+import { entities } from '../ha/entities'
+import { useHass } from '../ha/HassContext'
+import '../styles/v2-room-timer-dock.css'
+
+type RoomTimerDockProps = {
+  room: 'it-room' | 'makerspace'
+}
+
+type TimerView = {
+  label: string
+  state: 'active' | 'paused' | 'idle' | 'missing'
+  remainingSeconds: number | null
+  durationSeconds: number | null
+  icon: string
+}
+
+function parseDuration(value: unknown) {
+  if (typeof value !== 'string') return null
+  const parts = value.split(':').map(Number)
+  if (parts.length !== 3 || parts.some((part) => !Number.isFinite(part))) return null
+  return Math.max(0, parts[0] * 3600 + parts[1] * 60 + parts[2])
+}
+
+function formatCountdown(seconds: number | null) {
+  if (seconds === null) return '—'
+  const safe = Math.max(0, Math.floor(seconds))
+  const hours = Math.floor(safe / 3600)
+  const minutes = Math.floor((safe % 3600) / 60)
+  const secs = safe % 60
+  if (hours > 0) return `${hours}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+  return `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+}
+
+function readTimer(
+  hass: ReturnType<typeof useHass>['hass'],
+  entityId: string,
+  label: string,
+  icon: string,
+  now: number,
+): TimerView {
+  const entity = hass.states[entityId]
+  if (!entity) return { label, state: 'missing', remainingSeconds: null, durationSeconds: null, icon }
+
+  const rawState = String(entity.state || 'idle').toLowerCase()
+  const state: TimerView['state'] = rawState === 'active' ? 'active' : rawState === 'paused' ? 'paused' : 'idle'
+  const durationSeconds = parseDuration(entity.attributes?.duration)
+  let remainingSeconds = parseDuration(entity.attributes?.remaining)
+
+  const finishesAt = entity.attributes?.finishes_at
+  if (state === 'active' && typeof finishesAt === 'string') {
+    const finishMs = Date.parse(finishesAt)
+    if (Number.isFinite(finishMs)) remainingSeconds = Math.max(0, Math.ceil((finishMs - now) / 1000))
+  }
+
+  return { label, state, remainingSeconds, durationSeconds, icon }
+}
+
+function TimerItem({ timer }: { timer: TimerView }) {
+  const active = timer.state === 'active'
+  const paused = timer.state === 'paused'
+  const progress = active && timer.durationSeconds && timer.remainingSeconds !== null
+    ? Math.min(100, Math.max(0, ((timer.durationSeconds - timer.remainingSeconds) / timer.durationSeconds) * 100))
+    : 0
+
+  const status = timer.state === 'missing'
+    ? 'Available after HAOS timer package is installed'
+    : active
+      ? 'remaining'
+      : paused
+        ? 'paused'
+        : 'Timer idle'
+
+  return (
+    <div className={`mws-room-timer-item is-${timer.state}`}>
+      <span className="mws-room-timer-icon"><MwsIcon name={timer.icon} size={17} /></span>
+      <div className="mws-room-timer-copy">
+        <strong>{timer.label}</strong>
+        <small>{status}</small>
+        {active && <span className="mws-room-timer-progress" aria-hidden="true"><i style={{ width: `${progress}%` }} /></span>}
+      </div>
+      <div className="mws-room-timer-value">
+        {active || paused ? <b>{formatCountdown(timer.remainingSeconds)}</b> : <b>{timer.state === 'missing' ? 'Not installed' : 'Idle'}</b>}
+        {active && <span>LIVE</span>}
+      </div>
+    </div>
+  )
+}
+
+export function RoomTimerDock({ room }: RoomTimerDockProps) {
+  const { hass, isMock } = useHass()
+  const [now, setNow] = useState(() => Date.now())
+  const [expanded, setExpanded] = useState(true)
+  const mockStartedAt = useRef(Date.now())
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const timers = useMemo<TimerView[]>(() => {
+    if (isMock) {
+      const elapsed = Math.floor((now - mockStartedAt.current) / 1000)
+      if (room === 'it-room') {
+        return [
+          { label: 'Lamp Auto-Off', state: 'active', remainingSeconds: Math.max(0, 42 * 60 - elapsed), durationSeconds: 60 * 60, icon: 'light' },
+          { label: 'Room Idle', state: 'idle', remainingSeconds: null, durationSeconds: 15 * 60, icon: 'occupancy' },
+        ]
+      }
+
+      return [
+        { label: 'Left Lamp Auto-Off', state: 'idle', remainingSeconds: null, durationSeconds: 120 * 60, icon: 'light' },
+        { label: 'Right Lamp Auto-Off', state: 'active', remainingSeconds: Math.max(0, 84 * 60 - elapsed), durationSeconds: 120 * 60, icon: 'light' },
+      ]
+    }
+
+    if (room === 'it-room') {
+      return [
+        readTimer(hass, entities.itRoom.lampAutoOffTimer, 'Lamp Auto-Off', 'light', now),
+        readTimer(hass, entities.itRoom.roomIdleTimer, 'Room Idle', 'occupancy', now),
+      ]
+    }
+
+    return [
+      readTimer(hass, entities.makerspace.leftLampAutoOffTimer, 'Left Lamp Auto-Off', 'light', now),
+      readTimer(hass, entities.makerspace.rightLampAutoOffTimer, 'Right Lamp Auto-Off', 'light', now),
+    ]
+  }, [hass, isMock, now, room])
+
+  const activeCount = timers.filter((timer) => timer.state === 'active').length
+
+  return (
+    <aside className={`mws-room-timer-dock ${expanded ? 'is-expanded' : 'is-collapsed'}`} aria-label="Live room automation timers">
+      <button className="mws-room-timer-summary" type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>
+        <span className={`mws-room-timer-live-dot ${activeCount ? 'is-active' : ''}`} />
+        <span><strong>Automation Timers</strong><small>{activeCount ? `${activeCount} active` : 'All timers idle'}</small></span>
+        <MwsIcon name={expanded ? 'close' : 'timer'} size={16} />
+      </button>
+
+      {expanded && (
+        <div className="mws-room-timer-list">
+          {timers.map((timer) => <TimerItem key={timer.label} timer={timer} />)}
+        </div>
+      )}
+    </aside>
+  )
+}
