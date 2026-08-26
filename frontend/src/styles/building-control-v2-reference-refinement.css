@@ -1,0 +1,378 @@
+/*
+ * Building Control V2 reference refinement
+ * Brings the live desktop/mobile composition closer to the approved visual reference
+ * without changing Home Assistant data or service logic.
+ */
+
+@media (min-width: 901px) {
+  .bcv2-shell {
+    width: min(1540px, calc(100% - 36px));
+    padding: 24px 0 48px;
+  }
+
+  .bcv2-header {
+    grid-template-columns: minmax(340px, 1.15fr) auto minmax(390px, 1fr);
+    gap: 20px;
+    min-height: 96px;
+    padding: 16px 20px;
+    border-radius: 18px;
+  }
+
+  .bcv2-brand {
+    gap: 13px;
+  }
+
+  .bcv2-brand-icon {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+    border-radius: 13px;
+  }
+
+  .bcv2-brand h1 {
+    font-size: clamp(22px, 1.65vw, 28px);
+  }
+
+  .bcv2-brand-subtitle {
+    margin-top: 3px;
+    font-size: 11px;
+  }
+
+  .bcv2-header-center {
+    gap: 8px;
+  }
+
+  .bcv2-chip {
+    min-height: 32px;
+    padding: 0 11px;
+    font-size: 10px;
+  }
+
+  .bcv2-header-right {
+    gap: 14px;
+  }
+
+  .bcv2-date {
+    font-size: 10px;
+  }
+
+  .mws-weather-pill {
+    min-height: 44px;
+    gap: 9px;
+    padding: 4px 13px 4px 7px;
+  }
+
+  .mws-weather-pill-copy {
+    gap: 6px;
+  }
+
+  .mws-weather-pill-copy strong {
+    font-size: 14px;
+  }
+
+  .mws-weather-pill-detail {
+    max-width: 188px;
+    font-size: 9px;
+  }
+
+  .bcv2-kpi-grid {
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .bcv2-kpi {
+    min-height: 116px;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .bcv2-kpi-icon {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+    border-radius: 13px;
+  }
+
+  .bcv2-kpi-copy {
+    gap: 3px;
+  }
+
+  .bcv2-kpi-copy > span {
+    font-size: 10px;
+  }
+
+  .bcv2-kpi-copy strong {
+    font-size: 21px;
+  }
+
+  .bcv2-kpi-copy small {
+    font-size: 9px;
+  }
+
+  .bcv2-main-grid {
+    grid-template-columns: minmax(0, 1.42fr) minmax(310px, 1fr) minmax(285px, 0.8fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .bcv2-panel {
+    border-radius: 16px;
+  }
+
+  .bcv2-room-panel,
+  .bcv2-alert-panel,
+  .bcv2-safety-panel {
+    min-height: 272px;
+    padding: 16px;
+  }
+
+  .bcv2-panel-head {
+    min-height: 40px;
+    margin-bottom: 10px;
+  }
+
+  .bcv2-panel-head small {
+    font-size: 9px;
+  }
+
+  .bcv2-panel-eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.045em;
+  }
+
+  .bcv2-room-table-head,
+  .bcv2-room-row {
+    grid-template-columns: minmax(160px, 1.25fr) minmax(100px, 0.8fr) minmax(112px, 0.9fr) minmax(82px, 0.55fr);
+    gap: 12px;
+  }
+
+  .bcv2-room-table-head {
+    min-height: 34px;
+    padding: 0 8px;
+    font-size: 9px;
+  }
+
+  .bcv2-room-row {
+    min-height: 58px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .bcv2-room-name {
+    gap: 9px;
+  }
+
+  .bcv2-room-name strong {
+    font-size: 11px;
+  }
+
+  .bcv2-room-status {
+    gap: 8px;
+  }
+
+  .bcv2-status-dot {
+    width: 7px;
+    height: 7px;
+    flex-basis: 7px;
+  }
+
+  .bcv2-room-foot {
+    margin-top: 11px;
+    padding-top: 11px;
+    font-size: 9px;
+  }
+
+  .bcv2-alert-list {
+    gap: 10px;
+  }
+
+  .bcv2-alert-item {
+    min-height: 70px;
+    gap: 11px;
+    padding: 11px 12px;
+    border-radius: 12px;
+  }
+
+  .bcv2-alert-item strong,
+  .bcv2-alert-empty strong {
+    font-size: 11px;
+  }
+
+  .bcv2-alert-item small,
+  .bcv2-alert-empty small {
+    font-size: 9px;
+  }
+
+  .bcv2-alert-empty {
+    min-height: 155px;
+    gap: 12px;
+  }
+
+  .bcv2-alert-empty > span {
+    width: 44px;
+    height: 44px;
+  }
+
+  .bcv2-safety-actions {
+    gap: 10px;
+  }
+
+  .bcv2-safety-button {
+    min-height: 78px;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 13px;
+  }
+
+  .bcv2-safety-button > span {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+
+  .bcv2-safety-button strong {
+    font-size: 11px;
+  }
+
+  .bcv2-safety-button small {
+    font-size: 9px;
+  }
+
+  .bcv2-bottom-grid {
+    grid-template-columns: minmax(0, 1.7fr) minmax(360px, 0.95fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .bcv2-health-panel,
+  .bcv2-schedule-panel {
+    min-height: 118px;
+    padding: 15px 16px;
+  }
+
+  .bcv2-health-grid {
+    gap: 12px;
+  }
+
+  .bcv2-health-item {
+    gap: 9px;
+  }
+
+  .bcv2-health-item strong {
+    font-size: 10px;
+  }
+
+  .bcv2-health-item span {
+    font-size: 9px;
+  }
+
+  .bcv2-schedule-lines {
+    gap: 8px;
+  }
+
+  .bcv2-schedule-lines div {
+    gap: 14px;
+  }
+
+  .bcv2-schedule-lines strong {
+    min-width: 52px;
+    font-size: 11px;
+  }
+
+  .bcv2-schedule-lines span {
+    font-size: 9px;
+  }
+
+  .bcv2-manage-button {
+    min-height: 38px;
+    padding: 0 13px;
+    font-size: 9px;
+  }
+}
+
+/* Keep the dashboard compact enough for common 1366px laptop screens. */
+@media (min-width: 901px) and (max-width: 1366px) {
+  .bcv2-shell {
+    width: min(1280px, calc(100% - 28px));
+    padding-top: 18px;
+  }
+
+  .bcv2-header {
+    grid-template-columns: minmax(300px, 1fr) auto minmax(330px, 1fr);
+  }
+
+  .bcv2-kpi {
+    min-height: 108px;
+  }
+
+  .bcv2-room-panel,
+  .bcv2-alert-panel,
+  .bcv2-safety-panel {
+    min-height: 252px;
+  }
+}
+
+/* Mobile follows the reference hierarchy: status first, details second. */
+@media (max-width: 900px) {
+  .bcv2-shell {
+    width: min(100% - 18px, 720px);
+    padding: 10px 0 28px;
+  }
+
+  .bcv2-header {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .bcv2-brand h1 {
+    font-size: 18px;
+  }
+
+  .bcv2-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 9px;
+  }
+
+  .bcv2-kpi {
+    min-height: 96px;
+    padding: 12px;
+  }
+
+  .bcv2-kpi-copy > span {
+    font-size: 9px;
+  }
+
+  .bcv2-kpi-copy strong {
+    font-size: 17px;
+  }
+
+  .bcv2-kpi-copy small {
+    font-size: 8px;
+  }
+
+  .bcv2-main-grid,
+  .bcv2-bottom-grid {
+    gap: 9px;
+    margin-top: 9px;
+  }
+
+  .bcv2-room-panel,
+  .bcv2-alert-panel,
+  .bcv2-safety-panel,
+  .bcv2-health-panel,
+  .bcv2-schedule-panel {
+    padding: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mws-weather-sun,
+  .mws-weather-cloud,
+  .mws-weather-moon,
+  .mws-weather-rain,
+  .mws-weather-lightning {
+    animation: none !important;
+  }
+}
