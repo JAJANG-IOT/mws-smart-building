@@ -1,0 +1,242 @@
+/* Live room timer dock — compact NOC visibility without crowding the room panels. */
+.mws-room-timer-dock {
+  position: fixed;
+  z-index: 860;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: min(760px, calc(100vw - 170px));
+  transform: translateX(-50%);
+  border: 1px solid rgba(120, 181, 216, .16);
+  border-radius: 18px;
+  color: #eaf1f5;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(82, 157, 201, .09), transparent 34%),
+    linear-gradient(180deg, rgba(14, 35, 49, .985), rgba(9, 24, 34, .99));
+  box-shadow:
+    0 20px 55px rgba(0, 0, 0, .38),
+    inset 0 1px 0 rgba(255, 255, 255, .025);
+  overflow: hidden;
+}
+
+.mws-room-timer-summary {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mws-room-timer-summary > span:nth-child(2) {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.mws-room-timer-summary strong {
+  color: #e7eef3;
+  font: 800 10px/1.2 var(--mws-font-heading, "Plus Jakarta Sans", system-ui, sans-serif);
+}
+
+.mws-room-timer-summary small {
+  color: #718798;
+  font-size: 8px;
+}
+
+.mws-room-timer-summary > svg { color: #718b9c; }
+
+.mws-room-timer-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #647684;
+  box-shadow: 0 0 0 4px rgba(100, 118, 132, .06);
+}
+
+.mws-room-timer-live-dot.is-active {
+  background: #70c17f;
+  box-shadow: 0 0 0 4px rgba(91, 172, 105, .08), 0 0 14px rgba(91, 172, 105, .18);
+}
+
+.mws-room-timer-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  padding: 0 9px 9px;
+}
+
+.mws-room-timer-item {
+  min-width: 0;
+  min-height: 58px;
+  padding: 8px 9px;
+  border: 1px solid rgba(255, 255, 255, .045);
+  border-radius: 13px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .021), rgba(255, 255, 255, .009));
+}
+
+.mws-room-timer-item.is-active {
+  border-color: rgba(96, 183, 111, .12);
+  background:
+    radial-gradient(circle at 8% 50%, rgba(82, 171, 99, .07), transparent 32%),
+    linear-gradient(180deg, rgba(255, 255, 255, .021), rgba(255, 255, 255, .009));
+}
+
+.mws-room-timer-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  color: #84c7eb;
+  background: rgba(54, 126, 168, .075);
+}
+
+.mws-room-timer-item.is-active .mws-room-timer-icon {
+  color: #82cc8d;
+  background: rgba(62, 137, 74, .075);
+}
+
+.mws-room-timer-copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.mws-room-timer-copy strong {
+  overflow: hidden;
+  color: #dce7ed;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mws-room-timer-copy small {
+  overflow: hidden;
+  color: #718697;
+  font-size: 7.8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mws-room-timer-progress {
+  width: 100%;
+  height: 3px;
+  margin-top: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .04);
+}
+
+.mws-room-timer-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #5aab6b, #83ca8e);
+  transition: width 1s linear;
+}
+
+.mws-room-timer-value {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.mws-room-timer-value b {
+  color: #b8c8d2;
+  font: 800 12px/1 var(--mws-font-mono, "SFMono-Regular", Consolas, monospace);
+  letter-spacing: -.035em;
+}
+
+.mws-room-timer-item.is-active .mws-room-timer-value b { color: #91d39a; }
+
+.mws-room-timer-value span {
+  color: #67b878;
+  font-size: 6.5px;
+  font-weight: 850;
+  letter-spacing: .11em;
+}
+
+.mws-room-timer-item.is-missing {
+  opacity: .65;
+}
+
+.mws-room-timer-dock.is-collapsed {
+  width: min(270px, calc(100vw - 90px));
+}
+
+@media (max-width: 760px) {
+  .mws-room-timer-dock {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 54px);
+    width: calc(100vw - 20px);
+    border-radius: 16px;
+  }
+
+  .mws-room-timer-list {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 0 7px 7px;
+  }
+
+  .mws-room-timer-item {
+    min-height: 66px;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 7px;
+    padding: 8px;
+  }
+
+  .mws-room-timer-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+  }
+
+  .mws-room-timer-value {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-items: start;
+    padding-left: 37px;
+  }
+
+  .mws-room-timer-value b { font-size: 13px; }
+  .mws-room-timer-copy small { white-space: normal; line-height: 1.25; }
+
+  .mws-room-timer-dock.is-collapsed {
+    width: min(245px, calc(100vw - 78px));
+  }
+}
+
+@media (max-width: 390px) {
+  .mws-room-timer-list {
+    grid-template-columns: 1fr;
+  }
+
+  .mws-room-timer-item {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    min-height: 56px;
+  }
+
+  .mws-room-timer-value {
+    grid-column: auto;
+    grid-row: auto;
+    justify-items: end;
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mws-room-timer-progress i { transition: none; }
+}
