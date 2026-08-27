@@ -16,6 +16,7 @@ import './styles/v2-room-uniformity.css'
 import './styles/v2-mobile-room-control.css'
 import './styles/v2-mobile-shell-refinement.css'
 import './styles/v2-room-timer-placement.css'
+import './styles/v2-alert-center-mobile-polish.css'
 
 type ViewName = 'building' | 'it-room' | 'makerspace'
 
