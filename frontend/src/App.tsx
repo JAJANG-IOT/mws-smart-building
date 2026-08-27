@@ -4,6 +4,7 @@ import { AutomationSettingsLauncher } from './components/AutomationSettingsLaunc
 import { OvertimeRequestBridge } from './components/OvertimeRequestBridge'
 import { OvertimeRequestCenter } from './components/OvertimeRequestCenter'
 import { RoomTimerDock } from './components/RoomTimerDock'
+import { RoomUserProtectedBoundary } from './components/RoomUserProtectedBoundary'
 import { resolveDashboardAccess } from './config/dashboardAccess'
 import { useHass } from './ha/HassContext'
 import AccessPendingV2 from './pages/AccessPendingV2'
@@ -69,7 +70,9 @@ function App() {
   if (access.role === 'room-user') {
     return (
       <>
-        <RoomUserDashboardV2 room={access.room} />
+        <RoomUserProtectedBoundary>
+          <RoomUserDashboardV2 room={access.room} />
+        </RoomUserProtectedBoundary>
         <OvertimeRequestBridge />
       </>
     )
