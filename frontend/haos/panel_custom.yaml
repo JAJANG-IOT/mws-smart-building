@@ -1,12 +1,21 @@
-# Junior High Building Control - Beta v1.1 fullscreen fix
-# Add this block to /config/configuration.yaml in Home Assistant.
+# Junior High Building Control - V2 role-routing reference
+# Add this block to /config/configuration.yaml in Home Assistant when V2 is
+# ready for HAOS testing.
 #
 # Required files:
 # /config/www/mws-building/mws-building-panel.js
 # /config/www/mws/dist/mws-global.js
 #
-# Beta remains intentionally admin-only. User-specific routing will be added
-# after the real Home Assistant / Companion App beta is confirmed stable.
+# V2 allows non-admin users to open the panel because React now routes the
+# signed-in Home Assistant user to either NOC/Admin, an assigned room-user
+# dashboard, or a locked/unassigned screen. Admin/owner accounts always route
+# to NOC/Admin. Non-admin room assignments live in:
+# frontend/src/config/dashboardAccess.ts
+#
+# IMPORTANT: UI routing controls what the MWS panel exposes; it is not a
+# substitute for backend authorization of Home Assistant entities/services.
+# Room-user actions should continue to use narrowly scoped backend scripts and
+# Home Assistant permissions/policies where applicable.
 #
 # Change the ?v= cache-buster whenever replacing the JavaScript panel bundle.
 
@@ -15,6 +24,6 @@ panel_custom:
     url_path: mws-building
     sidebar_title: MWS Smart Building
     sidebar_icon: mdi:office-building-cog
-    module_url: /local/mws-building/mws-building-panel.js?v=20260824-1535-beta1.1
+    module_url: /local/mws-building/mws-building-panel.js?v=20260827-v2-role1
     embed_iframe: true
-    require_admin: true
+    require_admin: false
