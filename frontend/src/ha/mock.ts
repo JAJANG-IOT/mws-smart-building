@@ -26,7 +26,6 @@ const dailyForecast = [
   { datetime: forecastIso(4), condition: 'partlycloudy', temperature: 32.2, templow: 26.8, precipitation_probability: 70 },
   { datetime: forecastIso(5), condition: 'partlycloudy', temperature: 32.3, templow: 27.1, precipitation_probability: 12 },
   { datetime: forecastIso(6), condition: 'partlycloudy', temperature: 32.2, templow: 26.9, precipitation_probability: 30 },
-  { datetime: forecastIso(7), condition: 'partlycloudy', temperature: 32.2, templow: 26.9, precipitation_probability: 30 },
   { datetime: forecastIso(7), condition: 'partlycloudy', temperature: 33.0, templow: 27.6, precipitation_probability: 44 },
 ]
 
