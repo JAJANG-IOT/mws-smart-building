@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AlertCenterLauncher } from './components/AlertCenterLauncher'
 import { AutomationSettingsLauncher } from './components/AutomationSettingsLauncher'
 import { RoomTimerDock } from './components/RoomTimerDock'
 import BuildingControlV2 from './pages/BuildingControlV2'
@@ -57,6 +58,7 @@ function App() {
   return (
     <>
       {page}
+      {view === 'building' && <AlertCenterLauncher />}
       {view === 'it-room' && <RoomTimerDock room="it-room" />}
       {view === 'makerspace' && <RoomTimerDock room="makerspace" />}
       <AutomationSettingsLauncher />
