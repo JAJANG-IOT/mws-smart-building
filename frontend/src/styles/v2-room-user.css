@@ -1,0 +1,596 @@
+/* Room User / Teacher / Staff dashboard — intentionally simpler than NOC/Admin. */
+.ruv2-app {
+  min-height: 100dvh;
+  color: #eaf1f5;
+  background:
+    radial-gradient(circle at 50% -18%, rgba(68, 145, 184, .08), transparent 32%),
+    #07151f;
+}
+
+.ruv2-shell {
+  width: min(1240px, calc(100vw - 38px));
+  margin: 0 auto;
+  padding: 18px 0 34px;
+}
+
+.ruv2-header,
+.ruv2-hero,
+.ruv2-panel,
+.ruv2-policy-note,
+.ruv2-status-pill {
+  border: 1px solid rgba(117, 174, 207, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .018);
+}
+
+.ruv2-header {
+  min-height: 86px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: linear-gradient(180deg, rgba(15, 37, 51, .98), rgba(10, 28, 40, .98));
+}
+
+.ruv2-title {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.ruv2-room-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 1px solid rgba(99, 177, 220, .18);
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  color: #85c9ec;
+  background: rgba(38, 100, 134, .14);
+}
+
+.ruv2-title > div > span {
+  display: block;
+  margin-bottom: 4px;
+  color: #6fa8c9;
+  font: 800 8px/1.2 var(--mws-font-body, system-ui, sans-serif);
+  letter-spacing: .14em;
+}
+
+.ruv2-title h1 {
+  margin: 0;
+  color: #f1f6f8;
+  font: 800 28px/1 var(--mws-font-heading, system-ui, sans-serif);
+  letter-spacing: -.045em;
+}
+
+.ruv2-preview-chip {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(91, 168, 210, .19);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  color: #91cae9;
+  background: rgba(39, 101, 137, .12);
+  font-size: 8px;
+  font-weight: 800;
+}
+
+.ruv2-hero {
+  margin-top: 12px;
+  min-height: 170px;
+  padding: 22px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  overflow: hidden;
+  position: relative;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(77, 155, 194, .09), transparent 34%),
+    linear-gradient(180deg, #0d2432, #0a1d29);
+}
+
+.ruv2-hero.is-ready {
+  border-color: rgba(91, 179, 108, .15);
+  background:
+    radial-gradient(circle at 10% 22%, rgba(70, 158, 87, .15), transparent 36%),
+    radial-gradient(circle at 92% 20%, rgba(82, 171, 104, .06), transparent 34%),
+    linear-gradient(180deg, #0e2930, #0a2027);
+}
+
+.ruv2-hero.is-closed {
+  border-color: rgba(215, 103, 91, .16);
+  background:
+    radial-gradient(circle at 10% 22%, rgba(173, 66, 58, .14), transparent 36%),
+    linear-gradient(180deg, #24222a, #181d25);
+}
+
+.ruv2-hero-status {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ruv2-hero-icon {
+  width: 62px;
+  height: 62px;
+  flex: 0 0 62px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  color: #8bcf96;
+  background: rgba(59, 137, 74, .12);
+  box-shadow: 0 0 34px rgba(66, 148, 81, .08);
+}
+
+.ruv2-hero.is-closed .ruv2-hero-icon {
+  color: #eb8a7f;
+  background: rgba(139, 54, 48, .12);
+}
+
+.ruv2-hero-status small,
+.ruv2-availability span,
+.ruv2-status-pill small,
+.ruv2-panel-head small,
+.ruv2-schedule-card span {
+  color: #7590a1;
+}
+
+.ruv2-hero-status small {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+
+.ruv2-hero-status h2 {
+  margin: 0;
+  color: #f0f6f8;
+  font: 800 27px/1.05 var(--mws-font-heading, system-ui, sans-serif);
+  letter-spacing: -.045em;
+}
+
+.ruv2-hero-status p {
+  margin: 8px 0 0;
+  color: #91a7b5;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.ruv2-availability {
+  min-width: 250px;
+  padding: 16px 17px;
+  border: 1px solid rgba(255, 255, 255, .045);
+  border-radius: 17px;
+  display: grid;
+  gap: 6px;
+  background: rgba(255, 255, 255, .018);
+}
+
+.ruv2-availability span { font-size: 8px; }
+.ruv2-availability strong { color: #e5eef3; font-size: 13px; }
+
+.ruv2-status-grid {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ruv2-status-pill {
+  min-height: 86px;
+  padding: 13px 14px;
+  border-radius: 18px;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(180deg, rgba(15, 38, 52, .95), rgba(10, 29, 41, .98));
+}
+
+.ruv2-status-pill > span {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #8098a7;
+  background: rgba(255, 255, 255, .025);
+}
+
+.ruv2-status-pill.is-success > span { color: #79c888; background: rgba(64, 141, 78, .09); }
+.ruv2-status-pill.is-info > span { color: #7ec3e8; background: rgba(53, 126, 166, .10); }
+.ruv2-status-pill.is-warning > span { color: #d9b04f; background: rgba(130, 95, 28, .10); }
+
+.ruv2-status-pill > div {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.ruv2-status-pill small { font-size: 8px; }
+.ruv2-status-pill strong { overflow: hidden; color: #e8f0f4; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+
+.ruv2-main-grid {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(340px, .75fr);
+  gap: 10px;
+}
+
+.ruv2-panel {
+  min-height: 275px;
+  padding: 14px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(14, 36, 50, .97), rgba(9, 27, 39, .99));
+}
+
+.ruv2-panel-head {
+  min-height: 42px;
+  display: flex;
+  align-items: flex-start;
+}
+
+.ruv2-panel-head > div { display: grid; gap: 3px; }
+.ruv2-panel-head span { color: #e2ecf1; font-size: 10px; font-weight: 900; }
+.ruv2-panel-head small { font-size: 8px; }
+
+.ruv2-control-list { display: grid; gap: 8px; }
+
+.ruv2-control-row,
+.ruv2-readonly-row,
+.ruv2-overtime-button {
+  width: 100%;
+  min-height: 66px;
+  border: 1px solid rgba(255, 255, 255, .045);
+  border-radius: 15px;
+  color: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .024), rgba(255, 255, 255, .010));
+}
+
+.ruv2-control-row {
+  padding: 9px 11px;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+}
+
+.ruv2-control-row.is-on {
+  border-color: rgba(91, 170, 208, .12);
+  background:
+    radial-gradient(circle at 8% 50%, rgba(60, 140, 181, .07), transparent 28%),
+    linear-gradient(180deg, rgba(255, 255, 255, .024), rgba(255, 255, 255, .010));
+}
+
+.ruv2-control-row:disabled { opacity: .52; cursor: not-allowed; }
+
+.ruv2-control-icon,
+.ruv2-readonly-row > span {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #7f9cab;
+  background: rgba(255, 255, 255, .025);
+}
+
+.ruv2-control-row.is-on .ruv2-control-icon { color: #82c8eb; background: rgba(55, 129, 169, .10); }
+
+.ruv2-control-copy,
+.ruv2-readonly-row > div {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.ruv2-control-copy strong,
+.ruv2-readonly-row strong,
+.ruv2-overtime-button strong { color: #e6eef2; font-size: 10px; }
+.ruv2-control-copy small,
+.ruv2-readonly-row small,
+.ruv2-overtime-button small { color: #758b99; font-size: 8px; line-height: 1.35; }
+
+.ruv2-switch {
+  width: 44px;
+  height: 25px;
+  padding: 3px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  background: #1a3544;
+  transition: background .18s ease;
+}
+
+.ruv2-switch i {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #8a9ba7;
+  transform: translateX(0);
+  transition: transform .18s ease, background .18s ease;
+}
+
+.ruv2-switch.is-on { background: #276c48; }
+.ruv2-switch.is-on i { background: #78ce8d; transform: translateX(19px); }
+
+.ruv2-busy { position: absolute; right: 62px; color: #8ec7e6; font-weight: 900; }
+
+.ruv2-readonly-row {
+  padding: 9px 11px;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.ruv2-readonly-row > span { color: #7ec1e7; }
+.ruv2-readonly-row b { color: #8fc9e9; font-size: 8px; letter-spacing: .06em; }
+
+.ruv2-schedule-card {
+  display: grid;
+  gap: 8px;
+}
+
+.ruv2-schedule-card > div {
+  min-height: 48px;
+  padding: 0 11px;
+  border-bottom: 1px solid rgba(255, 255, 255, .04);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ruv2-schedule-card span { font-size: 8px; }
+.ruv2-schedule-card strong { color: #e5edf2; font-size: 10px; text-align: right; }
+
+.ruv2-overtime-button {
+  margin-top: 12px;
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  color: #a9d6b2;
+  border-color: rgba(86, 166, 103, .14);
+  background:
+    radial-gradient(circle at 10% 50%, rgba(67, 145, 82, .08), transparent 30%),
+    linear-gradient(180deg, rgba(255, 255, 255, .022), rgba(255, 255, 255, .010));
+  cursor: pointer;
+}
+
+.ruv2-overtime-button > span { display: grid; gap: 4px; }
+.ruv2-overtime-button:disabled { opacity: .48; cursor: not-allowed; }
+
+.ruv2-policy-note {
+  margin-top: 10px;
+  min-height: 68px;
+  padding: 13px 15px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #82a9bd;
+  background: rgba(15, 37, 50, .58);
+}
+
+.ruv2-policy-note > div { display: grid; gap: 4px; }
+.ruv2-policy-note strong { color: #b9cbd5; font-size: 9px; }
+.ruv2-policy-note span { color: #708795; font-size: 8px; line-height: 1.4; }
+
+.ruv2-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 1900;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 30px));
+  padding: 11px 14px;
+  border: 1px solid rgba(109, 174, 211, .18);
+  border-radius: 13px;
+  color: #d8e8f0;
+  background: #102a39;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .38);
+  font-size: 9px;
+}
+
+.ruv2-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1800;
+  padding: 20px;
+  display: grid;
+  place-items: center;
+  background: rgba(2, 8, 13, .72);
+  backdrop-filter: blur(13px) saturate(92%);
+}
+
+.ruv2-dialog {
+  width: min(500px, 100%);
+  overflow: hidden;
+  border: 1px solid rgba(112, 174, 209, .16);
+  border-radius: 23px;
+  color: #eaf1f5;
+  background: linear-gradient(180deg, #102532, #0a1c27);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .46);
+}
+
+.ruv2-dialog header {
+  min-height: 82px;
+  padding: 13px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, .05);
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 11px;
+}
+
+.ruv2-dialog-icon,
+.ruv2-dialog header > button {
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(103, 169, 207, .15);
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: #83c1e3;
+  background: rgba(35, 87, 115, .16);
+}
+
+.ruv2-dialog header > button { padding: 0; cursor: pointer; color: #8ea1ae; background: rgba(255, 255, 255, .025); }
+.ruv2-dialog header > div { min-width: 0; }
+.ruv2-dialog header span { color: #6fa8c8; font-size: 8px; font-weight: 900; letter-spacing: .13em; }
+.ruv2-dialog h2 { margin: 3px 0 0; color: #eef4f7; font: 800 20px/1.1 var(--mws-font-heading, system-ui, sans-serif); letter-spacing: -.035em; }
+.ruv2-dialog header small { display: block; margin-top: 3px; color: #7b91a0; font-size: 8px; }
+
+.ruv2-dialog-body { padding: 13px; display: grid; gap: 10px; }
+
+.ruv2-request-summary,
+.ruv2-field,
+.ruv2-request-note {
+  min-height: 62px;
+  padding: 11px 12px;
+  border: 1px solid rgba(255, 255, 255, .045);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .014);
+}
+
+.ruv2-request-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ruv2-request-summary span,
+.ruv2-field > span { color: #758c9b; font-size: 8px; }
+.ruv2-request-summary strong { color: #e3edf2; font-size: 11px; }
+
+.ruv2-field { display: grid; align-content: center; gap: 7px; }
+.ruv2-field input,
+.ruv2-field select {
+  min-height: 39px;
+  padding: 0 10px;
+  border: 1px solid rgba(107, 172, 209, .13);
+  border-radius: 10px;
+  color: #e7eff3;
+  background: #0a202d;
+  font: 700 10px/1 var(--mws-font-body, system-ui, sans-serif);
+}
+
+.ruv2-request-note { display: flex; align-items: center; gap: 9px; color: #7ea7b9; }
+.ruv2-request-note span { color: #7d93a1; font-size: 8px; line-height: 1.4; }
+
+.ruv2-dialog footer {
+  padding: 0 13px 13px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ruv2-dialog footer button {
+  min-height: 46px;
+  border: 1px solid rgba(255, 255, 255, .06);
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #adbec8;
+  background: rgba(255, 255, 255, .025);
+  font: 800 9px/1.2 var(--mws-font-body, system-ui, sans-serif);
+  cursor: pointer;
+}
+
+.ruv2-dialog footer button.is-primary {
+  color: #dff2e3;
+  border-color: rgba(86, 170, 105, .22);
+  background: linear-gradient(180deg, rgba(48, 119, 69, .75), rgba(31, 87, 50, .84));
+}
+
+@media (max-width: 900px) {
+  .ruv2-main-grid { grid-template-columns: 1fr; }
+  .ruv2-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .ruv2-shell {
+    width: calc(100vw - 16px);
+    padding: max(8px, env(safe-area-inset-top)) 0 calc(18px + env(safe-area-inset-bottom));
+  }
+
+  .ruv2-header {
+    min-height: 68px;
+    padding: 10px 11px;
+    border-radius: 18px;
+  }
+
+  .ruv2-room-icon { width: 40px; height: 40px; flex-basis: 40px; border-radius: 13px; }
+  .ruv2-title { gap: 9px; }
+  .ruv2-title > div > span { font-size: 6.5px; letter-spacing: .11em; }
+  .ruv2-title h1 { font-size: 21px; }
+  .ruv2-preview-chip { min-height: 28px; padding: 0 9px; font-size: 7px; }
+
+  .ruv2-hero {
+    min-height: 190px;
+    padding: 16px;
+    border-radius: 20px;
+    display: grid;
+    align-content: center;
+    gap: 15px;
+  }
+
+  .ruv2-hero-status { align-items: flex-start; }
+  .ruv2-hero-icon { width: 52px; height: 52px; flex-basis: 52px; border-radius: 17px; }
+  .ruv2-hero-status h2 { font-size: 23px; }
+  .ruv2-hero-status p { max-width: 275px; font-size: 9px; }
+
+  .ruv2-availability { min-width: 0; width: 100%; padding: 12px 13px; border-radius: 14px; }
+
+  .ruv2-status-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .ruv2-status-grid::-webkit-scrollbar { display: none; }
+  .ruv2-status-pill { flex: 0 0 calc((100% - 8px) / 2); min-height: 82px; scroll-snap-align: start; }
+
+  .ruv2-main-grid { gap: 8px; }
+  .ruv2-panel { min-height: 0; padding: 11px; border-radius: 18px; }
+  .ruv2-panel-head { min-height: 39px; }
+
+  .ruv2-control-row,
+  .ruv2-readonly-row,
+  .ruv2-overtime-button { min-height: 68px; }
+
+  .ruv2-policy-note { border-radius: 16px; }
+
+  .ruv2-dialog-backdrop {
+    place-items: end center;
+    padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+  }
+
+  .ruv2-dialog {
+    width: 100%;
+    border-radius: 22px;
+  }
+
+  .ruv2-dialog footer { padding-bottom: max(13px, env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 430px) {
+  .ruv2-preview-chip { display: none; }
+  .ruv2-title h1 { font-size: 20px; }
+  .ruv2-status-pill { flex-basis: calc((100% - 8px) / 2); }
+  .ruv2-dialog footer { grid-template-columns: 1fr; }
+}
