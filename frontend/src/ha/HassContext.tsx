@@ -28,6 +28,14 @@ export function HassProvider({ children, hass: injectedHass }: HassProviderProps
   )
 }
 
+export function HassValueProvider({ children, value }: PropsWithChildren<{ value: HassContextValue }>) {
+  return (
+    <HassContext.Provider value={value}>
+      {children}
+    </HassContext.Provider>
+  )
+}
+
 export function useHass() {
   return useContext(HassContext)
 }
