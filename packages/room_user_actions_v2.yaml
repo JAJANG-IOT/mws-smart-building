@@ -1,0 +1,184 @@
+# MWS Smart Building - Room User Actions V2
+# =============================================================================
+# Protected service layer for Teacher / Staff room controls.
+#
+# IMPORTANT:
+# - React Room User dashboards should call these scripts instead of controlling
+#   physical switches directly.
+# - Each script checks the Home Assistant user context against a room allowlist.
+# - Force Close / holiday policy always wins.
+# - Turning a light ON is only allowed while the building is in regular hours
+#   or approved room overtime is active.
+# - NOC/Admin approval actions use the NOC allowlist below.
+#
+# Store comma-separated Home Assistant user IDs in the helpers after install.
+# Example: abc123,def456
+# Leave blank to deny access by default.
+# =============================================================================
+
+input_text:
+  mws_noc_user_ids:
+    name: MWS NOC User IDs
+    icon: mdi:shield-account-outline
+    max: 255
+
+  mws_it_room_user_ids:
+    name: MWS IT Room User IDs
+    icon: mdi:account-multiple-outline
+    max: 255
+
+  mws_makerspace_user_ids:
+    name: MWS Makerspace User IDs
+    icon: mdi:account-multiple-outline
+    max: 255
+
+script:
+  mws_room_user_it_lighting:
+    alias: "MWS V2 - Room User IT Lighting"
+    description: "Whitelisted Teacher/Staff lighting action for IT Room."
+    mode: queued
+    max: 10
+    fields:
+      action:
+        name: Action
+        required: true
+        selector:
+          select:
+            options:
+              - "on"
+              - "off"
+    sequence:
+      - variables:
+          caller_id: "{{ this.context.user_id | default('', true) }}"
+          allowlist: "{{ states('input_text.mws_it_room_user_ids') | replace(' ', '') }}"
+          requested_action: "{{ action | default('') | lower }}"
+      - condition: template
+        value_template: "{{ caller_id != '' and caller_id in allowlist.split(',') }}"
+      - condition: state
+        entity_id: input_boolean.school_force_closed
+        state: "off"
+      - condition: template
+        value_template: "{{ not is_state('calendar.school_holidays', 'on') }}"
+      - condition: template
+        value_template: >-
+          {{ requested_action == 'off'
+             or is_state('binary_sensor.school_regular_hours_open', 'on')
+             or is_state('input_boolean.it_room_overtime_enabled', 'on') }}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'on' }}"
+            sequence:
+              - action: switch.turn_on
+                target:
+                  entity_id: switch.it_lamp_switch_zigbee_left
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'off' }}"
+            sequence:
+              - action: switch.turn_off
+                target:
+                  entity_id: switch.it_lamp_switch_zigbee_left
+        default:
+          - stop: "Unsupported IT Room lighting action"
+            error: true
+
+  mws_room_user_makerspace_left_lighting:
+    alias: "MWS V2 - Room User Makerspace Left Lighting"
+    description: "Whitelisted Teacher/Staff left-lighting action for Makerspace."
+    mode: queued
+    max: 10
+    fields:
+      action:
+        name: Action
+        required: true
+        selector:
+          select:
+            options:
+              - "on"
+              - "off"
+    sequence:
+      - variables:
+          caller_id: "{{ this.context.user_id | default('', true) }}"
+          allowlist: "{{ states('input_text.mws_makerspace_user_ids') | replace(' ', '') }}"
+          requested_action: "{{ action | default('') | lower }}"
+      - condition: template
+        value_template: "{{ caller_id != '' and caller_id in allowlist.split(',') }}"
+      - condition: state
+        entity_id: input_boolean.school_force_closed
+        state: "off"
+      - condition: template
+        value_template: "{{ not is_state('calendar.school_holidays', 'on') }}"
+      - condition: template
+        value_template: >-
+          {{ requested_action == 'off'
+             or is_state('binary_sensor.school_regular_hours_open', 'on')
+             or is_state('input_boolean.makerspace_overtime_enabled', 'on') }}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'on' }}"
+            sequence:
+              - action: switch.turn_on
+                target:
+                  entity_id: switch.jh_mkrspace_lamp_sw_left
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'off' }}"
+            sequence:
+              - action: switch.turn_off
+                target:
+                  entity_id: switch.jh_mkrspace_lamp_sw_left
+        default:
+          - stop: "Unsupported Makerspace left-lighting action"
+            error: true
+
+  mws_room_user_makerspace_right_lighting:
+    alias: "MWS V2 - Room User Makerspace Right Lighting"
+    description: "Whitelisted Teacher/Staff right-lighting action for Makerspace."
+    mode: queued
+    max: 10
+    fields:
+      action:
+        name: Action
+        required: true
+        selector:
+          select:
+            options:
+              - "on"
+              - "off"
+    sequence:
+      - variables:
+          caller_id: "{{ this.context.user_id | default('', true) }}"
+          allowlist: "{{ states('input_text.mws_makerspace_user_ids') | replace(' ', '') }}"
+          requested_action: "{{ action | default('') | lower }}"
+      - condition: template
+        value_template: "{{ caller_id != '' and caller_id in allowlist.split(',') }}"
+      - condition: state
+        entity_id: input_boolean.school_force_closed
+        state: "off"
+      - condition: template
+        value_template: "{{ not is_state('calendar.school_holidays', 'on') }}"
+      - condition: template
+        value_template: >-
+          {{ requested_action == 'off'
+             or is_state('binary_sensor.school_regular_hours_open', 'on')
+             or is_state('input_boolean.makerspace_overtime_enabled', 'on') }}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'on' }}"
+            sequence:
+              - action: switch.turn_on
+                target:
+                  entity_id: switch.jh_mkrspace_lamp_sw_right
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'off' }}"
+            sequence:
+              - action: switch.turn_off
+                target:
+                  entity_id: switch.jh_mkrspace_lamp_sw_right
+        default:
+          - stop: "Unsupported Makerspace right-lighting action"
+            error: true
