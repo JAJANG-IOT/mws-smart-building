@@ -5,6 +5,12 @@ const state = (value: string, attributes: Record<string, unknown> = {}): HassEnt
   attributes,
 })
 
+const previewAlertMode = typeof window !== 'undefined'
+  ? new URLSearchParams(window.location.search).get('alerts')
+  : null
+const previewForceClosed = previewAlertMode === 'critical'
+const previewItAutomation = previewAlertMode === 'warning' ? 'Warning' : 'Running'
+
 function forecastIso(dayOffset: number, hour = 12) {
   const date = new Date()
   date.setHours(hour, 0, 0, 0)
@@ -20,6 +26,7 @@ const dailyForecast = [
   { datetime: forecastIso(4), condition: 'partlycloudy', temperature: 32.2, templow: 26.8, precipitation_probability: 70 },
   { datetime: forecastIso(5), condition: 'partlycloudy', temperature: 32.3, templow: 27.1, precipitation_probability: 12 },
   { datetime: forecastIso(6), condition: 'partlycloudy', temperature: 32.2, templow: 26.9, precipitation_probability: 30 },
+  { datetime: forecastIso(7), condition: 'partlycloudy', temperature: 32.2, templow: 26.9, precipitation_probability: 30 },
   { datetime: forecastIso(7), condition: 'partlycloudy', temperature: 33.0, templow: 27.6, precipitation_probability: 44 },
 ]
 
@@ -60,7 +67,7 @@ export const mockHass: HomeAssistantLike = {
   states: {
     'sensor.school_schedule_status': state('School Day'),
     'sensor.school_today_close_time': state('16:00'),
-    'input_boolean.school_force_closed': state('off'),
+    'input_boolean.school_force_closed': state(previewForceClosed ? 'on' : 'off'),
     'calendar.school_holidays': state('off'),
     'binary_sensor.school_regular_hours_open': state('on'),
     'binary_sensor.school_operating_day': state('on'),
@@ -100,7 +107,7 @@ export const mockHass: HomeAssistantLike = {
     }),
 
     'sensor.it_room_operating_mode': state('School Hours'),
-    'sensor.it_room_automation_status': state('Running'),
+    'sensor.it_room_automation_status': state(previewItAutomation),
     'binary_sensor.it_motion_sensor_zigbee_occupancy': state('on'),
     'switch.it_lamp_switch_zigbee_left': state('on'),
     'input_boolean.it_room_ac_expected_state': state('on'),
