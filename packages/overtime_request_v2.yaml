@@ -4,6 +4,12 @@
 # Room users submit a request; NOC/Admin approves or rejects it.
 # Approval writes the existing room overtime end helper and enables overtime.
 # Force Close / holiday conditions always block approval.
+#
+# Authorization is checked from the Home Assistant service-call context:
+# - IT Room submissions must come from input_text.mws_it_room_user_ids
+# - Makerspace submissions must come from input_text.mws_makerspace_user_ids
+# - Approve / Reject must come from input_text.mws_noc_user_ids
+# The allowlist helpers are defined in room_user_actions_v2.yaml.
 # =============================================================================
 
 input_boolean:
@@ -59,7 +65,7 @@ input_text:
 script:
   mws_submit_overtime_request:
     alias: "MWS V2 - Submit overtime request"
-    description: "Room-user entry point. Stores one pending overtime request for NOC/Admin review."
+    description: "Authorized room-user entry point. Stores one pending overtime request for NOC/Admin review."
     mode: queued
     max: 10
     fields:
@@ -96,9 +102,16 @@ script:
           room_value: "{{ room | default('') }}"
           reason_value: "{{ reason | default('Room use extension') }}"
           name_value: "{{ requested_by_name | default('Home Assistant user') }}"
-          id_value: "{{ requested_by_id | default('unknown') }}"
+          caller_id: "{{ this.context.user_id | default('', true) }}"
+          it_allowlist: "{{ states('input_text.mws_it_room_user_ids') | replace(' ', '') }}"
+          makerspace_allowlist: "{{ states('input_text.mws_makerspace_user_ids') | replace(' ', '') }}"
       - condition: template
         value_template: "{{ room_value in ['IT Room', 'Makerspace'] }}"
+      - condition: template
+        value_template: >-
+          {{ caller_id != '' and
+             ((room_value == 'IT Room' and caller_id in it_allowlist.split(','))
+              or (room_value == 'Makerspace' and caller_id in makerspace_allowlist.split(','))) }}
       - condition: state
         entity_id: input_boolean.school_force_closed
         state: "off"
@@ -131,7 +144,7 @@ script:
         target:
           entity_id: input_text.mws_overtime_request_user_id
         data:
-          value: "{{ id_value[:100] }}"
+          value: "{{ caller_id[:100] }}"
       - action: input_text.set_value
         target:
           entity_id: input_text.mws_overtime_request_status
@@ -143,9 +156,14 @@ script:
 
   mws_approve_overtime_request:
     alias: "MWS V2 - Approve overtime request"
-    description: "NOC/Admin approval. Applies the requested end time to the selected room and enables its existing overtime control."
+    description: "Authorized NOC/Admin approval. Applies the requested end time and enables existing room overtime control."
     mode: single
     sequence:
+      - variables:
+          caller_id: "{{ this.context.user_id | default('', true) }}"
+          noc_allowlist: "{{ states('input_text.mws_noc_user_ids') | replace(' ', '') }}"
+      - condition: template
+        value_template: "{{ caller_id != '' and caller_id in noc_allowlist.split(',') }}"
       - condition: state
         entity_id: input_boolean.mws_overtime_request_pending
         state: "on"
@@ -202,9 +220,14 @@ script:
 
   mws_reject_overtime_request:
     alias: "MWS V2 - Reject overtime request"
-    description: "NOC/Admin rejection. Does not change room overtime state."
+    description: "Authorized NOC/Admin rejection. Does not change room overtime state."
     mode: single
     sequence:
+      - variables:
+          caller_id: "{{ this.context.user_id | default('', true) }}"
+          noc_allowlist: "{{ states('input_text.mws_noc_user_ids') | replace(' ', '') }}"
+      - condition: template
+        value_template: "{{ caller_id != '' and caller_id in noc_allowlist.split(',') }}"
       - condition: state
         entity_id: input_boolean.mws_overtime_request_pending
         state: "on"
