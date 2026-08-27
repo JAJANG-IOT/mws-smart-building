@@ -65,6 +65,12 @@
 .ruv2-request-status.is-pending > span:first-child { color: #dfb957; background: rgba(177, 129, 38, .11); }
 .ruv2-request-status.is-pending > b { color: #d8b45d; border-color: rgba(211, 168, 76, .11); background: rgba(154, 113, 32, .07); }
 
+/* The status card already communicates a pending request. Hiding the disabled
+ * duplicate button keeps Today's Access compact, especially on mobile. */
+.ruv2-request-status.is-pending + .ruv2-overtime-button {
+  display: none;
+}
+
 .ruv2-request-status.is-approved {
   border-color: rgba(84, 174, 103, .12);
   background:
