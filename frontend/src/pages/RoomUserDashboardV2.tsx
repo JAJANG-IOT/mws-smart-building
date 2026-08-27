@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { MwsIcon } from '../components/MwsIcon'
+import { TimePickerDialog } from '../components/TimePickerDialog'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
 import { entityState, isOn } from '../ha/selectors'
@@ -9,11 +10,41 @@ type RoomKind = 'it-room' | 'makerspace'
 type BusyControl = 'light' | 'left' | 'right' | null
 
 const healthyAutomationStates = ['Active', 'Running', 'Bright Grace', 'Closed Lock', 'Manual Choice']
+const overtimeReasons = [
+  'Lesson / activity extension',
+  'Robotics Club',
+  'Meeting',
+  'Maintenance',
+  'Other',
+]
 
 function formatTime(value: string, fallback = '—') {
   if (!value || ['unknown', 'unavailable', '00:00:00'].includes(value.toLowerCase())) return fallback
   const match = value.match(/(\d{1,2}):(\d{2})/)
   return match ? `${match[1].padStart(2, '0')}:${match[2]}` : value
+}
+
+function timeToMinutes(value: string) {
+  const match = value.match(/(\d{1,2}):(\d{2})/)
+  if (!match) return null
+  return Number(match[1]) * 60 + Number(match[2])
+}
+
+function extensionMinutes(from: string, to: string) {
+  const start = timeToMinutes(from)
+  const end = timeToMinutes(to)
+  if (start === null || end === null) return null
+  return end - start
+}
+
+function formatExtension(minutes: number | null) {
+  if (minutes === null) return 'Select requested end time'
+  if (minutes <= 0) return 'Choose a time after current availability'
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours && rest) return `+${hours}h ${rest}m extension`
+  if (hours) return `+${hours}h extension`
+  return `+${rest}m extension`
 }
 
 function ToggleRow({
@@ -68,54 +99,97 @@ function OvertimeRequestDialog({
   onClose: () => void
   onSubmit: (endTime: string, reason: string) => void
 }) {
-  const [endTime, setEndTime] = useState('18:00')
-  const [reason, setReason] = useState('Lesson / activity extension')
+  const currentMinutes = timeToMinutes(currentClose)
+  const defaultEnd = currentMinutes === null
+    ? '18:00'
+    : `${String(Math.min(23, Math.floor(currentMinutes / 60) + 2)).padStart(2, '0')}:${String(currentMinutes % 60).padStart(2, '0')}`
+  const [endTime, setEndTime] = useState(defaultEnd)
+  const [reason, setReason] = useState(overtimeReasons[0])
+  const [timePickerOpen, setTimePickerOpen] = useState(false)
+  const extension = extensionMinutes(currentClose, endTime)
+  const canSubmit = extension === null ? Boolean(endTime) : extension > 0
 
   return (
-    <div className="ruv2-dialog-backdrop" role="presentation" onMouseDown={onClose}>
-      <section className="ruv2-dialog" role="dialog" aria-modal="true" aria-label={`${roomName} overtime request`} onMouseDown={(event) => event.stopPropagation()}>
-        <header>
-          <span className="ruv2-dialog-icon"><MwsIcon name="overtime" size={21} /></span>
-          <div><span>ROOM REQUEST</span><h2>Request Overtime</h2><small>{roomName}</small></div>
-          <button type="button" aria-label="Close request" onClick={onClose}><MwsIcon name="close" size={19} /></button>
-        </header>
+    <>
+      <div className="ruv2-dialog-backdrop" role="presentation" onMouseDown={onClose}>
+        <section className="ruv2-dialog" role="dialog" aria-modal="true" aria-label={`${roomName} overtime request`} onMouseDown={(event) => event.stopPropagation()}>
+          <header>
+            <span className="ruv2-dialog-icon"><MwsIcon name="overtime" size={21} /></span>
+            <div><span>ROOM REQUEST</span><h2>Request Overtime</h2><small>{roomName}</small></div>
+            <button type="button" aria-label="Close request" onClick={onClose}><MwsIcon name="close" size={19} /></button>
+          </header>
 
-        <div className="ruv2-dialog-body">
-          <div className="ruv2-request-summary">
-            <span>Normal availability</span>
-            <strong>Until {currentClose}</strong>
+          <div className="ruv2-dialog-body">
+            <div className="ruv2-request-overview">
+              <div>
+                <span>Available now</span>
+                <strong>{currentClose}</strong>
+                <small>Current approved end</small>
+              </div>
+              <span className="ruv2-request-arrow"><MwsIcon name="chevronRight" size={18} /></span>
+              <div className={canSubmit ? 'is-requested' : 'is-invalid'}>
+                <span>Request until</span>
+                <strong>{endTime}</strong>
+                <small>{formatExtension(extension)}</small>
+              </div>
+            </div>
+
+            <div className="ruv2-field-group">
+              <span className="ruv2-field-label">Need room until</span>
+              <button className="ruv2-time-select" type="button" onClick={() => setTimePickerOpen(true)}>
+                <span className="ruv2-time-select-icon"><MwsIcon name="clock" size={18} /></span>
+                <span><small>Requested end time</small><strong>{endTime}</strong></span>
+                <MwsIcon name="chevronRight" size={16} />
+              </button>
+            </div>
+
+            <div className="ruv2-field-group">
+              <span className="ruv2-field-label">Reason</span>
+              <div className="ruv2-reason-grid">
+                {overtimeReasons.map((option) => (
+                  <button
+                    className={reason === option ? 'is-selected' : ''}
+                    key={option}
+                    type="button"
+                    aria-pressed={reason === option}
+                    onClick={() => setReason(option)}
+                  >
+                    {reason === option && <MwsIcon name="check" size={13} />}
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="ruv2-request-note">
+              <MwsIcon name="shield" size={16} />
+              <span>This sends a room-use request only. Building safety and NOC automation controls remain protected.</span>
+            </div>
           </div>
 
-          <label className="ruv2-field">
-            <span>Need room until</span>
-            <input type="time" value={endTime} step={300} onChange={(event) => setEndTime(event.target.value)} />
-          </label>
+          <footer>
+            <button type="button" onClick={onClose}>Cancel</button>
+            <button className="is-primary" type="button" disabled={!canSubmit} onClick={() => onSubmit(endTime, reason)}>
+              <MwsIcon name="check" size={16} /> Send Request
+            </button>
+          </footer>
+        </section>
+      </div>
 
-          <label className="ruv2-field">
-            <span>Reason</span>
-            <select value={reason} onChange={(event) => setReason(event.target.value)}>
-              <option>Lesson / activity extension</option>
-              <option>Robotics Club</option>
-              <option>Meeting</option>
-              <option>Maintenance</option>
-              <option>Other</option>
-            </select>
-          </label>
-
-          <div className="ruv2-request-note">
-            <MwsIcon name="shield" size={16} />
-            <span>This sends a room-use request. It does not expose NOC safety or automation controls.</span>
-          </div>
-        </div>
-
-        <footer>
-          <button type="button" onClick={onClose}>Cancel</button>
-          <button className="is-primary" type="button" onClick={() => onSubmit(endTime, reason)}>
-            <MwsIcon name="check" size={16} /> Send Request
-          </button>
-        </footer>
-      </section>
-    </div>
+      {timePickerOpen && (
+        <TimePickerDialog
+          title="Overtime End"
+          subtitle={`Choose when ${roomName} access should end`}
+          value={endTime}
+          tone="gold"
+          onCancel={() => setTimePickerOpen(false)}
+          onConfirm={(value) => {
+            setEndTime(value)
+            setTimePickerOpen(false)
+          }}
+        />
+      )}
+    </>
   )
 }
 
@@ -141,7 +215,11 @@ export default function RoomUserDashboardV2({ room }: { room: RoomKind }) {
   const operatingMode = entityState(hass, isItRoom ? entities.itRoom.operatingMode : entities.makerspace.operatingMode, 'School Hours')
   const automation = entityState(hass, isItRoom ? entities.itRoom.automationStatus : entities.makerspace.automationStatus, 'Active')
   const healthy = healthyAutomationStates.includes(automation)
-  const roomReady = schoolOpen && healthy && !forceClosed
+  const overtimeEnabled = isOn(hass, isItRoom ? entities.itRoom.overtimeEnabled : entities.makerspace.overtimeEnabled)
+  const overtimeEnd = formatTime(entityState(hass, isItRoom ? entities.itRoom.overtimeEnd : entities.makerspace.overtimeEnd, '18:00:00'), '18:00')
+  const roomAvailable = (schoolOpen || overtimeEnabled) && !forceClosed && !holiday
+  const roomReady = roomAvailable && healthy
+  const availableUntil = overtimeEnabled ? overtimeEnd : closeTime
 
   const itOccupancyAvailable = Boolean(hass.states[entities.itRoom.occupancy])
   const occupied = isOn(hass, entities.itRoom.occupancy)
@@ -198,9 +276,10 @@ export default function RoomUserDashboardV2({ room }: { room: RoomKind }) {
     if (forceClosed) return 'Building safety override is active'
     if (holiday) return 'School holiday schedule is active'
     if (!healthy) return 'Room automation needs attention'
+    if (overtimeEnabled) return `Approved overtime is active until ${overtimeEnd}`
     if (!schoolOpen) return 'Room is outside normal operating hours'
     return 'Room is ready for scheduled use'
-  }, [forceClosed, healthy, holiday, schoolOpen])
+  }, [forceClosed, healthy, holiday, overtimeEnabled, overtimeEnd, schoolOpen])
 
   return (
     <div className="ruv2-app">
@@ -218,9 +297,16 @@ export default function RoomUserDashboardV2({ room }: { room: RoomKind }) {
             <span className="ruv2-hero-icon"><MwsIcon name={roomReady ? 'check' : forceClosed ? 'power' : 'shield'} size={27} /></span>
             <div><small>{roomReady ? 'ROOM IS READY' : forceClosed ? 'ROOM CLOSED' : 'ROOM STATUS'}</small><h2>{roomReady ? 'Ready to use' : forceClosed ? 'Temporarily unavailable' : scheduleStatus}</h2><p>{roomSummary}</p></div>
           </div>
-          <div className="ruv2-availability">
-            <span>Today</span>
-            <strong>{schoolOpen ? `Available until ${closeTime}` : 'Not currently available'}</strong>
+          <div className="ruv2-hero-side">
+            <div className="ruv2-availability">
+              <span>{overtimeEnabled ? 'OVERTIME ACCESS' : 'AVAILABLE TODAY'}</span>
+              <strong>{roomAvailable ? `Until ${availableUntil}` : 'Not currently available'}</strong>
+              <small>{overtimeEnabled ? 'Approved extended access' : 'Protected school schedule'}</small>
+            </div>
+            <div className="ruv2-mode-card">
+              <span><MwsIcon name="schedule" size={17} /></span>
+              <div><small>Room mode</small><strong>{operatingMode}</strong></div>
+            </div>
           </div>
         </section>
 
@@ -230,21 +316,21 @@ export default function RoomUserDashboardV2({ room }: { room: RoomKind }) {
               <StatusPill icon="occupancy" label="Occupancy" value={itOccupancyAvailable ? (occupied ? 'Occupied' : 'Clear') : 'Unavailable'} tone={itOccupancyAvailable ? 'success' : 'warning'} />
               <StatusPill icon="light" label="Lighting" value={itLight ? 'On' : 'Off'} tone={itLight ? 'info' : 'neutral'} />
               <StatusPill icon="snow" label="Air Conditioner" value={acExpected ? 'Auto · On' : 'Auto · Off'} tone={acExpected ? 'info' : 'neutral'} />
-              <StatusPill icon="schedule" label="Room Mode" value={operatingMode} tone="success" />
+              <StatusPill icon="overtime" label="Overtime" value={overtimeEnabled ? `Until ${overtimeEnd}` : 'Off'} tone={overtimeEnabled ? 'warning' : 'neutral'} />
             </>
           ) : (
             <>
               <StatusPill icon="light" label="Left Lighting" value={leftOn ? 'On' : 'Off'} tone={leftOn ? 'info' : 'neutral'} />
               <StatusPill icon="light" label="Right Lighting" value={rightOn ? 'On' : 'Off'} tone={rightOn ? 'info' : 'neutral'} />
               <StatusPill icon="weather" label="Natural Light" value={naturalLight} tone="success" />
-              <StatusPill icon="schedule" label="Room Mode" value={operatingMode} tone="success" />
+              <StatusPill icon="overtime" label="Overtime" value={overtimeEnabled ? `Until ${overtimeEnd}` : 'Off'} tone={overtimeEnabled ? 'warning' : 'neutral'} />
             </>
           )}
         </section>
 
         <section className="ruv2-main-grid">
           <article className="ruv2-panel ruv2-controls">
-            <div className="ruv2-panel-head"><div><span>QUICK CONTROLS</span><small>Only room controls available to you</small></div></div>
+            <div className="ruv2-panel-head"><div><span>QUICK CONTROLS</span><small>Simple controls available for this room</small></div></div>
             <div className="ruv2-control-list">
               {isItRoom ? (
                 <>
@@ -289,15 +375,15 @@ export default function RoomUserDashboardV2({ room }: { room: RoomKind }) {
           </article>
 
           <article className="ruv2-panel ruv2-schedule-panel">
-            <div className="ruv2-panel-head"><div><span>TODAY&apos;S SCHEDULE</span><small>Your room availability</small></div></div>
+            <div className="ruv2-panel-head"><div><span>TODAY&apos;S ACCESS</span><small>Your protected room availability</small></div></div>
             <div className="ruv2-schedule-card">
-              <div><span>Building status</span><strong>{forceClosed ? 'Force Closed' : schoolOpen ? 'Open Now' : 'Closed'}</strong></div>
-              <div><span>Available until</span><strong>{schoolOpen ? closeTime : '—'}</strong></div>
+              <div><span>Building</span><strong>{forceClosed ? 'Force Closed' : schoolOpen ? 'Open Now' : 'Closed'}</strong></div>
+              <div><span>Room access</span><strong>{roomAvailable ? `Until ${availableUntil}` : 'Unavailable'}</strong></div>
               <div><span>Room mode</span><strong>{operatingMode}</strong></div>
             </div>
             <button className="ruv2-overtime-button" type="button" disabled={forceClosed || holiday} onClick={() => setRequestOpen(true)}>
               <MwsIcon name="overtime" size={19} />
-              <span><strong>Request Overtime</strong><small>Ask to keep the room available beyond normal hours</small></span>
+              <span><strong>{overtimeEnabled ? 'Extend Overtime' : 'Request Overtime'}</strong><small>{overtimeEnabled ? `Current access ends at ${overtimeEnd}` : 'Ask to keep the room available beyond normal hours'}</small></span>
               <MwsIcon name="chevronRight" size={16} />
             </button>
           </article>
@@ -305,12 +391,12 @@ export default function RoomUserDashboardV2({ room }: { room: RoomKind }) {
 
         <section className="ruv2-policy-note">
           <MwsIcon name="shield" size={18} />
-          <div><strong>Protected room controls</strong><span>Building-wide safety actions, automation diagnostics and NOC settings are intentionally hidden from this view.</span></div>
+          <div><strong>Protected room access</strong><span>Only everyday room controls are shown here. Building safety, diagnostics and NOC settings remain protected.</span></div>
         </section>
       </main>
 
       {notice && <div className="ruv2-toast" role="status">{notice}</div>}
-      {requestOpen && <OvertimeRequestDialog roomName={roomName} currentClose={closeTime} onClose={() => setRequestOpen(false)} onSubmit={submitOvertime} />}
+      {requestOpen && <OvertimeRequestDialog roomName={roomName} currentClose={availableUntil} onClose={() => setRequestOpen(false)} onSubmit={submitOvertime} />}
     </div>
   )
 }
