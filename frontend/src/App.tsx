@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { AlertCenterLauncher } from './components/AlertCenterLauncher'
 import { AutomationSettingsLauncher } from './components/AutomationSettingsLauncher'
 import { RoomTimerDock } from './components/RoomTimerDock'
+import { resolveDashboardAccess } from './config/dashboardAccess'
+import { useHass } from './ha/HassContext'
+import AccessPendingV2 from './pages/AccessPendingV2'
 import BuildingControlV2 from './pages/BuildingControlV2'
 import ItRoomControlV2 from './pages/ItRoomControlV2'
 import MakerspaceControlV2 from './pages/MakerspaceControlV2'
@@ -21,64 +24,69 @@ import './styles/v2-alert-center-mobile-polish.css'
 import './styles/v2-room-user-refinement.css'
 import './styles/v2-room-user-mobile-fix.css'
 import './styles/v2-room-user-timepicker-layer.css'
+import './styles/v2-access-gate.css'
 
-type ViewName = 'building' | 'it-room' | 'makerspace' | 'user-it-room' | 'user-makerspace'
-
-function initialView(): ViewName {
-  if (typeof window === 'undefined') return 'building'
-  const params = new URLSearchParams(window.location.search)
-  if (params.get('role') !== 'user') return 'building'
-  return params.get('room') === 'makerspace' ? 'user-makerspace' : 'user-it-room'
-}
+type AdminView = 'building' | 'it-room' | 'makerspace'
 
 function App() {
-  const [view, setView] = useState<ViewName>(() => initialView())
+  const { hass, isMock } = useHass()
+  const [adminView, setAdminView] = useState<AdminView>('building')
+  const access = resolveDashboardAccess({
+    user: hass.user,
+    isMock,
+    search: typeof window !== 'undefined' ? window.location.search : '',
+  })
 
   useEffect(() => {
+    if (access.role !== 'noc-admin') return
+
     const handleRoomNavigation = (event: Event) => {
       const roomEvent = event as CustomEvent<{ room?: string }>
       const room = roomEvent.detail?.room
 
       if (room === 'IT Room') {
         roomEvent.preventDefault()
-        setView('it-room')
+        setAdminView('it-room')
         return
       }
 
       if (room === 'Makerspace') {
         roomEvent.preventDefault()
-        setView('makerspace')
+        setAdminView('makerspace')
       }
     }
 
     window.addEventListener('mws-open-room-control', handleRoomNavigation)
     return () => window.removeEventListener('mws-open-room-control', handleRoomNavigation)
-  }, [])
+  }, [access.role])
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
-  }, [view])
+  }, [adminView, access.role])
 
-  const userView = view === 'user-it-room' || view === 'user-makerspace'
+  if (access.role === 'room-user') {
+    return <RoomUserDashboardV2 room={access.room} />
+  }
+
+  if (access.role === 'unassigned') {
+    return <AccessPendingV2 user={hass.user} isMock={isMock} />
+  }
+
   let page = <BuildingControlV2 />
 
-  if (view === 'it-room') {
-    page = <ItRoomControlV2 onBack={() => setView('building')} />
-  } else if (view === 'makerspace') {
-    page = <MakerspaceControlV2 onBack={() => setView('building')} />
-  } else if (view === 'user-it-room') {
-    page = <RoomUserDashboardV2 room="it-room" />
-  } else if (view === 'user-makerspace') {
-    page = <RoomUserDashboardV2 room="makerspace" />
+  if (adminView === 'it-room') {
+    page = <ItRoomControlV2 onBack={() => setAdminView('building')} />
+  } else if (adminView === 'makerspace') {
+    page = <MakerspaceControlV2 onBack={() => setAdminView('building')} />
   }
 
   return (
     <>
       {page}
-      {view === 'building' && <AlertCenterLauncher />}
-      {view === 'it-room' && <RoomTimerDock room="it-room" />}
-      {view === 'makerspace' && <RoomTimerDock room="makerspace" />}
-      {!userView && <AutomationSettingsLauncher />}
+      {adminView === 'building' && <AlertCenterLauncher />}
+      {adminView === 'it-room' && <RoomTimerDock room="it-room" />}
+      {adminView === 'makerspace' && <RoomTimerDock room="makerspace" />}
+      <AutomationSettingsLauncher />
     </>
   )
 }
