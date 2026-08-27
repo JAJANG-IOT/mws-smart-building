@@ -4,6 +4,12 @@ import { MwsIcon } from './MwsIcon'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
 import { entityState, isOn } from '../ha/selectors'
+import {
+  PREVIEW_OVERTIME_EVENT,
+  readPreviewOvertimeRequest,
+  updatePreviewOvertimeStatus,
+  type PreviewOvertimeRequest,
+} from '../preview/overtimePreview'
 import '../styles/v2-overtime-approval.css'
 
 function buildingRoot(): Document | ShadowRoot {
@@ -22,26 +28,49 @@ export function OvertimeRequestCenter() {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null)
   const [mockResolved, setMockResolved] = useState(false)
+  const [previewRequest, setPreviewRequest] = useState<PreviewOvertimeRequest | null>(() => readPreviewOvertimeRequest())
 
   const params = useMemo(() => typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams(), [])
-  const mockPending = isMock && params.get('request') === 'pending' && !mockResolved
+  const urlMockPending = isMock && params.get('request') === 'pending' && !mockResolved
+  const storedMockPending = isMock && previewRequest?.status === 'pending'
+  const mockPending = urlMockPending || storedMockPending
   const pending = mockPending || isOn(hass, entities.overtimeRequest.pending)
-  const room = mockPending
+
+  const room = urlMockPending
     ? (params.get('requestRoom') === 'makerspace' ? 'Makerspace' : 'IT Room')
-    : entityState(hass, entities.overtimeRequest.room, 'IT Room')
-  const endTime = mockPending
+    : storedMockPending && previewRequest
+      ? previewRequest.room
+      : entityState(hass, entities.overtimeRequest.room, 'IT Room')
+  const endTime = urlMockPending
     ? formatTime(params.get('requestEnd') ?? '18:00')
-    : formatTime(entityState(hass, entities.overtimeRequest.end, '18:00'))
-  const reason = mockPending
+    : storedMockPending && previewRequest
+      ? formatTime(previewRequest.endTime)
+      : formatTime(entityState(hass, entities.overtimeRequest.end, '18:00'))
+  const reason = urlMockPending
     ? (params.get('requestReason') ?? 'Robotics Club')
-    : entityState(hass, entities.overtimeRequest.reason, 'Room use extension')
-  const requestedBy = mockPending
+    : storedMockPending && previewRequest
+      ? previewRequest.reason
+      : entityState(hass, entities.overtimeRequest.reason, 'Room use extension')
+  const requestedBy = urlMockPending
     ? (params.get('requestBy') ?? 'Teacher Preview')
-    : entityState(hass, entities.overtimeRequest.userName, 'Home Assistant user')
+    : storedMockPending && previewRequest
+      ? previewRequest.requestedBy
+      : entityState(hass, entities.overtimeRequest.userName, 'Home Assistant user')
 
   const forceClosed = isOn(hass, entities.school.forceClosed)
   const holiday = isOn(hass, entities.school.holiday)
   const approvalBlocked = forceClosed || holiday
+
+  useEffect(() => {
+    if (!isMock) return
+    const sync = () => setPreviewRequest(readPreviewOvertimeRequest())
+    window.addEventListener(PREVIEW_OVERTIME_EVENT, sync)
+    window.addEventListener('storage', sync)
+    return () => {
+      window.removeEventListener(PREVIEW_OVERTIME_EVENT, sync)
+      window.removeEventListener('storage', sync)
+    }
+  }, [isMock])
 
   useEffect(() => {
     let cancelled = false
@@ -81,7 +110,8 @@ export function OvertimeRequestCenter() {
 
     if (isMock) {
       window.setTimeout(() => {
-        setMockResolved(true)
+        if (storedMockPending) updatePreviewOvertimeStatus(decision === 'approve' ? 'approved' : 'rejected')
+        if (urlMockPending) setMockResolved(true)
         setBusy(null)
         setOpen(false)
       }, 450)
