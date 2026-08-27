@@ -47,6 +47,7 @@ script:
             options:
               - "on"
               - "off"
+              - "toggle"
     sequence:
       - variables:
           caller_id: "{{ this.context.user_id | default('', true) }}"
@@ -62,6 +63,7 @@ script:
       - condition: template
         value_template: >-
           {{ requested_action == 'off'
+             or (requested_action == 'toggle' and is_state('switch.it_lamp_switch_zigbee_left', 'on'))
              or is_state('binary_sensor.school_regular_hours_open', 'on')
              or is_state('input_boolean.it_room_overtime_enabled', 'on') }}
       - choose:
@@ -77,6 +79,13 @@ script:
                 value_template: "{{ requested_action == 'off' }}"
             sequence:
               - action: switch.turn_off
+                target:
+                  entity_id: switch.it_lamp_switch_zigbee_left
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'toggle' }}"
+            sequence:
+              - action: switch.toggle
                 target:
                   entity_id: switch.it_lamp_switch_zigbee_left
         default:
@@ -97,6 +106,7 @@ script:
             options:
               - "on"
               - "off"
+              - "toggle"
     sequence:
       - variables:
           caller_id: "{{ this.context.user_id | default('', true) }}"
@@ -112,6 +122,7 @@ script:
       - condition: template
         value_template: >-
           {{ requested_action == 'off'
+             or (requested_action == 'toggle' and is_state('switch.jh_mkrspace_lamp_sw_left', 'on'))
              or is_state('binary_sensor.school_regular_hours_open', 'on')
              or is_state('input_boolean.makerspace_overtime_enabled', 'on') }}
       - choose:
@@ -127,6 +138,13 @@ script:
                 value_template: "{{ requested_action == 'off' }}"
             sequence:
               - action: switch.turn_off
+                target:
+                  entity_id: switch.jh_mkrspace_lamp_sw_left
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'toggle' }}"
+            sequence:
+              - action: switch.toggle
                 target:
                   entity_id: switch.jh_mkrspace_lamp_sw_left
         default:
@@ -147,6 +165,7 @@ script:
             options:
               - "on"
               - "off"
+              - "toggle"
     sequence:
       - variables:
           caller_id: "{{ this.context.user_id | default('', true) }}"
@@ -162,6 +181,7 @@ script:
       - condition: template
         value_template: >-
           {{ requested_action == 'off'
+             or (requested_action == 'toggle' and is_state('switch.jh_mkrspace_lamp_sw_right', 'on'))
              or is_state('binary_sensor.school_regular_hours_open', 'on')
              or is_state('input_boolean.makerspace_overtime_enabled', 'on') }}
       - choose:
@@ -177,6 +197,13 @@ script:
                 value_template: "{{ requested_action == 'off' }}"
             sequence:
               - action: switch.turn_off
+                target:
+                  entity_id: switch.jh_mkrspace_lamp_sw_right
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'toggle' }}"
+            sequence:
+              - action: switch.toggle
                 target:
                   entity_id: switch.jh_mkrspace_lamp_sw_right
         default:
