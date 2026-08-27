@@ -19,6 +19,16 @@ export const entities = {
     forecast: 'weather.pirateweather',
     sun: 'sun.sun',
   },
+  accessControl: {
+    nocUserIds: 'input_text.mws_noc_user_ids',
+    itRoomUserIds: 'input_text.mws_it_room_user_ids',
+    makerspaceUserIds: 'input_text.mws_makerspace_user_ids',
+  },
+  roomUserActions: {
+    itLighting: 'script.mws_room_user_it_lighting',
+    makerspaceLeftLighting: 'script.mws_room_user_makerspace_left_lighting',
+    makerspaceRightLighting: 'script.mws_room_user_makerspace_right_lighting',
+  },
   overtimeRequest: {
     pending: 'input_boolean.mws_overtime_request_pending',
     room: 'input_select.mws_overtime_request_room',
