@@ -8,13 +8,22 @@ export type DashboardAccess =
   | { role: 'unassigned'; reason: 'missing-user' | 'not-assigned' }
 
 /**
- * V2 access registry.
+ * V2 dashboard access registry.
  *
  * Home Assistant administrators/owners are always routed to the NOC/Admin UI.
  * Non-admin users must be assigned here by their Home Assistant user ID.
  *
- * Keep this deliberately small for V2. MWS Smart Building Studio will replace
- * this hand-edited registry after V2 is released.
+ * IMPORTANT FOR HAOS DEPLOYMENT:
+ * Keep these IDs aligned with the backend allowlist helpers created by
+ * packages/room_user_actions_v2.yaml:
+ * - input_text.mws_it_room_user_ids
+ * - input_text.mws_makerspace_user_ids
+ * - input_text.mws_noc_user_ids
+ *
+ * The frontend registry decides which dashboard a user sees. The backend
+ * allowlists decide which protected scripts are actually allowed to actuate.
+ * MWS Smart Building Studio will replace this hand-edited duplication after
+ * V2 is released.
  */
 export const roomUserAssignments: Record<string, ManagedRoom> = {
   // 'HOME_ASSISTANT_USER_ID': 'it-room',
