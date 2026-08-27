@@ -108,7 +108,7 @@ export const mockHass: HomeAssistantLike = {
     'input_datetime.it_room_overtime_end': state('18:00:00'),
 
     'sensor.makerspace_operating_mode': state('School Hours'),
-    'sensor.makerspace_automation_status': state('Running'),
+    'sensor.makerspace_automation_status': state('Active'),
     'sensor.makerspace_light_condition': state('Bright'),
     'switch.jh_mkrspace_lamp_sw_left': state('off'),
     'switch.jh_mkrspace_lamp_sw_right': state('on'),
