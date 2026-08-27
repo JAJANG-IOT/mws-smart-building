@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AlertCenterLauncher } from './components/AlertCenterLauncher'
 import { AutomationSettingsLauncher } from './components/AutomationSettingsLauncher'
+import { OvertimeRequestBridge } from './components/OvertimeRequestBridge'
+import { OvertimeRequestCenter } from './components/OvertimeRequestCenter'
 import { RoomTimerDock } from './components/RoomTimerDock'
 import { resolveDashboardAccess } from './config/dashboardAccess'
 import { useHass } from './ha/HassContext'
@@ -65,7 +67,12 @@ function App() {
   }, [adminView, access.role])
 
   if (access.role === 'room-user') {
-    return <RoomUserDashboardV2 room={access.room} />
+    return (
+      <>
+        <RoomUserDashboardV2 room={access.room} />
+        <OvertimeRequestBridge />
+      </>
+    )
   }
 
   if (access.role === 'unassigned') {
@@ -83,7 +90,9 @@ function App() {
   return (
     <>
       {page}
+      <OvertimeRequestBridge />
       {adminView === 'building' && <AlertCenterLauncher />}
+      {adminView === 'building' && <OvertimeRequestCenter />}
       {adminView === 'it-room' && <RoomTimerDock room="it-room" />}
       {adminView === 'makerspace' && <RoomTimerDock room="makerspace" />}
       <AutomationSettingsLauncher />
