@@ -104,6 +104,9 @@ script:
         state: "off"
       - condition: template
         value_template: "{{ not is_state('calendar.school_holidays', 'on') }}"
+      - condition: state
+        entity_id: input_boolean.mws_overtime_request_pending
+        state: "off"
       - action: input_select.select_option
         target:
           entity_id: input_select.mws_overtime_request_room
