@@ -34,6 +34,17 @@ function formatCountdown(seconds: number | null) {
   return `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
 }
 
+function normalizeTimer(timer: TimerView): TimerView {
+  if (timer.state === 'active' && timer.remainingSeconds !== null && timer.remainingSeconds <= 0) {
+    return { ...timer, state: 'idle', remainingSeconds: null }
+  }
+  return timer
+}
+
+function isTimerActive(timer: TimerView) {
+  return timer.state === 'active' && (timer.remainingSeconds === null || timer.remainingSeconds > 0)
+}
+
 function readTimer(
   hass: ReturnType<typeof useHass>['hass'],
   entityId: string,
@@ -55,11 +66,11 @@ function readTimer(
     if (Number.isFinite(finishMs)) remainingSeconds = Math.max(0, Math.ceil((finishMs - now) / 1000))
   }
 
-  return { label, state, remainingSeconds, durationSeconds, icon }
+  return normalizeTimer({ label, state, remainingSeconds, durationSeconds, icon })
 }
 
 function TimerItem({ timer }: { timer: TimerView }) {
-  const active = timer.state === 'active'
+  const active = isTimerActive(timer)
   const paused = timer.state === 'paused'
   const progress = active && timer.durationSeconds && timer.remainingSeconds !== null
     ? Math.min(100, Math.max(0, ((timer.durationSeconds - timer.remainingSeconds) / timer.durationSeconds) * 100))
@@ -74,7 +85,7 @@ function TimerItem({ timer }: { timer: TimerView }) {
         : 'Timer idle'
 
   return (
-    <div className={`mws-room-timer-item is-${timer.state}`}>
+    <div className={`mws-room-timer-item is-${active ? 'active' : timer.state}`}>
       <span className="mws-room-timer-icon"><MwsIcon name={timer.icon} size={17} /></span>
       <div className="mws-room-timer-copy">
         <strong>{timer.label}</strong>
@@ -148,14 +159,14 @@ export function RoomTimerDock({ room }: RoomTimerDockProps) {
       const elapsed = Math.floor((now - mockStartedAt.current) / 1000)
       if (room === 'it-room') {
         return [
-          { label: 'Lamp Auto-Off', state: 'active', remainingSeconds: Math.max(0, 42 * 60 - elapsed), durationSeconds: 60 * 60, icon: 'light' },
+          normalizeTimer({ label: 'Lamp Auto-Off', state: 'active', remainingSeconds: Math.max(0, 42 * 60 - elapsed), durationSeconds: 60 * 60, icon: 'light' }),
           { label: 'Room Idle', state: 'idle', remainingSeconds: null, durationSeconds: 15 * 60, icon: 'occupancy' },
         ]
       }
 
       return [
         { label: 'Left Lamp Auto-Off', state: 'idle', remainingSeconds: null, durationSeconds: 120 * 60, icon: 'light' },
-        { label: 'Right Lamp Auto-Off', state: 'active', remainingSeconds: Math.max(0, 84 * 60 - elapsed), durationSeconds: 120 * 60, icon: 'light' },
+        normalizeTimer({ label: 'Right Lamp Auto-Off', state: 'active', remainingSeconds: Math.max(0, 84 * 60 - elapsed), durationSeconds: 120 * 60, icon: 'light' }),
       ]
     }
 
@@ -172,7 +183,7 @@ export function RoomTimerDock({ room }: RoomTimerDockProps) {
     ]
   }, [hass, isMock, now, room])
 
-  const activeCount = timers.filter((timer) => timer.state === 'active').length
+  const activeCount = timers.filter(isTimerActive).length
 
   const dock = (
     <aside className={`mws-room-timer-dock ${expanded ? 'is-expanded' : 'is-collapsed'}`} aria-label="Live room automation timers">
