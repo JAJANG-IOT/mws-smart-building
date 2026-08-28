@@ -53,6 +53,40 @@ import { installBuildingLocationBridge } from './ui/buildingLocationBridge'
 import { installCompanionFullscreenBridge } from './ui/companionFullscreen'
 
 const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260828-v2-haos2'
+const MWS_FONT_STYLESHEET = 'https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400..800&family=Plus+Jakarta+Sans:wght@400..800&display=swap'
+
+// The tokens intentionally use Plus Jakarta Sans for headings/labels and
+// Nunito Sans for body copy. HA does not ship either family, so merely naming
+// them in CSS falls back to Segoe/Roboto and makes the HAOS panel look different
+// from the V2 design. Load the product fonts once per panel document. If the
+// network is unavailable the existing system-font fallback remains functional.
+function ensureProductFonts() {
+  const head = document.head
+  if (!head || head.querySelector('link[data-mws-product-fonts="true"]')) return
+
+  if (!head.querySelector('link[data-mws-font-preconnect="google"]')) {
+    const preconnect = document.createElement('link')
+    preconnect.rel = 'preconnect'
+    preconnect.href = 'https://fonts.googleapis.com'
+    preconnect.dataset.mwsFontPreconnect = 'google'
+    head.appendChild(preconnect)
+  }
+
+  if (!head.querySelector('link[data-mws-font-preconnect="gstatic"]')) {
+    const preconnect = document.createElement('link')
+    preconnect.rel = 'preconnect'
+    preconnect.href = 'https://fonts.gstatic.com'
+    preconnect.crossOrigin = 'anonymous'
+    preconnect.dataset.mwsFontPreconnect = 'gstatic'
+    head.appendChild(preconnect)
+  }
+
+  const stylesheet = document.createElement('link')
+  stylesheet.rel = 'stylesheet'
+  stylesheet.href = MWS_FONT_STYLESHEET
+  stylesheet.dataset.mwsProductFonts = 'true'
+  head.appendChild(stylesheet)
+}
 
 // :root and body selectors from the normal Vite app do not target an HA
 // ShadowRoot. Promote the token scope to :host and establish the app-level
@@ -66,7 +100,7 @@ const shadowHostCss = `
   color-scheme: dark;
   background: var(--mws-color-surface-base, #0d1620);
   color: var(--mws-color-text-primary, #f7f9fb);
-  font-family: var(--mws-font-body, "Segoe UI", system-ui, sans-serif);
+  font-family: var(--mws-font-body, "Nunito Sans", "Segoe UI", system-ui, sans-serif);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -121,6 +155,7 @@ class MwsBuildingPanel extends HTMLElement {
 
   constructor() {
     super()
+    ensureProductFonts()
     const shadow = this.attachShadow({ mode: 'open' })
 
     const style = document.createElement('style')
