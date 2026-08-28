@@ -12,7 +12,7 @@ Do not copy the V2 frontend first. Install and verify the backend additions befo
 4. Run **Settings -> System -> Check configuration**.
 5. Restart Home Assistant only after the configuration check passes.
 6. Verify the new V2 helpers/scripts exist and are available.
-7. Configure NOC and room-user Home Assistant user IDs.
+7. Configure NOC and room-user Home Assistant user IDs in the V2 input-text helpers.
 8. Build and copy the V2 frontend bundle/runtime.
 9. Update the panel cache-buster and set `require_admin: false` only when role routing is ready to test.
 10. Test Admin/NOC first, then one test room user, then Companion App.
@@ -103,7 +103,17 @@ input_text.mws_makerspace_user_ids
 teacher_c_user_id
 ```
 
-The React room assignment in `frontend/src/config/dashboardAccess.ts` must match the backend allowlist. Frontend routing is not a substitute for backend authorization.
+V2 frontend role routing now reads these same Home Assistant helpers directly. There is no normal HAOS deployment step that requires copying the IDs into `frontend/src/config/dashboardAccess.ts`.
+
+Routing rules:
+
+- native Home Assistant admin/owner -> NOC/Admin dashboard;
+- ID in `input_text.mws_noc_user_ids` -> NOC/Admin dashboard;
+- ID in exactly one room helper -> that Room User dashboard;
+- ID in both room helpers -> fail closed to `Dashboard not assigned`;
+- ID in no helper -> `Dashboard not assigned`.
+
+The backend protected scripts still re-check the same allowlists, so frontend routing is not the authorization boundary.
 
 ## Frontend deployment files
 
