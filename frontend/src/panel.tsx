@@ -21,6 +21,7 @@ import headerLayoutRefinement from './styles/header-layout-refinement.css?inline
 // elements inside that shadow tree.
 import buildingControlV2 from './styles/building-control-v2.css?inline'
 import itRoomControlV2 from './styles/it-room-control-v2.css?inline'
+import roomQuickViewV2 from './styles/room-quick-view.css?inline'
 import roomUserV2 from './styles/v2-room-user.css?inline'
 import roomUserRequestStatusV2 from './styles/v2-room-user-request-status.css?inline'
 import automationSettingsV2 from './styles/automation-settings-v2.css?inline'
@@ -140,6 +141,7 @@ class MwsBuildingPanel extends HTMLElement {
       headerLayoutRefinement,
       buildingControlV2,
       itRoomControlV2,
+      roomQuickViewV2,
       roomUserV2,
       roomUserRequestStatusV2,
       automationSettingsV2,
