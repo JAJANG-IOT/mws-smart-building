@@ -49,6 +49,7 @@ import v2RoomUserMobileFix from './styles/v2-room-user-mobile-fix.css?inline'
 import v2RoomUserTimepickerLayer from './styles/v2-room-user-timepicker-layer.css?inline'
 import v2AccessGate from './styles/v2-access-gate.css?inline'
 import v2TypographyBalance from './styles/v2-typography-balance.css?inline'
+import v2FlatSurfaceRefinement from './styles/v2-flat-surface-refinement.css?inline'
 import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
 import { installWeatherDetailsBridge } from './ui/weatherDetailsBridge'
 import { installBuildingLocationBridge } from './ui/buildingLocationBridge'
@@ -171,6 +172,7 @@ class MwsBuildingPanel extends HTMLElement {
       v2RoomUserTimepickerLayer,
       v2AccessGate,
       v2TypographyBalance,
+      v2FlatSurfaceRefinement,
     ].join('\n')
     shadow.appendChild(style)
 
