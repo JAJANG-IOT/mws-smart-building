@@ -1,0 +1,126 @@
+/*
+ * V2 flat-surface refinement
+ * Desktop-only surface cleanup for HAOS/NOC. This intentionally removes
+ * competing gradients while keeping the existing layout, typography and
+ * semantic status colours unchanged.
+ */
+
+@media (min-width: 901px) {
+  /* Keep one calm canvas instead of layered radial/linear gradients. */
+  .bcv2-app,
+  .rcv2-app {
+    background: #07131d !important;
+  }
+
+  /* Primary structural surfaces use three closely related navy levels. */
+  .bcv2-header,
+  .rcv2-header {
+    background: #0d2230 !important;
+    background-image: none !important;
+    border-color: rgba(126, 171, 199, 0.13) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.018) !important;
+  }
+
+  .bcv2-kpi,
+  .rcv2-metric {
+    background: #0d202d !important;
+    background-image: none !important;
+    border-color: rgba(126, 171, 199, 0.105) !important;
+    box-shadow: none !important;
+  }
+
+  .bcv2-panel,
+  .rcv2-panel,
+  .rcv2-force-banner {
+    background: #0b1d29 !important;
+    background-image: none !important;
+    border-color: rgba(126, 171, 199, 0.11) !important;
+    box-shadow: none !important;
+  }
+
+  /* Remove decorative metric glow blobs; colour remains in the icon/status. */
+  .rcv2-metric::after {
+    display: none !important;
+  }
+
+  .bcv2-brand-icon,
+  .rcv2-room-icon,
+  .bcv2-kpi-icon,
+  .rcv2-metric-icon {
+    background-image: none !important;
+  }
+
+  /* Header controls stay slightly raised, but remain solid. */
+  .bcv2-chip {
+    background: #0c1f2b !important;
+    background-image: none !important;
+  }
+
+  .bcv2-chip.is-success {
+    background: rgba(45, 91, 61, 0.22) !important;
+  }
+
+  .bcv2-chip.is-danger {
+    background: rgba(103, 40, 48, 0.22) !important;
+  }
+
+  .bcv2-chip.is-info {
+    background: rgba(39, 83, 112, 0.22) !important;
+  }
+
+  .mws-weather-pill {
+    background: #102737 !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Safety states are semantic tinted surfaces, not gradients. */
+  .bcv2-safety-button {
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  .bcv2-safety-button.is-danger {
+    background: #24191f !important;
+    border-color: rgba(222, 81, 92, 0.28) !important;
+  }
+
+  .bcv2-safety-button.is-resume {
+    background: #0c2230 !important;
+    border-color: rgba(89, 153, 202, 0.2) !important;
+  }
+
+  .bcv2-manage-button,
+  .rcv2-more-info,
+  .rcv2-back {
+    background: #0d2636 !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Inner rows use one neutral surface so the workspace reads as a system. */
+  .bcv2-alert-item,
+  .rcv2-device-row,
+  .mws-auto-setting-row,
+  .mws-auto-toggle-row {
+    background: rgba(255, 255, 255, 0.012) !important;
+    background-image: none !important;
+  }
+
+  /* Quick View and Settings share the same flat-surface language. */
+  .mws-room-quick-dialog,
+  .mws-auto-settings-dialog {
+    background: #0c1b26 !important;
+    background-image: none !important;
+  }
+
+  .mws-auto-room-section {
+    background: #0e2230 !important;
+    background-image: none !important;
+  }
+
+  .mws-settings-launcher {
+    background: #0e293a !important;
+    background-image: none !important;
+  }
+}
