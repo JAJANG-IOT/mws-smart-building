@@ -15,6 +15,21 @@ import mobileRefinement from './styles/mobile-refinement.css?inline'
 import visualUnification from './styles/visual-unification.css?inline'
 import weatherMiniRefinement from './styles/weather-mini-refinement.css?inline'
 import headerLayoutRefinement from './styles/header-layout-refinement.css?inline'
+
+// V2 base styles are imported inline because the HA custom panel renders inside
+// a ShadowRoot. Regular CSS imports emitted into document <head> cannot style
+// elements inside that shadow tree.
+import buildingControlV2 from './styles/building-control-v2.css?inline'
+import itRoomControlV2 from './styles/it-room-control-v2.css?inline'
+import roomUserV2 from './styles/v2-room-user.css?inline'
+import roomUserRequestStatusV2 from './styles/v2-room-user-request-status.css?inline'
+import automationSettingsV2 from './styles/automation-settings-v2.css?inline'
+import alertCenterV2 from './styles/v2-alert-center.css?inline'
+import overtimeApprovalV2 from './styles/v2-overtime-approval.css?inline'
+import roomTimerDockV2 from './styles/v2-room-timer-dock.css?inline'
+import scheduleDialogV2 from './styles/schedule-dialog-v2.css?inline'
+
+// V2 refinement layers.
 import buildingControlV2Balance from './styles/building-control-v2-balance.css?inline'
 import v2SoftVisual from './styles/v2-soft-visual.css?inline'
 import v2AmbientRefinement from './styles/v2-ambient-refinement.css?inline'
@@ -37,6 +52,36 @@ import { installBuildingLocationBridge } from './ui/buildingLocationBridge'
 import { installCompanionFullscreenBridge } from './ui/companionFullscreen'
 
 const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260828-v2-haos2'
+
+// :root and body selectors from the normal Vite app do not target an HA
+// ShadowRoot. Promote the token scope to :host and establish the app-level
+// typography/background directly on the custom element instead.
+const shadowTokenCss = mwsTokens.replace(/^:root,/m, ':host,')
+const shadowHostCss = `
+:host {
+  display: block;
+  min-width: 0;
+  min-height: 100vh;
+  color-scheme: dark;
+  background: var(--mws-color-surface-base, #0d1620);
+  color: var(--mws-color-text-primary, #f7f9fb);
+  font-family: var(--mws-font-body, "Segoe UI", system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+:host *, :host *::before, :host *::after { box-sizing: border-box; }
+#mws-react-root {
+  min-width: 0;
+  min-height: 100vh;
+  background: var(--mws-color-surface-base, #0d1620);
+  color: var(--mws-color-text-primary, #f7f9fb);
+  font-family: inherit;
+}
+#mws-react-root button,
+#mws-react-root input,
+#mws-react-root select,
+#mws-react-root textarea { font: inherit; }
+`
 
 type MwsWindow = Window & {
   MWS?: {
@@ -79,7 +124,8 @@ class MwsBuildingPanel extends HTMLElement {
 
     const style = document.createElement('style')
     style.textContent = [
-      mwsTokens,
+      shadowTokenCss,
+      shadowHostCss,
       appStyles,
       productTheme,
       buildingControlPreview,
@@ -92,6 +138,15 @@ class MwsBuildingPanel extends HTMLElement {
       visualUnification,
       weatherMiniRefinement,
       headerLayoutRefinement,
+      buildingControlV2,
+      itRoomControlV2,
+      roomUserV2,
+      roomUserRequestStatusV2,
+      automationSettingsV2,
+      alertCenterV2,
+      overtimeApprovalV2,
+      roomTimerDockV2,
+      scheduleDialogV2,
       buildingControlV2Balance,
       v2SoftVisual,
       v2AmbientRefinement,
@@ -108,7 +163,6 @@ class MwsBuildingPanel extends HTMLElement {
       v2RoomUserMobileFix,
       v2RoomUserTimepickerLayer,
       v2AccessGate,
-      ':host{display:block;min-height:100vh}',
     ].join('\n')
     shadow.appendChild(style)
 
