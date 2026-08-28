@@ -1,6 +1,5 @@
-# Junior High Building Control - V2 role-routing reference
-# Add this block to /config/configuration.yaml in Home Assistant when V2 is
-# ready for HAOS testing.
+# Junior High Building Control - V2 HAOS reference
+# Add this block to /config/configuration.yaml when V2 is ready for HAOS testing.
 #
 # Required files:
 # /config/www/mws-building/mws-building-panel.js
@@ -11,15 +10,18 @@
 # /config/packages/overtime_request_v2.yaml
 # /config/packages/room_user_actions_v2.yaml
 #
-# V2 allows non-admin users to open the panel because React now routes the
-# signed-in Home Assistant user to either NOC/Admin, an assigned room-user
-# dashboard, or a locked/unassigned screen. Admin/owner accounts always route
-# to NOC/Admin. Non-admin room assignments live in:
-# frontend/src/config/dashboardAccess.ts
+# V2 allows non-admin users to open the panel. React reads the signed-in Home
+# Assistant user plus the same helper allowlists used by the protected backend:
+# - input_text.mws_noc_user_ids
+# - input_text.mws_it_room_user_ids
+# - input_text.mws_makerspace_user_ids
 #
-# IMPORTANT: UI routing controls what the MWS panel exposes; it is not a
-# substitute for backend authorization of Home Assistant entities/services.
-# Room-user actions use the narrowly scoped V2 backend scripts/allowlists.
+# Native HA admin/owner accounts route to NOC/Admin automatically. A non-admin
+# ID in exactly one room helper routes to that Room User dashboard. Unassigned
+# or ambiguous users fail closed to the Dashboard not assigned screen.
+#
+# IMPORTANT: UI routing controls what the MWS panel exposes; backend scripts
+# still enforce authorization before physical room actions are executed.
 #
 # Change the ?v= cache-buster whenever replacing the JavaScript panel bundle.
 
@@ -28,6 +30,6 @@ panel_custom:
     url_path: mws-building
     sidebar_title: MWS Smart Building
     sidebar_icon: mdi:office-building-cog
-    module_url: /local/mws-building/mws-building-panel.js?v=20260828-v2-haos1
+    module_url: /local/mws-building/mws-building-panel.js?v=20260828-v2-haos2
     embed_iframe: true
     require_admin: false
