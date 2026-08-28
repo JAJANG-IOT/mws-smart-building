@@ -28,6 +28,7 @@ import './styles/v2-room-user-refinement.css'
 import './styles/v2-room-user-mobile-fix.css'
 import './styles/v2-room-user-timepicker-layer.css'
 import './styles/v2-access-gate.css'
+import './styles/v2-typography-balance.css'
 
 type AdminView = 'building' | 'it-room' | 'makerspace'
 
