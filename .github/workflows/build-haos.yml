@@ -1,5 +1,6 @@
 name: Build HAOS Deployment
 
+# V2 feature branch is included intentionally so the complete pre-HAOS tree is build-checked.
 on:
   push:
     branches:
