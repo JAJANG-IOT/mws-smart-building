@@ -6,6 +6,11 @@
 # /config/www/mws-building/mws-building-panel.js
 # /config/www/mws/dist/mws-global.js
 #
+# Required V2 additive packages:
+# /config/packages/room_timer_controls_v2.yaml
+# /config/packages/overtime_request_v2.yaml
+# /config/packages/room_user_actions_v2.yaml
+#
 # V2 allows non-admin users to open the panel because React now routes the
 # signed-in Home Assistant user to either NOC/Admin, an assigned room-user
 # dashboard, or a locked/unassigned screen. Admin/owner accounts always route
@@ -14,8 +19,7 @@
 #
 # IMPORTANT: UI routing controls what the MWS panel exposes; it is not a
 # substitute for backend authorization of Home Assistant entities/services.
-# Room-user actions should continue to use narrowly scoped backend scripts and
-# Home Assistant permissions/policies where applicable.
+# Room-user actions use the narrowly scoped V2 backend scripts/allowlists.
 #
 # Change the ?v= cache-buster whenever replacing the JavaScript panel bundle.
 
@@ -24,6 +28,6 @@ panel_custom:
     url_path: mws-building
     sidebar_title: MWS Smart Building
     sidebar_icon: mdi:office-building-cog
-    module_url: /local/mws-building/mws-building-panel.js?v=20260827-v2-role1
+    module_url: /local/mws-building/mws-building-panel.js?v=20260828-v2-haos1
     embed_iframe: true
     require_admin: false
