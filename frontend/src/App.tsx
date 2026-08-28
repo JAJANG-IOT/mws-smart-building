@@ -36,6 +36,7 @@ function App() {
   const [adminView, setAdminView] = useState<AdminView>('building')
   const access = resolveDashboardAccess({
     user: hass.user,
+    states: hass.states,
     isMock,
     search: typeof window !== 'undefined' ? window.location.search : '',
   })
