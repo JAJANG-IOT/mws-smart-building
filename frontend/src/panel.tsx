@@ -15,12 +15,28 @@ import mobileRefinement from './styles/mobile-refinement.css?inline'
 import visualUnification from './styles/visual-unification.css?inline'
 import weatherMiniRefinement from './styles/weather-mini-refinement.css?inline'
 import headerLayoutRefinement from './styles/header-layout-refinement.css?inline'
+import buildingControlV2Balance from './styles/building-control-v2-balance.css?inline'
+import v2SoftVisual from './styles/v2-soft-visual.css?inline'
+import v2AmbientRefinement from './styles/v2-ambient-refinement.css?inline'
+import v2LegibilityIcons from './styles/v2-legibility-icons.css?inline'
+import v2TimepickerRefinement from './styles/v2-timepicker-refinement.css?inline'
+import v2MetricRail from './styles/v2-metric-rail.css?inline'
+import v2MobileOverviewPolish from './styles/v2-mobile-overview-polish.css?inline'
+import v2RoomUniformity from './styles/v2-room-uniformity.css?inline'
+import v2MobileRoomControl from './styles/v2-mobile-room-control.css?inline'
+import v2MobileShellRefinement from './styles/v2-mobile-shell-refinement.css?inline'
+import v2RoomTimerPlacement from './styles/v2-room-timer-placement.css?inline'
+import v2AlertCenterMobilePolish from './styles/v2-alert-center-mobile-polish.css?inline'
+import v2RoomUserRefinement from './styles/v2-room-user-refinement.css?inline'
+import v2RoomUserMobileFix from './styles/v2-room-user-mobile-fix.css?inline'
+import v2RoomUserTimepickerLayer from './styles/v2-room-user-timepicker-layer.css?inline'
+import v2AccessGate from './styles/v2-access-gate.css?inline'
 import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
 import { installWeatherDetailsBridge } from './ui/weatherDetailsBridge'
 import { installBuildingLocationBridge } from './ui/buildingLocationBridge'
 import { installCompanionFullscreenBridge } from './ui/companionFullscreen'
 
-const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260824-1424-beta1'
+const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260828-v2-haos2'
 
 type MwsWindow = Window & {
   MWS?: {
@@ -62,7 +78,38 @@ class MwsBuildingPanel extends HTMLElement {
     const shadow = this.attachShadow({ mode: 'open' })
 
     const style = document.createElement('style')
-    style.textContent = `${mwsTokens}\n${appStyles}\n${productTheme}\n${buildingControlPreview}\n${mwsGlobalBridge}\n${dialogRefinement}\n${controlRefinement}\n${safetyConfirm}\n${stateFeedback}\n${mobileRefinement}\n${visualUnification}\n${weatherMiniRefinement}\n${headerLayoutRefinement}\n:host{display:block;min-height:100vh}`
+    style.textContent = [
+      mwsTokens,
+      appStyles,
+      productTheme,
+      buildingControlPreview,
+      mwsGlobalBridge,
+      dialogRefinement,
+      controlRefinement,
+      safetyConfirm,
+      stateFeedback,
+      mobileRefinement,
+      visualUnification,
+      weatherMiniRefinement,
+      headerLayoutRefinement,
+      buildingControlV2Balance,
+      v2SoftVisual,
+      v2AmbientRefinement,
+      v2LegibilityIcons,
+      v2TimepickerRefinement,
+      v2MetricRail,
+      v2MobileOverviewPolish,
+      v2RoomUniformity,
+      v2MobileRoomControl,
+      v2MobileShellRefinement,
+      v2RoomTimerPlacement,
+      v2AlertCenterMobilePolish,
+      v2RoomUserRefinement,
+      v2RoomUserMobileFix,
+      v2RoomUserTimepickerLayer,
+      v2AccessGate,
+      ':host{display:block;min-height:100vh}',
+    ].join('\n')
     shadow.appendChild(style)
 
     this.mountNode = document.createElement('div')
