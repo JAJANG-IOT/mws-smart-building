@@ -30,6 +30,6 @@ panel_custom:
     url_path: mws-building
     sidebar_title: MWS Smart Building
     sidebar_icon: mdi:office-building-cog
-    module_url: /local/mws-building/mws-building-panel.js?v=20260828-v2-haos5
+    module_url: /local/mws-building/mws-building-panel.js?v=20260828-v2-haos6
     embed_iframe: true
     require_admin: false
