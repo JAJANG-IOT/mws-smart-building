@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { MwsIcon } from './MwsIcon'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
+import { hasRoomTimerFault } from '../preview/failurePreview'
 import '../styles/v2-room-timer-dock.css'
 
 type RoomTimerDockProps = {
@@ -53,7 +54,9 @@ function readTimer(
   now: number,
 ): TimerView {
   const entity = hass.states[entityId]
-  if (!entity) return { label, state: 'missing', remainingSeconds: null, durationSeconds: null, icon }
+  if (!entity || ['unavailable', 'unknown'].includes(String(entity.state).toLowerCase())) {
+    return { label, state: 'missing', remainingSeconds: null, durationSeconds: null, icon }
+  }
 
   const rawState = String(entity.state || 'idle').toLowerCase()
   const state: TimerView['state'] = rawState === 'active' ? 'active' : rawState === 'paused' ? 'paused' : 'idle'
@@ -77,7 +80,7 @@ function TimerItem({ timer }: { timer: TimerView }) {
     : 0
 
   const status = timer.state === 'missing'
-    ? 'Available after HAOS timer package is installed'
+    ? 'Timer entity unavailable or not installed'
     : active
       ? 'remaining'
       : paused
@@ -93,7 +96,7 @@ function TimerItem({ timer }: { timer: TimerView }) {
         {active && <span className="mws-room-timer-progress" aria-hidden="true"><i style={{ width: `${progress}%` }} /></span>}
       </div>
       <div className="mws-room-timer-value">
-        {active || paused ? <b>{formatCountdown(timer.remainingSeconds)}</b> : <b>{timer.state === 'missing' ? 'Not installed' : 'Idle'}</b>}
+        {active || paused ? <b>{formatCountdown(timer.remainingSeconds)}</b> : <b>{timer.state === 'missing' ? 'Unavailable' : 'Idle'}</b>}
         {active && <span>LIVE</span>}
       </div>
     </div>
@@ -156,6 +159,18 @@ export function RoomTimerDock({ room }: RoomTimerDockProps) {
 
   const timers = useMemo<TimerView[]>(() => {
     if (isMock) {
+      if (hasRoomTimerFault(room)) {
+        return room === 'it-room'
+          ? [
+              { label: 'Lamp Auto-Off', state: 'missing', remainingSeconds: null, durationSeconds: null, icon: 'light' },
+              { label: 'Room Idle', state: 'missing', remainingSeconds: null, durationSeconds: null, icon: 'occupancy' },
+            ]
+          : [
+              { label: 'Left Lamp Auto-Off', state: 'missing', remainingSeconds: null, durationSeconds: null, icon: 'light' },
+              { label: 'Right Lamp Auto-Off', state: 'missing', remainingSeconds: null, durationSeconds: null, icon: 'light' },
+            ]
+      }
+
       const elapsed = Math.floor((now - mockStartedAt.current) / 1000)
       if (room === 'it-room') {
         return [
@@ -184,12 +199,18 @@ export function RoomTimerDock({ room }: RoomTimerDockProps) {
   }, [hass, isMock, now, room])
 
   const activeCount = timers.filter(isTimerActive).length
+  const missingCount = timers.filter((timer) => timer.state === 'missing').length
+  const summary = missingCount
+    ? `${missingCount} unavailable`
+    : activeCount
+      ? `${activeCount} active`
+      : 'All timers idle'
 
   const dock = (
-    <aside className={`mws-room-timer-dock ${expanded ? 'is-expanded' : 'is-collapsed'}`} aria-label="Live room automation timers">
+    <aside className={`mws-room-timer-dock ${expanded ? 'is-expanded' : 'is-collapsed'} ${missingCount ? 'has-missing' : ''}`} aria-label="Live room automation timers">
       <button className="mws-room-timer-summary" type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>
-        <span className={`mws-room-timer-live-dot ${activeCount ? 'is-active' : ''}`} />
-        <span><strong>Automation Timers</strong><small>{activeCount ? `${activeCount} active` : 'All timers idle'}</small></span>
+        <span className={`mws-room-timer-live-dot ${activeCount ? 'is-active' : ''} ${missingCount ? 'is-warning' : ''}`} />
+        <span><strong>Automation Timers</strong><small>{summary}</small></span>
         <MwsIcon name={expanded ? 'close' : 'timer'} size={16} />
       </button>
 
