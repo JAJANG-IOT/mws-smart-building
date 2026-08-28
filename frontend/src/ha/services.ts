@@ -32,6 +32,19 @@ export async function setInputNumber(
   )
 }
 
+export async function setInputBooleanState(
+  hass: HomeAssistantLike,
+  entityId: string,
+  on: boolean,
+) {
+  await hass.callService(
+    'input_boolean',
+    on ? 'turn_on' : 'turn_off',
+    undefined,
+    { entity_id: entityId },
+  )
+}
+
 export async function toggleInputBoolean(
   hass: HomeAssistantLike,
   entityId: string,
@@ -39,6 +52,19 @@ export async function toggleInputBoolean(
   await hass.callService(
     'input_boolean',
     'toggle',
+    undefined,
+    { entity_id: entityId },
+  )
+}
+
+export async function setSwitchState(
+  hass: HomeAssistantLike,
+  entityId: string,
+  on: boolean,
+) {
+  await hass.callService(
+    'switch',
+    on ? 'turn_on' : 'turn_off',
     undefined,
     { entity_id: entityId },
   )
