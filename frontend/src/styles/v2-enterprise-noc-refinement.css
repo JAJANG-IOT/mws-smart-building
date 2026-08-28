@@ -1,0 +1,344 @@
+/*
+ * V2 Enterprise NOC refinement
+ * Desktop-only visual experiment for direct HAOS evaluation.
+ * No entity names, service calls, automation logic or mobile layouts change here.
+ * Loaded last so removing this single stylesheet restores the current V2 visual.
+ */
+
+@media (min-width: 901px) {
+  /* ---------------------------------------------------------------------
+   * Building overview: flatter, calmer, operations-first composition.
+   * ------------------------------------------------------------------ */
+  .bcv2-shell {
+    width: min(1560px, calc(100% - 36px));
+    padding-top: 18px;
+  }
+
+  .bcv2-header,
+  .bcv2-kpi,
+  .bcv2-panel {
+    box-shadow: none;
+    border-color: rgba(126, 171, 199, 0.12);
+    background: linear-gradient(180deg, rgba(15, 32, 45, 0.985), rgba(10, 24, 34, 0.985));
+  }
+
+  .bcv2-header {
+    min-height: 78px;
+    padding: 13px 17px;
+    border-radius: 14px;
+  }
+
+  .bcv2-brand-icon {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+    border-radius: 11px;
+    background: rgba(74, 144, 185, 0.08);
+  }
+
+  .bcv2-brand h1 {
+    font-size: clamp(24px, 1.45vw, 28px);
+    font-weight: 600;
+    letter-spacing: -0.028em;
+  }
+
+  .bcv2-brand-subtitle {
+    font-weight: 400;
+  }
+
+  .bcv2-chip {
+    min-height: 30px;
+    font-weight: 550;
+    background: rgba(255, 255, 255, 0.018);
+  }
+
+  .mws-weather-pill {
+    min-height: 40px;
+    background: rgba(17, 36, 50, 0.9);
+    box-shadow: none;
+  }
+
+  /* Four operational KPIs behave as one status rail, not four hero cards. */
+  .bcv2-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 9px;
+  }
+
+  .bcv2-kpi {
+    position: relative;
+    min-height: 82px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    gap: 12px;
+    overflow: hidden;
+  }
+
+  .bcv2-kpi::before {
+    content: "";
+    position: absolute;
+    inset: 13px auto 13px 0;
+    width: 2px;
+    border-radius: 999px;
+    background: rgba(125, 151, 169, 0.3);
+  }
+
+  .bcv2-kpi.is-success::before { background: rgba(105, 191, 116, 0.72); }
+  .bcv2-kpi.is-info::before { background: rgba(102, 175, 224, 0.72); }
+  .bcv2-kpi.is-warning::before { background: rgba(216, 170, 69, 0.72); }
+  .bcv2-kpi.is-danger::before { background: rgba(220, 102, 112, 0.78); }
+
+  .bcv2-kpi-icon {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .bcv2-kpi-copy > span {
+    font-size: 9.5px;
+    font-weight: 500;
+  }
+
+  .bcv2-kpi-copy strong {
+    font-size: clamp(19px, 1.1vw, 22px);
+    font-weight: 600;
+  }
+
+  .bcv2-kpi-copy small {
+    font-size: 8.7px;
+  }
+
+  .bcv2-main-grid {
+    grid-template-columns: minmax(0, 1.52fr) minmax(310px, 0.96fr) minmax(290px, 0.76fr);
+    gap: 9px;
+    margin-top: 9px;
+  }
+
+  .bcv2-panel {
+    border-radius: 12px;
+  }
+
+  .bcv2-room-panel,
+  .bcv2-alert-panel,
+  .bcv2-safety-panel {
+    min-height: 244px;
+    padding: 14px;
+  }
+
+  .bcv2-panel-head {
+    min-height: 38px;
+    margin-bottom: 7px;
+  }
+
+  .bcv2-panel-eyebrow {
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .bcv2-room-table {
+    border-top-color: rgba(139, 180, 203, 0.09);
+  }
+
+  .bcv2-room-row {
+    min-height: 54px;
+    border-top-color: rgba(139, 180, 203, 0.07);
+  }
+
+  .bcv2-room-name strong {
+    font-weight: 600;
+  }
+
+  .bcv2-room-status {
+    font-weight: 500;
+  }
+
+  .bcv2-alert-empty {
+    min-height: 146px;
+  }
+
+  .bcv2-alert-empty > span {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  .bcv2-alert-empty strong,
+  .bcv2-alert-item strong,
+  .bcv2-safety-button strong {
+    font-weight: 600;
+  }
+
+  .bcv2-safety-button {
+    min-height: 66px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.014);
+    box-shadow: none;
+  }
+
+  .bcv2-safety-button.is-danger {
+    background: linear-gradient(90deg, rgba(90, 30, 38, 0.24), rgba(43, 27, 32, 0.16));
+    border-color: rgba(222, 81, 92, 0.26);
+  }
+
+  .bcv2-safety-button.is-resume {
+    background: linear-gradient(90deg, rgba(24, 63, 90, 0.22), rgba(16, 39, 55, 0.14));
+    border-color: rgba(89, 153, 202, 0.2);
+  }
+
+  .bcv2-bottom-grid {
+    grid-template-columns: minmax(0, 1.82fr) minmax(360px, 0.9fr);
+    gap: 9px;
+    margin-top: 9px;
+  }
+
+  .bcv2-health-panel,
+  .bcv2-schedule-panel {
+    min-height: 96px;
+    padding: 12px 14px;
+  }
+
+  .bcv2-health-grid {
+    gap: 0;
+  }
+
+  .bcv2-health-item {
+    min-height: 42px;
+    padding: 0 13px;
+    gap: 8px;
+  }
+
+  .bcv2-health-item:not(:first-child) {
+    border-left: 1px solid rgba(139, 180, 203, 0.075);
+  }
+
+  .bcv2-health-item strong {
+    font-weight: 600;
+  }
+
+  .bcv2-manage-button {
+    min-height: 36px;
+    border-radius: 9px;
+    font-weight: 550;
+    background: rgba(74, 144, 185, 0.04);
+  }
+
+  /* ---------------------------------------------------------------------
+   * NOC room detail: telemetry rail + flatter operations workspace.
+   * ------------------------------------------------------------------ */
+  .rcv2-shell {
+    width: min(1500px, calc(100% - 36px));
+    padding-top: 16px;
+  }
+
+  .rcv2-header,
+  .rcv2-panel,
+  .rcv2-metric,
+  .rcv2-force-banner {
+    box-shadow: none;
+    border-color: rgba(126, 171, 199, 0.12);
+    background: linear-gradient(180deg, rgba(15, 33, 46, 0.985), rgba(10, 25, 35, 0.985));
+  }
+
+  .rcv2-header {
+    min-height: 78px;
+    padding: 12px 15px;
+    border-radius: 14px;
+  }
+
+  .rcv2-room-icon {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+    border-radius: 11px;
+  }
+
+  .rcv2-title-wrap h1 {
+    font-size: clamp(23px, 1.35vw, 26px);
+    font-weight: 600;
+  }
+
+  .rcv2-kicker,
+  .rcv2-status-line {
+    font-weight: 500;
+  }
+
+  .rcv2-more-info {
+    min-height: 36px;
+    border-radius: 9px;
+    font-weight: 550;
+  }
+
+  .rcv2-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 9px;
+  }
+
+  .rcv2-metric {
+    min-height: 84px;
+    padding: 12px 13px;
+    border-radius: 12px;
+  }
+
+  .rcv2-metric::after {
+    display: none;
+  }
+
+  .rcv2-metric-icon {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+    border-radius: 10px;
+  }
+
+  .rcv2-metric > div > span {
+    font-weight: 500;
+  }
+
+  .rcv2-metric strong {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .rcv2-content-grid {
+    grid-template-columns: 0.98fr 1fr 1fr 0.98fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .rcv2-panel {
+    min-height: 316px;
+    padding: 13px;
+    border-radius: 12px;
+  }
+
+  .rcv2-panel-head span {
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .rcv2-device-row {
+    min-height: 50px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.009);
+  }
+
+  .rcv2-device-copy strong {
+    font-weight: 600;
+  }
+
+  /* Timer dock should read like instrumentation, not another hero card. */
+  .mws-room-timer-dock,
+  .mws-room-timer-dock.is-expanded {
+    border-radius: 12px;
+    box-shadow: none;
+  }
+
+  /* Quick View follows the same calm enterprise surface language. */
+  .mws-room-quick-dialog {
+    border-radius: 16px;
+    box-shadow: 0 24px 72px rgba(0, 0, 0, 0.44);
+  }
+}
