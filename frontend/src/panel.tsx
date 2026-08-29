@@ -31,25 +31,22 @@ import overtimeApprovalV2 from './styles/v2-overtime-approval.css?inline'
 import roomTimerDockV2 from './styles/v2-room-timer-dock.css?inline'
 import scheduleDialogV2 from './styles/schedule-dialog-v2.css?inline'
 
-// V2 refinement layers.
+// V2 appearance layers. Responsive behaviour is intentionally consolidated in
+// v2-responsive-core.css so localhost and HAOS share one sizing model.
 import buildingControlV2Balance from './styles/building-control-v2-balance.css?inline'
 import v2SoftVisual from './styles/v2-soft-visual.css?inline'
 import v2AmbientRefinement from './styles/v2-ambient-refinement.css?inline'
 import v2LegibilityIcons from './styles/v2-legibility-icons.css?inline'
 import v2TimepickerRefinement from './styles/v2-timepicker-refinement.css?inline'
-import v2MetricRail from './styles/v2-metric-rail.css?inline'
-import v2MobileOverviewPolish from './styles/v2-mobile-overview-polish.css?inline'
 import v2RoomUniformity from './styles/v2-room-uniformity.css?inline'
-import v2MobileRoomControl from './styles/v2-mobile-room-control.css?inline'
-import v2MobileShellRefinement from './styles/v2-mobile-shell-refinement.css?inline'
 import v2RoomTimerPlacement from './styles/v2-room-timer-placement.css?inline'
 import v2AlertCenterMobilePolish from './styles/v2-alert-center-mobile-polish.css?inline'
 import v2RoomUserRefinement from './styles/v2-room-user-refinement.css?inline'
-import v2RoomUserMobileFix from './styles/v2-room-user-mobile-fix.css?inline'
 import v2RoomUserTimepickerLayer from './styles/v2-room-user-timepicker-layer.css?inline'
 import v2AccessGate from './styles/v2-access-gate.css?inline'
 import v2TypographyBalance from './styles/v2-typography-balance.css?inline'
 import v2FlatSurfaceRefinement from './styles/v2-flat-surface-refinement.css?inline'
+import v2ResponsiveCore from './styles/v2-responsive-core.css?inline'
 import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
 import { installWeatherDetailsBridge } from './ui/weatherDetailsBridge'
 import { installBuildingLocationBridge } from './ui/buildingLocationBridge'
@@ -77,6 +74,7 @@ const shadowHostCss = `
 }
 :host *, :host *::before, :host *::after { box-sizing: border-box; }
 #mws-react-root {
+  width: 100%;
   min-width: 0;
   min-height: 100vh;
   background: var(--mws-color-surface-base, #0d1620);
@@ -160,19 +158,15 @@ class MwsBuildingPanel extends HTMLElement {
       v2AmbientRefinement,
       v2LegibilityIcons,
       v2TimepickerRefinement,
-      v2MetricRail,
-      v2MobileOverviewPolish,
       v2RoomUniformity,
-      v2MobileRoomControl,
-      v2MobileShellRefinement,
       v2RoomTimerPlacement,
       v2AlertCenterMobilePolish,
       v2RoomUserRefinement,
-      v2RoomUserMobileFix,
       v2RoomUserTimepickerLayer,
       v2AccessGate,
       v2TypographyBalance,
       v2FlatSurfaceRefinement,
+      v2ResponsiveCore,
     ].join('\n')
     shadow.appendChild(style)
 
