@@ -1,0 +1,146 @@
+/* Responsive cleanup pass 2.
+ * Keep this file intentionally small: it only resolves mobile composition
+ * issues discovered after testing inside the real HAOS panel. These rules use
+ * the same mws-panel container as v2-responsive-core.css, so localhost and
+ * HAOS evaluate the same available width.
+ */
+
+@container mws-panel (max-width: 599px) {
+  /* HEADER / WEATHER
+   * Keep the title on its own row. This prevents the HA Alert launcher and the
+   * weather pill from competing with the title when the HA iframe is narrow.
+   * Row 2 is reserved for operating-state chips + compact weather.
+   */
+  .bcv2-header {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-rows: auto auto !important;
+    align-items: center !important;
+  }
+
+  .bcv2-brand {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    padding-right: 42px !important;
+  }
+
+  .bcv2-header-center {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    min-width: 0 !important;
+    justify-content: flex-start !important;
+    flex-wrap: nowrap !important;
+    overflow: hidden !important;
+  }
+
+  .bcv2-header-right {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    min-width: 0 !important;
+    justify-content: flex-end !important;
+  }
+
+  .mws-alert-bell-host {
+    top: 10px !important;
+    right: 10px !important;
+  }
+
+  .mws-weather-pill {
+    min-width: 86px !important;
+    min-height: 31px !important;
+    height: 31px !important;
+    padding: 1px 8px 1px 4px !important;
+    gap: 3px !important;
+    justify-content: center !important;
+    border-color: rgba(110, 174, 216, .18) !important;
+    border-radius: 999px !important;
+    background: #102635 !important;
+    background-image: none !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.025) !important;
+  }
+
+  .mws-weather-pill:hover {
+    transform: none !important;
+    background: #122b3b !important;
+  }
+
+  .mws-weather-icon,
+  .mws-weather-icon svg {
+    width: 27px !important;
+    height: 27px !important;
+  }
+
+  .mws-weather-pill-copy {
+    gap: 0 !important;
+  }
+
+  .mws-weather-pill-copy strong {
+    font-size: 11.5px !important;
+    line-height: 1 !important;
+    font-weight: 700 !important;
+    letter-spacing: -.025em !important;
+  }
+
+  .mws-weather-pill-detail {
+    display: none !important;
+  }
+
+  /* SYSTEM HEALTH
+   * Six equal cells in a 3 x 2 matrix is more compact and balanced than two
+   * very wide columns. Icons, labels and values share one visual axis.
+   */
+  .bcv2-health-panel {
+    padding-bottom: 9px !important;
+  }
+
+  .bcv2-health-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    column-gap: 2px !important;
+    row-gap: 5px !important;
+    align-items: stretch !important;
+  }
+
+  .bcv2-health-item,
+  .bcv2-health-item.is-success,
+  .bcv2-health-item.is-info,
+  .bcv2-health-item.is-warning,
+  .bcv2-health-item.is-danger {
+    min-height: 58px !important;
+    padding: 4px 1px !important;
+    gap: 4px !important;
+    justify-items: center !important;
+    align-content: center !important;
+    text-align: center !important;
+  }
+
+  .bcv2-health-item > svg {
+    width: 17px !important;
+    height: 17px !important;
+    margin: 0 auto !important;
+  }
+
+  .bcv2-health-item > div {
+    width: 100% !important;
+    justify-items: center !important;
+    gap: 1px !important;
+    text-align: center !important;
+  }
+
+  .bcv2-health-item strong {
+    max-width: 100% !important;
+    overflow: hidden !important;
+    font-size: 8px !important;
+    line-height: 1.15 !important;
+    font-weight: 650 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .bcv2-health-item span {
+    max-width: 100% !important;
+    overflow: hidden !important;
+    font-size: 7px !important;
+    line-height: 1.15 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+}
