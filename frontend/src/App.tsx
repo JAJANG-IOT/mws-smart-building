@@ -26,6 +26,7 @@ import './styles/v2-access-gate.css'
 import './styles/v2-typography-balance.css'
 import './styles/v2-flat-surface-refinement.css'
 import './styles/v2-responsive-core.css'
+import './styles/v2-responsive-polish.css'
 
 type AdminView = 'building' | 'it-room' | 'makerspace'
 
