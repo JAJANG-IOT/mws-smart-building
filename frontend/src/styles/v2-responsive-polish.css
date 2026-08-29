@@ -20,7 +20,7 @@
   .bcv2-brand {
     grid-column: 1 / -1 !important;
     grid-row: 1 !important;
-    padding-right: 42px !important;
+    padding-right: 52px !important;
   }
 
   .bcv2-header-center {
@@ -39,9 +39,11 @@
     justify-content: flex-end !important;
   }
 
+  /* Pull the notification bell slightly inward so it aligns with the visual
+   * rhythm of the header rather than sitting against the outer border. */
   .mws-alert-bell-host {
-    top: 10px !important;
-    right: 10px !important;
+    top: 12px !important;
+    right: 16px !important;
   }
 
   .mws-weather-pill {
@@ -85,17 +87,22 @@
   }
 
   /* SYSTEM HEALTH
-   * Six equal cells in a 3 x 2 matrix is more compact and balanced than two
-   * very wide columns. Icons, labels and values share one visual axis.
+   * Six equal cells in a centred 3 x 2 matrix. The grid intentionally does not
+   * stretch edge-to-edge; this gives the icons, labels and values one balanced
+   * visual axis on narrow HAOS and localhost panels.
    */
   .bcv2-health-panel {
     padding-bottom: 9px !important;
   }
 
   .bcv2-health-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    column-gap: 2px !important;
-    row-gap: 5px !important;
+    width: min(100%, 300px) !important;
+    margin-inline: auto !important;
+    grid-template-columns: repeat(3, minmax(72px, 1fr)) !important;
+    column-gap: 8px !important;
+    row-gap: 6px !important;
+    justify-content: center !important;
+    justify-items: center !important;
     align-items: stretch !important;
   }
 
@@ -104,6 +111,7 @@
   .bcv2-health-item.is-info,
   .bcv2-health-item.is-warning,
   .bcv2-health-item.is-danger {
+    width: 100% !important;
     min-height: 58px !important;
     padding: 4px 1px !important;
     gap: 4px !important;
