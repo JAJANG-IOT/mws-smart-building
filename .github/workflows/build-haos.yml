@@ -1,11 +1,13 @@
 name: Build HAOS Deployment
 
-# V2 feature branch is included intentionally so the complete pre-HAOS tree is build-checked.
+# V2 feature/refactor branches are included intentionally so the complete
+# pre-HAOS tree is build-checked before merging back into the release branch.
 on:
   push:
     branches:
       - main
       - feature/jh-building-control-v2
+      - refactor/v2-responsive-cleanup
     paths:
       - 'frontend/**'
       - 'packages/**'
