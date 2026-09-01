@@ -48,6 +48,7 @@ import v2TypographyBalance from './styles/v2-typography-balance.css?inline'
 import v2FlatSurfaceRefinement from './styles/v2-flat-surface-refinement.css?inline'
 import v2ResponsiveCore from './styles/v2-responsive-core.css?inline'
 import v2ResponsivePolish from './styles/v2-responsive-polish.css?inline'
+import v2DesignHarmonization from './styles/v2-design-harmonization.css?inline'
 import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
 import { installWeatherDetailsBridge } from './ui/weatherDetailsBridge'
 import { installBuildingLocationBridge } from './ui/buildingLocationBridge'
@@ -169,6 +170,7 @@ class MwsBuildingPanel extends HTMLElement {
       v2FlatSurfaceRefinement,
       v2ResponsiveCore,
       v2ResponsivePolish,
+      v2DesignHarmonization,
     ].join('\n')
     shadow.appendChild(style)
 
