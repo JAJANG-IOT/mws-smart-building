@@ -1,0 +1,191 @@
+/*
+ * V2 design-system harmonisation
+ *
+ * Final legibility pass shared by localhost and the HAOS ShadowRoot panel.
+ * Keep this layer limited to typography hierarchy and icon proportions. Layout
+ * remains owned by v2-responsive-core.css / v2-responsive-polish.css.
+ */
+
+/* Room Control: avoid micro-text on an operational HAOS screen. */
+.rcv2-kicker {
+  font-size: 10px !important;
+  font-weight: 650 !important;
+  letter-spacing: .11em !important;
+}
+
+.rcv2-title-wrap h1 {
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.035em !important;
+}
+
+.rcv2-status-line {
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+}
+
+.rcv2-metric > div > span {
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+}
+
+.rcv2-metric strong {
+  font-size: 18px !important;
+  font-weight: 700 !important;
+}
+
+.rcv2-metric small {
+  font-size: 10px !important;
+  font-weight: 400 !important;
+  line-height: 1.35 !important;
+}
+
+.rcv2-panel-head span {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+
+.rcv2-panel-head small {
+  font-size: 9.5px !important;
+  line-height: 1.35 !important;
+}
+
+.rcv2-device-copy strong,
+.rcv2-control-button strong,
+.rcv2-activity-row strong {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+.rcv2-device-copy small,
+.rcv2-control-button small,
+.rcv2-activity-row small {
+  font-size: 9.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.35 !important;
+}
+
+.rcv2-control-button b,
+.rcv2-activity-row time {
+  font-size: 10px !important;
+  font-weight: 600 !important;
+}
+
+.rcv2-automation-summary span {
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+}
+
+.rcv2-automation-summary strong {
+  font-size: 11.5px !important;
+  font-weight: 650 !important;
+}
+
+.rcv2-automation-summary p {
+  font-size: 10px !important;
+  line-height: 1.45 !important;
+}
+
+/* One icon language: same footprint, restrained stroke, semantic colour comes
+ * from the parent state/tone instead of from the SVG artwork itself. */
+.rcv2-metric-icon,
+.rcv2-device-icon,
+.rcv2-control-button > span,
+.rcv2-activity-icon {
+  border: 1px solid rgba(135, 184, 213, .055);
+}
+
+.rcv2-metric-icon .mws-icon,
+.rcv2-device-icon .mws-icon,
+.rcv2-control-button .mws-icon,
+.rcv2-activity-icon .mws-icon {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Mobile HAOS: the iframe is narrower than the physical phone viewport. Text
+ * must remain readable without turning the controls into oversized cards. */
+@container mws-panel (max-width: 599px) {
+  .rcv2-kicker {
+    font-size: 9px !important;
+    letter-spacing: .09em !important;
+  }
+
+  .rcv2-title-wrap h1 {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+  }
+
+  .rcv2-status-line {
+    font-size: 9.5px !important;
+    line-height: 1.3 !important;
+  }
+
+  .rcv2-metric > div > span {
+    font-size: 9.5px !important;
+  }
+
+  .rcv2-metric strong {
+    font-size: 15.5px !important;
+  }
+
+  .rcv2-metric small {
+    font-size: 9px !important;
+  }
+
+  .rcv2-panel-head span {
+    font-size: 10.5px !important;
+  }
+
+  .rcv2-panel-head small {
+    font-size: 9px !important;
+  }
+
+  .rcv2-device-copy strong,
+  .rcv2-control-button strong,
+  .rcv2-activity-row strong {
+    font-size: 10.5px !important;
+  }
+
+  .rcv2-device-copy small,
+  .rcv2-control-button small,
+  .rcv2-activity-row small {
+    font-size: 9px !important;
+  }
+
+  .rcv2-control-button b,
+  .rcv2-activity-row time {
+    font-size: 9.5px !important;
+  }
+
+  .rcv2-automation-summary span {
+    font-size: 9px !important;
+  }
+
+  .rcv2-automation-summary strong {
+    font-size: 10.5px !important;
+  }
+
+  .rcv2-automation-summary p {
+    font-size: 9.5px !important;
+  }
+
+  /* Building overview minimums: protect against 7–8px text inside HAOS. */
+  .bcv2-kpi-copy > span,
+  .bcv2-room-row > span:nth-child(3),
+  .bcv2-room-row > span:nth-child(4) {
+    font-size: 9px !important;
+  }
+
+  .bcv2-kpi-copy small {
+    font-size: 8.5px !important;
+  }
+
+  .bcv2-health-item strong {
+    font-size: 8.5px !important;
+    font-weight: 600 !important;
+  }
+
+  .bcv2-health-item span {
+    font-size: 7.75px !important;
+  }
+}
