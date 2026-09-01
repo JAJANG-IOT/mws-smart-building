@@ -27,6 +27,7 @@ import './styles/v2-typography-balance.css'
 import './styles/v2-flat-surface-refinement.css'
 import './styles/v2-responsive-core.css'
 import './styles/v2-responsive-polish.css'
+import './styles/v2-design-harmonization.css'
 
 type AdminView = 'building' | 'it-room' | 'makerspace'
 
