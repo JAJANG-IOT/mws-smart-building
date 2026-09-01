@@ -86,19 +86,113 @@
   line-height: 1.45 !important;
 }
 
+/* Room User uses the same visual hierarchy but stays intentionally simpler.
+ * These minimums keep teacher/staff controls readable inside the HA iframe. */
+.ruv2-title > div > span {
+  font-size: 9.5px !important;
+  font-weight: 650 !important;
+  letter-spacing: .11em !important;
+}
+
+.ruv2-title h1 {
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.035em !important;
+}
+
+.ruv2-hero-status small {
+  font-size: 9.5px !important;
+  font-weight: 650 !important;
+}
+
+.ruv2-hero-status h2 {
+  font-size: 25px !important;
+  font-weight: 700 !important;
+}
+
+.ruv2-hero-status p,
+.ruv2-availability span {
+  font-size: 10px !important;
+  font-weight: 400 !important;
+}
+
+.ruv2-availability strong {
+  font-size: 13.5px !important;
+  font-weight: 650 !important;
+}
+
+.ruv2-status-pill small {
+  font-size: 9.5px !important;
+  font-weight: 500 !important;
+}
+
+.ruv2-status-pill strong {
+  font-size: 15px !important;
+  font-weight: 650 !important;
+}
+
+.ruv2-panel-head span {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+
+.ruv2-panel-head small {
+  font-size: 9.5px !important;
+  line-height: 1.35 !important;
+}
+
+.ruv2-control-copy strong,
+.ruv2-readonly-row strong,
+.ruv2-overtime-button strong,
+.ruv2-schedule-card strong {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+.ruv2-control-copy small,
+.ruv2-readonly-row small,
+.ruv2-overtime-button small,
+.ruv2-schedule-card span {
+  font-size: 9.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.35 !important;
+}
+
+.ruv2-readonly-row b {
+  font-size: 9.5px !important;
+  font-weight: 650 !important;
+}
+
+.ruv2-policy-note strong {
+  font-size: 10px !important;
+  font-weight: 600 !important;
+}
+
+.ruv2-policy-note span,
+.ruv2-toast {
+  font-size: 9.5px !important;
+  line-height: 1.4 !important;
+}
+
 /* One icon language: same footprint, restrained stroke, semantic colour comes
  * from the parent state/tone instead of from the SVG artwork itself. */
 .rcv2-metric-icon,
 .rcv2-device-icon,
 .rcv2-control-button > span,
-.rcv2-activity-icon {
+.rcv2-activity-icon,
+.ruv2-status-pill > span,
+.ruv2-control-icon,
+.ruv2-readonly-row > span {
   border: 1px solid rgba(135, 184, 213, .055);
 }
 
 .rcv2-metric-icon .mws-icon,
 .rcv2-device-icon .mws-icon,
 .rcv2-control-button .mws-icon,
-.rcv2-activity-icon .mws-icon {
+.rcv2-activity-icon .mws-icon,
+.ruv2-status-pill .mws-icon,
+.ruv2-control-row .mws-icon,
+.ruv2-readonly-row .mws-icon {
   vector-effect: non-scaling-stroke;
 }
 
@@ -166,6 +260,71 @@
   }
 
   .rcv2-automation-summary p {
+    font-size: 9.5px !important;
+  }
+
+  /* Room User mobile hierarchy. Keep touch UI readable without creating a
+   * second, visually larger product inside the same HA shell. */
+  .ruv2-title > div > span {
+    font-size: 9px !important;
+    letter-spacing: .09em !important;
+  }
+
+  .ruv2-title h1 {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+  }
+
+  .ruv2-hero-status small {
+    font-size: 9px !important;
+  }
+
+  .ruv2-hero-status h2 {
+    font-size: 21px !important;
+  }
+
+  .ruv2-hero-status p,
+  .ruv2-availability span {
+    font-size: 9.5px !important;
+  }
+
+  .ruv2-availability strong {
+    font-size: 12.5px !important;
+  }
+
+  .ruv2-status-pill small {
+    font-size: 9px !important;
+  }
+
+  .ruv2-status-pill strong {
+    font-size: 14px !important;
+  }
+
+  .ruv2-panel-head span {
+    font-size: 10.5px !important;
+  }
+
+  .ruv2-panel-head small {
+    font-size: 9px !important;
+  }
+
+  .ruv2-control-copy strong,
+  .ruv2-readonly-row strong,
+  .ruv2-overtime-button strong,
+  .ruv2-schedule-card strong {
+    font-size: 10.5px !important;
+  }
+
+  .ruv2-control-copy small,
+  .ruv2-readonly-row small,
+  .ruv2-overtime-button small,
+  .ruv2-schedule-card span,
+  .ruv2-policy-note span {
+    font-size: 9px !important;
+  }
+
+  .ruv2-readonly-row b,
+  .ruv2-policy-note strong {
     font-size: 9.5px !important;
   }
 
