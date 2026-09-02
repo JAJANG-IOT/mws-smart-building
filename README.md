@@ -1,71 +1,153 @@
 # MWS Smart Building
 
-Home Assistant automations, dashboards, themes, shared UI resources, and the React frontend used by Millennia World School.
+Home Assistant based smart-building control system for Millennia World School.
 
-## Current beta
+The project keeps **Home Assistant OS (HAOS)** as the automation, entity, service, authentication, and permission platform while a React/Vite frontend provides the operational dashboard used by NOC/Admin and room users.
 
-**Junior High Building Control - Beta v1**
+## Current deployment candidate
 
-This is the first held beta of the new React-based overall Building Control dashboard for Junior High. The dashboard keeps Home Assistant as the backend and uses React only for presentation and interaction.
+**Junior High Building Control V2 RC1**  
+Baseline date: **2026-09-02**
 
-Highlights:
+V2 RC1 is the frozen UI baseline intended for real HAOS use while final functional QA is completed. Visual redesign is frozen; future changes should be limited to bug fixes, interaction polish, entity additions, and automation changes.
 
-- Realtime Home Assistant state updates.
-- Junior High Building Control overview.
-- School schedule settings and 24-hour time picker.
-- Saturday school and early-close controls.
-- IT Room and Makerspace overtime controls.
-- Safety confirmation flow for Force Close / Resume Normal Schedule.
-- Responsive desktop, tablet, mobile portrait, and mobile landscape layouts.
-- Animated compact weather widget plus detailed PirateWeather popup.
-- Building location sourced from Home Assistant configuration.
-- Shared MWS icon/runtime under `www/mws/`.
-- MWS Technical Navy / Sky / Sage / Gold / Rose design language.
+Recommended HAOS cache key:
 
-See [`docs/jh-building-control-beta-v1.md`](docs/jh-building-control-beta-v1.md) for operation, deployment, testing, rollback, and known beta limitations.
+```yaml
+module_url: /local/mws-building/mws-building-panel.js?v=20260902-v2-rc1
+```
 
-## Repository layout
+## What V2 includes
 
-| Path | Purpose |
-| --- | --- |
-| `frontend/` | React + TypeScript + Vite Building Control frontend |
-| `packages/` | Home Assistant packages and automation backend |
-| `themes/` | Home Assistant themes |
-| `www/mws/` | Shared MWS cards, modules, icons, and global runtime |
-| `dashboards/` | Legacy / YAML dashboard resources |
-| `docs/` | Deployment, UI, release, and operating documentation |
+- Junior High Building Overview for NOC/Admin
+- IT Room control dashboard
+- Makerspace control dashboard
+- Room User / Teacher / Staff dashboards
+- Role-based dashboard routing using the signed-in Home Assistant user
+- Protected room actions through Home Assistant backend scripts
+- School schedule management
+- Early Close / Saturday School controls
+- Force Close / Resume Normal Schedule safety workflow
+- Room automation timers
+- Overtime request workflow with NOC approval / rejection
+- Alert Center
+- PirateWeather / Home Assistant weather integration
+- Responsive desktop and mobile layouts designed for the HAOS custom panel
+- Shared MWS icon and design-token system
 
-## Local development
+## Architecture
 
-From the repository root:
+```text
+Home Assistant OS
+|
+|-- entities / helpers / automations / scripts
+|-- authentication + users
+|-- protected backend actions
+|
+`-- custom panel
+    |
+    `-- React + Vite frontend
+        |-- NOC/Admin Building Overview
+        |-- IT Room Control
+        |-- Makerspace Control
+        `-- Room User Dashboard
+```
+
+Home Assistant remains the source of truth. React does not replace HA authentication or backend automation logic.
+
+## Repository structure
+
+```text
+mws-smart-building/
+|-- frontend/                 React/Vite HAOS panel
+|-- packages/                 Home Assistant packages and backend logic
+|-- dashboards/               Home Assistant dashboard references
+|-- themes/                   MWS themes
+|-- www/mws/                  Shared MWS runtime/cards/icons
+|-- docs/                     Deployment and release documentation
+`-- .github/workflows/        HAOS build workflow
+```
+
+## Frontend development
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+Localhost is a development preview only. **HAOS is the visual source of truth** because the production panel runs inside the Home Assistant shell/iframe.
 
-Localhost uses mock Home Assistant data, so schedule, overtime, and safety actions are safe preview actions only.
-
-## Build for Home Assistant OS
+## Build for HAOS
 
 ```powershell
 cd frontend
+npm ci
 npm run build:haos
 ```
 
-The deployment staging folder is created at:
+The staged deployment output is generated under:
 
 ```text
 frontend/dist-haos/
 ```
 
-It contains the React panel, MWS global runtime, the `panel_custom` reference, and deployment notes.
+Primary panel bundle:
 
-## Production policy
+```text
+frontend/dist-haos/config/www/mws-building/mws-building-panel.js
+```
 
-`main` is the reviewed production source. Feature work stays on branches until tested. Before restarting Home Assistant, always run **Check configuration** and keep a rollback copy of the current panel bundle.
+Deploy it to:
 
-Detailed workflow: [`docs/deployment.md`](docs/deployment.md).
+```text
+/config/www/mws-building/mws-building-panel.js
+```
+
+Then update the `module_url` cache key, run **Check configuration**, restart Home Assistant, and hard-refresh the client.
+
+## Access model
+
+The V2 panel reads the signed-in Home Assistant user and the protected helper allowlists.
+
+- Native HA Admin/Owner -> NOC/Admin dashboard
+- Assigned IT Room user -> IT Room user dashboard
+- Assigned Makerspace user -> Makerspace user dashboard
+- Unassigned or ambiguous user -> fail-closed / dashboard not assigned
+
+Backend scripts must continue to enforce authorization before physical actions are executed.
+
+## V2 design rules
+
+- Technical navy surfaces
+- Semantic colour only for status/action meaning
+- Green: healthy / connected / normal
+- Blue: active / information
+- Gold: warning / overtime / timer
+- Rose: danger / force-close
+- Grey: inactive / neutral
+- Animated visual treatment is reserved primarily for weather
+- System fonts are preferred for V2 to keep HAOS and localhost rendering lightweight and consistent
+- HAOS panel width, not physical viewport width, is the responsive source of truth
+
+## Documentation
+
+- [`docs/JH_BUILDING_CONTROL_V2_RC1.md`](docs/JH_BUILDING_CONTROL_V2_RC1.md) - V2 RC1 scope and frozen baseline
+- [`docs/DEPLOYMENT_HAOS_V2.md`](docs/DEPLOYMENT_HAOS_V2.md) - HAOS deployment procedure
+- [`docs/V2_TEST_CHECKLIST.md`](docs/V2_TEST_CHECKLIST.md) - functional and release QA checklist
+
+## Release policy
+
+V2 RC1 freezes the approved UI. New visual concepts should not be added to this release candidate.
+
+Allowed before promotion to `v2.0.0`:
+
+- bug fixes
+- responsive fixes
+- optimistic/seamless control behaviour
+- entity mapping corrections
+- automation fixes
+- security/permission fixes
+- documentation updates
+
+After the release is stable, the next major project is **MWS Smart Building Studio**, intended to make future room/sensor/dashboard additions configuration-driven rather than requiring repeated dashboard code edits.
