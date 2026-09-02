@@ -1,0 +1,112 @@
+/* V2 access gate for signed-in Home Assistant users without a room assignment. */
+.acv2-app {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: #eaf1f5;
+  background:
+    radial-gradient(circle at 50% 10%, rgba(63, 139, 181, .08), transparent 32%),
+    #07151f;
+}
+
+.acv2-shell { width: min(620px, 100%); }
+
+.acv2-card {
+  padding: 24px;
+  border: 1px solid rgba(111, 171, 205, .15);
+  border-radius: 26px;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(71, 146, 187, .08), transparent 34%),
+    linear-gradient(180deg, #102633, #0a1c27);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .025);
+}
+
+.acv2-icon {
+  width: 64px;
+  height: 64px;
+  border: 1px solid rgba(104, 174, 213, .16);
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  color: #84c4e7;
+  background: rgba(47, 112, 147, .10);
+}
+
+.acv2-copy { max-width: 470px; }
+.acv2-copy > span {
+  color: #6da8c8;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .14em;
+}
+.acv2-copy h1 {
+  margin: 7px 0 8px;
+  color: #f0f5f7;
+  font: 800 27px/1.05 var(--mws-font-heading, system-ui, sans-serif);
+  letter-spacing: -.04em;
+}
+.acv2-copy p {
+  margin: 0;
+  color: #849aa8;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.acv2-account {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, .04);
+  border-radius: 17px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: rgba(255, 255, 255, .012);
+}
+.acv2-account > div {
+  min-width: 0;
+  min-height: 68px;
+  padding: 11px;
+  border-radius: 12px;
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, .014);
+}
+.acv2-account span { color: #738b99; font-size: 8px; }
+.acv2-account strong,
+.acv2-account code { overflow-wrap: anywhere; color: #dce7ed; font-size: 10px; }
+.acv2-account code { color: #8dc7e6; }
+
+.acv2-note,
+.acv2-preview {
+  width: 100%;
+  padding: 12px 13px;
+  border-radius: 14px;
+  color: #7f9aaa;
+  background: rgba(255, 255, 255, .012);
+}
+.acv2-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 9px;
+  line-height: 1.45;
+}
+.acv2-preview { display: grid; gap: 5px; font-size: 8px; line-height: 1.45; }
+.acv2-preview strong { color: #a9c5d4; }
+.acv2-preview code { color: #91cae9; }
+
+@media (max-width: 620px) {
+  .acv2-app { padding: max(10px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom)); }
+  .acv2-card { padding: 19px 15px; border-radius: 22px; gap: 15px; }
+  .acv2-copy h1 { font-size: 23px; }
+  .acv2-account { grid-template-columns: 1fr; }
+  .acv2-account > div { min-height: 58px; }
+  .acv2-note { align-items: flex-start; text-align: left; }
+}

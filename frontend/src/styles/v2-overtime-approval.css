@@ -1,0 +1,232 @@
+.mws-overtime-request-host { display: inline-flex; }
+
+.mws-overtime-request-launcher {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(218, 174, 78, .22);
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  color: #ddb55e;
+  background: linear-gradient(180deg, rgba(91, 69, 25, .20), rgba(49, 40, 22, .18));
+  cursor: pointer;
+}
+
+.mws-overtime-request-launcher > span {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 2px solid #0b1d28;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: #15200d;
+  background: #e0b557;
+  font-size: 8px;
+  font-weight: 900;
+}
+
+.mws-overtime-approval-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2300;
+  padding: 18px;
+  display: grid;
+  place-items: center;
+  background: rgba(2, 8, 13, .78);
+  backdrop-filter: blur(14px) saturate(92%);
+}
+
+.mws-overtime-approval {
+  width: min(620px, 100%);
+  overflow: hidden;
+  border: 1px solid rgba(214, 171, 78, .18);
+  border-radius: 24px;
+  color: #eaf1f5;
+  background:
+    radial-gradient(circle at 14% -8%, rgba(216, 170, 69, .11), transparent 32%),
+    linear-gradient(180deg, #112633, #0a1c27);
+  box-shadow: 0 32px 100px rgba(0, 0, 0, .50);
+}
+
+.mws-overtime-approval header {
+  min-height: 82px;
+  padding: 13px 14px;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 11px;
+}
+
+.mws-overtime-approval-icon,
+.mws-overtime-approval header > button {
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(214,171,78,.18);
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+}
+
+.mws-overtime-approval-icon {
+  color: #ddb55f;
+  background: rgba(122, 91, 27, .12);
+}
+
+.mws-overtime-approval header > button {
+  padding: 0;
+  color: #8ea2ae;
+  background: rgba(255,255,255,.025);
+  cursor: pointer;
+}
+
+.mws-overtime-approval header > div { min-width: 0; }
+.mws-overtime-approval header span { color: #b99b58; font-size: 8px; font-weight: 900; letter-spacing: .12em; }
+.mws-overtime-approval h2 { margin: 3px 0 0; color: #eff5f7; font-size: 21px; line-height: 1.05; }
+.mws-overtime-approval header small { display: block; margin-top: 4px; color: #78909e; font-size: 8px; }
+
+.mws-overtime-approval-body { padding: 14px; display: grid; gap: 10px; }
+
+.mws-overtime-request-hero {
+  min-height: 104px;
+  padding: 15px;
+  border: 1px solid rgba(214,171,78,.10);
+  border-radius: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background:
+    radial-gradient(circle at 10% 50%, rgba(196,145,42,.07), transparent 32%),
+    rgba(255,255,255,.013);
+}
+
+.mws-overtime-request-hero > div { display: grid; gap: 5px; }
+.mws-overtime-request-hero > div span { color: #7e929f; font-size: 8px; }
+.mws-overtime-request-hero strong { color: #ebc66d; font-size: 31px; letter-spacing: -.04em; }
+
+.mws-overtime-request-room {
+  min-height: 38px;
+  padding: 0 11px;
+  border: 1px solid rgba(111,174,211,.12);
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #9acde8 !important;
+  background: rgba(48,114,151,.08);
+  letter-spacing: 0 !important;
+}
+
+.mws-overtime-request-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mws-overtime-request-grid > div {
+  min-height: 76px;
+  padding: 11px 12px;
+  border: 1px solid rgba(255,255,255,.045);
+  border-radius: 14px;
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  background: rgba(255,255,255,.012);
+}
+
+.mws-overtime-request-grid span { color: #718997; font-size: 8px; }
+.mws-overtime-request-grid strong { color: #e5eef2; font-size: 11px; line-height: 1.35; }
+
+.mws-overtime-policy-warning {
+  min-height: 54px;
+  padding: 10px 11px;
+  border: 1px solid rgba(215,103,91,.12);
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #dc8c84;
+  background: rgba(110,44,40,.07);
+}
+
+.mws-overtime-policy-warning span { font-size: 8px; line-height: 1.4; }
+
+.mws-overtime-approval footer {
+  padding: 0 14px 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr;
+  gap: 8px;
+}
+
+.mws-overtime-approval footer button {
+  min-height: 47px;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #b6c6cf;
+  background: rgba(255,255,255,.024);
+  font-size: 9px;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.mws-overtime-approval footer .is-reject {
+  color: #e09a94;
+  border-color: rgba(207,96,88,.13);
+  background: rgba(112,43,39,.06);
+}
+
+.mws-overtime-approval footer .is-approve {
+  color: #def1e2;
+  border-color: rgba(87,171,106,.22);
+  background: linear-gradient(180deg, rgba(49,120,70,.78), rgba(31,87,50,.86));
+}
+
+.mws-overtime-approval footer button:disabled { opacity: .38; cursor: not-allowed; }
+
+@media (max-width: 620px) {
+  .mws-overtime-approval-backdrop {
+    padding: 7px 7px max(7px, env(safe-area-inset-bottom));
+    place-items: end center;
+  }
+
+  .mws-overtime-approval {
+    width: 100%;
+    max-height: calc(100dvh - 14px);
+    overflow: auto;
+    border-radius: 22px;
+  }
+
+  .mws-overtime-approval header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: linear-gradient(180deg, #122a38, #0e2230);
+  }
+
+  .mws-overtime-request-hero { min-height: 90px; }
+  .mws-overtime-request-hero strong { font-size: 27px; }
+  .mws-overtime-request-grid { grid-template-columns: 1fr; }
+  .mws-overtime-request-grid > div { min-height: 62px; }
+
+  .mws-overtime-approval footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 9px 11px max(11px, env(safe-area-inset-bottom));
+    grid-template-columns: 1fr 1fr;
+    background: linear-gradient(180deg, rgba(10,28,39,.08), #0a1c27 30%);
+  }
+
+  .mws-overtime-approval footer .is-room { grid-column: 1 / -1; }
+}

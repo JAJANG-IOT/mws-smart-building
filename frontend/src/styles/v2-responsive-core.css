@@ -1,0 +1,697 @@
+/*
+ * MWS Smart Building V2 responsive core
+ *
+ * Source of truth for layout behaviour in both localhost and the HAOS custom
+ * panel. The panel is rendered inside Home Assistant's iframe + ShadowRoot, so
+ * viewport-width media queries are a poor proxy for the space React actually
+ * receives. We therefore query the React mount container itself.
+ *
+ * Breakpoints:
+ *   desktop  >= 1024px available panel width
+ *   tablet    600-1023px
+ *   mobile   < 600px
+ *
+ * Keep responsive rules here. Feature/base styles should describe component
+ * appearance, not add new phone-specific breakpoints.
+ */
+
+#root,
+#mws-react-root {
+  width: 100%;
+  min-width: 0;
+  container-name: mws-panel;
+  container-type: inline-size;
+
+  --v2-shell-gap-desktop: 28px;
+  --v2-shell-gap-tablet: 20px;
+  --v2-shell-gap-mobile: 12px;
+}
+
+/* Never size a V2 shell from 100vw. In HAOS, 100vw may describe the browser
+ * while React only owns the iframe content area. Percentage width follows the
+ * real panel width in both environments. */
+.bcv2-shell,
+.rcv2-shell,
+.ruv2-shell {
+  box-sizing: border-box;
+  max-width: 1480px;
+  width: min(1480px, calc(100% - var(--v2-shell-gap-desktop)));
+  margin-inline: auto;
+}
+
+.ruv2-shell {
+  max-width: 1240px;
+}
+
+/* One metric model everywhere: four visible on desktop, horizontal overflow
+ * for additional room-control metrics, two visible on phones. */
+.bcv2-kpi-grid,
+.rcv2-metrics {
+  display: grid !important;
+  grid-template-columns: none !important;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 30px) / 4);
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bcv2-kpi-grid::-webkit-scrollbar,
+.rcv2-metrics::-webkit-scrollbar {
+  display: none;
+}
+
+.bcv2-kpi-grid > .bcv2-kpi,
+.rcv2-metrics > .rcv2-metric {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/* Energy remains parked until the real meter is connected. */
+.bcv2-kpi-grid > .bcv2-kpi:nth-child(4) {
+  display: none !important;
+}
+
+/* Keep the enterprise flat surface language at every size. Previously this
+ * was desktop-only, which made the Companion App look like another theme. */
+.bcv2-app,
+.rcv2-app {
+  background: #07131d !important;
+}
+
+.bcv2-header,
+.rcv2-header {
+  background: #0d2230 !important;
+  background-image: none !important;
+}
+
+.bcv2-kpi,
+.rcv2-metric {
+  background: #0d202d !important;
+  background-image: none !important;
+}
+
+.bcv2-kpi::before,
+.bcv2-kpi::after,
+.rcv2-metric::after {
+  content: none !important;
+  display: none !important;
+}
+
+.bcv2-panel,
+.rcv2-panel,
+.rcv2-force-banner {
+  background: #0b1d29 !important;
+  background-image: none !important;
+}
+
+/* System Health is one status strip, not six mini cards. */
+.bcv2-health-grid {
+  align-items: stretch;
+}
+
+.bcv2-health-item,
+.bcv2-health-item.is-success,
+.bcv2-health-item.is-info,
+.bcv2-health-item.is-warning,
+.bcv2-health-item.is-danger {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  grid-template-rows: auto auto !important;
+  justify-items: center !important;
+  align-content: center !important;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 8px !important;
+  gap: 5px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: center !important;
+}
+
+.bcv2-health-item > svg {
+  margin-inline: auto !important;
+}
+
+.bcv2-health-item > div {
+  display: grid !important;
+  justify-items: center !important;
+  min-width: 0;
+  gap: 2px !important;
+  text-align: center !important;
+}
+
+/* ------------------------------ TABLET ------------------------------ */
+@container mws-panel (min-width: 600px) and (max-width: 1023px) {
+  .bcv2-shell,
+  .rcv2-shell,
+  .ruv2-shell {
+    width: calc(100% - var(--v2-shell-gap-tablet));
+  }
+
+  .bcv2-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .bcv2-header-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+  }
+
+  .bcv2-header-right {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .bcv2-kpi-grid,
+  .rcv2-metrics {
+    grid-auto-columns: calc((100% - 20px) / 3);
+  }
+
+  .bcv2-main-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr) !important;
+  }
+
+  .bcv2-safety-panel {
+    grid-column: 1 / -1;
+    min-height: auto;
+  }
+
+  .bcv2-safety-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bcv2-bottom-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(300px, .85fr);
+  }
+
+  .bcv2-health-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 8px;
+  }
+
+  .rcv2-content-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .ruv2-main-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* ------------------------------ MOBILE ------------------------------ */
+@container mws-panel (max-width: 599px) {
+  .bcv2-shell,
+  .rcv2-shell,
+  .ruv2-shell {
+    width: calc(100% - var(--v2-shell-gap-mobile)) !important;
+    max-width: none !important;
+    margin-inline: auto;
+    padding-top: 8px;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  /* Building overview header: title/weather first row, schedule state second. */
+  .bcv2-header {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+    min-height: 0 !important;
+    padding: 10px !important;
+    border-radius: 14px !important;
+  }
+
+  .bcv2-brand {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .bcv2-brand-icon {
+    width: 34px !important;
+    height: 34px !important;
+    flex-basis: 34px !important;
+    border-radius: 10px !important;
+  }
+
+  .bcv2-brand h1 {
+    font-size: 16px !important;
+    line-height: 1.1 !important;
+    font-weight: 650 !important;
+    letter-spacing: -.035em !important;
+  }
+
+  .bcv2-brand-subtitle {
+    margin-top: 2px;
+    font-size: 8px !important;
+  }
+
+  .bcv2-header-right {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    gap: 6px !important;
+  }
+
+  .bcv2-header-center {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
+  }
+
+  .bcv2-date {
+    display: none !important;
+  }
+
+  .bcv2-chip {
+    min-height: 25px !important;
+    padding-inline: 8px !important;
+    font-size: 8px !important;
+  }
+
+  .bcv2-chip.is-info {
+    display: none !important;
+  }
+
+  .mws-weather-pill {
+    min-height: 35px !important;
+    padding: 2px 7px 2px 4px !important;
+  }
+
+  .mws-weather-pill-detail {
+    display: none !important;
+  }
+
+  .mws-weather-pill-copy strong {
+    font-size: 11px !important;
+  }
+
+  /* Keep two summary cards visible even if HAOS gives the iframe only ~340px. */
+  .bcv2-kpi-grid,
+  .rcv2-metrics {
+    grid-auto-columns: calc((100% - 8px) / 2) !important;
+    gap: 8px !important;
+    margin-top: 8px !important;
+    scroll-snap-type: x mandatory;
+  }
+
+  .bcv2-kpi {
+    min-height: 82px !important;
+    padding: 10px !important;
+    gap: 8px !important;
+    border-radius: 13px !important;
+  }
+
+  .bcv2-kpi-icon {
+    width: 32px !important;
+    height: 32px !important;
+    flex-basis: 32px !important;
+    border-radius: 9px !important;
+  }
+
+  .bcv2-kpi-copy > span {
+    font-size: 8px !important;
+    font-weight: 600 !important;
+  }
+
+  .bcv2-kpi-copy strong {
+    font-size: 16px !important;
+    font-weight: 650 !important;
+  }
+
+  .bcv2-kpi-copy small {
+    font-size: 7.5px !important;
+    line-height: 1.3 !important;
+    white-space: normal !important;
+  }
+
+  .bcv2-main-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "alerts" "rooms" "safety" !important;
+    gap: 8px !important;
+    margin-top: 8px !important;
+  }
+
+  .bcv2-alert-panel { grid-area: alerts !important; }
+  .bcv2-room-panel { grid-area: rooms !important; }
+  .bcv2-safety-panel { grid-area: safety !important; }
+
+  .bcv2-room-panel,
+  .bcv2-alert-panel,
+  .bcv2-safety-panel,
+  .bcv2-health-panel,
+  .bcv2-schedule-panel {
+    min-height: auto !important;
+    padding: 11px !important;
+    border-radius: 13px !important;
+  }
+
+  .bcv2-alert-empty {
+    min-height: 76px !important;
+  }
+
+  .bcv2-room-table-head {
+    display: none !important;
+  }
+
+  .bcv2-room-row {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 4px 10px !important;
+    min-height: 64px !important;
+    padding: 8px 4px !important;
+  }
+
+  .bcv2-room-row > span:nth-child(3),
+  .bcv2-room-row > span:nth-child(4) {
+    color: #758492;
+    font-size: 8px !important;
+  }
+
+  .bcv2-room-row > span:nth-child(3) {
+    grid-column: 1;
+    padding-left: 24px;
+  }
+
+  .bcv2-room-row > span:nth-child(4) {
+    grid-column: 2;
+  }
+
+  .bcv2-room-foot {
+    align-items: flex-start !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+  }
+
+  .bcv2-safety-actions {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 7px !important;
+  }
+
+  .bcv2-safety-button {
+    min-height: 60px !important;
+  }
+
+  .bcv2-bottom-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    margin-top: 8px !important;
+  }
+
+  .bcv2-health-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px 4px !important;
+  }
+
+  .bcv2-health-item {
+    min-height: 62px !important;
+  }
+
+  .bcv2-schedule-content {
+    align-items: stretch !important;
+    flex-direction: column !important;
+  }
+
+  .bcv2-manage-button {
+    width: 100% !important;
+  }
+
+  /* Room Control: preserve two overview cards and make HA Details icon-only so
+   * it can never collide with the room title inside a narrow HA iframe. */
+  .rcv2-header {
+    min-height: 0 !important;
+    padding: 9px !important;
+    gap: 7px !important;
+    border-radius: 14px !important;
+  }
+
+  .rcv2-title-wrap {
+    min-width: 0 !important;
+    gap: 7px !important;
+  }
+
+  .rcv2-back,
+  .rcv2-more-info {
+    width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    flex: 0 0 38px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    border-radius: 11px !important;
+  }
+
+  .rcv2-room-icon {
+    display: none !important;
+  }
+
+  .rcv2-more-info {
+    font-size: 0 !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .rcv2-kicker {
+    margin-bottom: 1px !important;
+    font-size: 7.5px !important;
+    letter-spacing: .10em !important;
+  }
+
+  .rcv2-title-wrap h1 {
+    font-size: 17px !important;
+    line-height: 1.1 !important;
+    font-weight: 650 !important;
+  }
+
+  .rcv2-status-line {
+    gap: 3px 7px !important;
+    margin-top: 3px !important;
+    font-size: 8px !important;
+    line-height: 1.25 !important;
+  }
+
+  .rcv2-status-line span:nth-child(3) {
+    display: none !important;
+  }
+
+  .rcv2-metric {
+    min-height: 84px !important;
+    padding: 9px !important;
+    gap: 8px !important;
+    border-radius: 14px !important;
+  }
+
+  .rcv2-metric-icon {
+    width: 34px !important;
+    height: 34px !important;
+    flex-basis: 34px !important;
+    border-radius: 10px !important;
+  }
+
+  .rcv2-metric > div > span { font-size: 8px !important; }
+  .rcv2-metric strong { font-size: 14px !important; line-height: 1.15 !important; }
+  .rcv2-metric small { font-size: 7.5px !important; line-height: 1.25 !important; }
+
+  .rcv2-content-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    margin-top: 8px !important;
+  }
+
+  .rcv2-controls-panel { order: 1 !important; }
+  .rcv2-devices { order: 2 !important; }
+  .rcv2-automation-panel { order: 3 !important; }
+  .rcv2-activity-panel { order: 4 !important; }
+
+  .rcv2-panel {
+    min-height: 0 !important;
+    padding: 10px !important;
+    border-radius: 14px !important;
+  }
+
+  .rcv2-panel-head {
+    min-height: 29px !important;
+    margin-bottom: 7px !important;
+  }
+
+  .rcv2-panel-head span { font-size: 9.5px !important; line-height: 1.2 !important; }
+  .rcv2-panel-head small { font-size: 8px !important; line-height: 1.25 !important; }
+
+  .rcv2-device-list,
+  .rcv2-activity-list,
+  .rcv2-control-list,
+  .rcv2-automation-summary {
+    gap: 6px !important;
+  }
+
+  .rcv2-device-row,
+  .rcv2-activity-row,
+  .rcv2-control-button,
+  .rcv2-automation-summary > div,
+  .rcv2-automation-summary > div.is-wide {
+    min-height: 58px !important;
+    border-radius: 12px !important;
+  }
+
+  .rcv2-device-row,
+  .rcv2-activity-row {
+    padding: 8px !important;
+  }
+
+  .rcv2-control-button {
+    padding: 9px !important;
+    grid-template-columns: 36px minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+  }
+
+  .rcv2-device-copy strong,
+  .rcv2-control-button strong,
+  .rcv2-activity-row strong {
+    font-size: 9.5px !important;
+    line-height: 1.25 !important;
+  }
+
+  .rcv2-device-copy small,
+  .rcv2-control-button small,
+  .rcv2-activity-row small {
+    font-size: 8px !important;
+    line-height: 1.3 !important;
+  }
+
+  .rcv2-control-button b {
+    font-size: 9px !important;
+  }
+
+  .rcv2-automation-summary > div,
+  .rcv2-automation-summary > div.is-wide {
+    padding: 9px !important;
+  }
+
+  .rcv2-automation-summary span { font-size: 8px !important; }
+  .rcv2-automation-summary strong { font-size: 10px !important; }
+  .rcv2-automation-summary p { font-size: 8.5px !important; line-height: 1.4 !important; }
+  .rcv2-activity-row time { font-size: 8px !important; white-space: nowrap !important; }
+
+  /* Room User dashboard: four status items are a stable 2x2 grid. */
+  .ruv2-header {
+    min-height: 0 !important;
+    padding: 11px !important;
+    border-radius: 15px !important;
+  }
+
+  .ruv2-room-icon {
+    width: 38px !important;
+    height: 38px !important;
+    flex-basis: 38px !important;
+    border-radius: 12px !important;
+  }
+
+  .ruv2-title > div > span { font-size: 7.5px !important; }
+  .ruv2-title h1 { font-size: 18px !important; font-weight: 650 !important; }
+
+  .ruv2-hero {
+    min-height: 0 !important;
+    margin-top: 8px !important;
+    padding: 14px !important;
+    border-radius: 17px !important;
+    align-items: stretch !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .ruv2-hero-status { gap: 11px !important; }
+  .ruv2-hero-icon { width: 44px !important; height: 44px !important; flex-basis: 44px !important; border-radius: 14px !important; }
+  .ruv2-hero-status h2 { font-size: 20px !important; font-weight: 650 !important; }
+  .ruv2-hero-status p { margin-top: 5px !important; font-size: 8.5px !important; }
+
+  .ruv2-hero-side {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+
+  .ruv2-availability {
+    min-width: 0 !important;
+    padding: 10px !important;
+    border-radius: 13px !important;
+  }
+
+  .ruv2-mode-card {
+    min-width: 0 !important;
+  }
+
+  .ruv2-status-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin-top: 8px !important;
+    overflow: visible !important;
+  }
+
+  .ruv2-status-pill {
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 72px !important;
+    padding: 9px !important;
+    grid-template-columns: 34px minmax(0, 1fr) !important;
+    gap: 8px !important;
+    border-radius: 14px !important;
+  }
+
+  .ruv2-status-pill > span {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 10px !important;
+  }
+
+  .ruv2-status-pill small { font-size: 7.5px !important; }
+  .ruv2-status-pill strong { font-size: 13px !important; }
+
+  .ruv2-main-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    margin-top: 8px !important;
+  }
+
+  .ruv2-controls,
+  .ruv2-schedule-panel {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .ruv2-panel {
+    min-height: 0 !important;
+    padding: 10px !important;
+    border-radius: 14px !important;
+  }
+
+  .ruv2-control-row,
+  .ruv2-readonly-row,
+  .ruv2-overtime-button {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .ruv2-policy-note {
+    margin-top: 8px !important;
+  }
+
+  /* Dialogs must size from the panel, never the outer browser viewport. */
+  .ruv2-dialog-backdrop,
+  .mws-auto-settings-backdrop,
+  .mws-alert-center-backdrop {
+    padding-inline: 8px !important;
+  }
+
+  .ruv2-dialog,
+  .mws-auto-settings-dialog,
+  .mws-alert-center-dialog,
+  .mws-room-quick-dialog {
+    max-width: calc(100% - 16px) !important;
+  }
+}

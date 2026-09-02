@@ -1,0 +1,250 @@
+# MWS Smart Building - Overtime Request Workflow V2
+# =============================================================================
+# Single pending-request queue for the current two managed rooms.
+# Room users submit a request; NOC/Admin approves or rejects it.
+# Approval writes the existing room overtime end helper and enables overtime.
+# Force Close / holiday conditions always block approval.
+#
+# Authorization is checked from the Home Assistant service-call context:
+# - IT Room submissions must come from input_text.mws_it_room_user_ids
+# - Makerspace submissions must come from input_text.mws_makerspace_user_ids
+# - Approve / Reject must come from input_text.mws_noc_user_ids
+# The allowlist helpers are defined in room_user_actions_v2.yaml.
+# =============================================================================
+
+input_boolean:
+  mws_overtime_request_pending:
+    name: MWS Overtime Request Pending
+    icon: mdi:account-clock-outline
+    initial: false
+
+input_select:
+  mws_overtime_request_room:
+    name: MWS Overtime Request Room
+    icon: mdi:door
+    options:
+      - IT Room
+      - Makerspace
+    initial: IT Room
+
+input_datetime:
+  mws_overtime_request_end:
+    name: MWS Overtime Request End
+    icon: mdi:clock-outline
+    has_date: false
+    has_time: true
+
+input_text:
+  mws_overtime_request_reason:
+    name: MWS Overtime Request Reason
+    icon: mdi:text-box-outline
+    max: 120
+
+  mws_overtime_request_user_name:
+    name: MWS Overtime Request User Name
+    icon: mdi:account-outline
+    max: 100
+
+  mws_overtime_request_user_id:
+    name: MWS Overtime Request User ID
+    icon: mdi:identifier
+    max: 100
+
+  mws_overtime_request_status:
+    name: MWS Overtime Request Status
+    icon: mdi:list-status
+    max: 32
+    initial: idle
+
+  mws_overtime_request_last_decision:
+    name: MWS Overtime Request Last Decision
+    icon: mdi:clipboard-check-outline
+    max: 180
+    initial: No overtime request decision yet
+
+script:
+  mws_submit_overtime_request:
+    alias: "MWS V2 - Submit overtime request"
+    description: "Authorized room-user entry point. Stores one pending overtime request for NOC/Admin review."
+    mode: queued
+    max: 10
+    fields:
+      room:
+        name: Room
+        required: true
+        selector:
+          select:
+            options:
+              - IT Room
+              - Makerspace
+      end_time:
+        name: Requested end time
+        required: true
+        selector:
+          time:
+      reason:
+        name: Reason
+        required: true
+        selector:
+          text:
+      requested_by_name:
+        name: Requested by
+        required: false
+        selector:
+          text:
+      requested_by_id:
+        name: Home Assistant user ID
+        required: false
+        selector:
+          text:
+    sequence:
+      - variables:
+          room_value: "{{ room | default('') }}"
+          reason_value: "{{ reason | default('Room use extension') }}"
+          name_value: "{{ requested_by_name | default('Home Assistant user') }}"
+          caller_id: "{{ this.context.user_id | default('', true) }}"
+          it_allowlist: "{{ states('input_text.mws_it_room_user_ids') | replace(' ', '') }}"
+          makerspace_allowlist: "{{ states('input_text.mws_makerspace_user_ids') | replace(' ', '') }}"
+      - condition: template
+        value_template: "{{ room_value in ['IT Room', 'Makerspace'] }}"
+      - condition: template
+        value_template: >-
+          {{ caller_id != '' and
+             ((room_value == 'IT Room' and caller_id in it_allowlist.split(','))
+              or (room_value == 'Makerspace' and caller_id in makerspace_allowlist.split(','))) }}
+      - condition: state
+        entity_id: input_boolean.school_force_closed
+        state: "off"
+      - condition: template
+        value_template: "{{ not is_state('calendar.school_holidays', 'on') }}"
+      - condition: state
+        entity_id: input_boolean.mws_overtime_request_pending
+        state: "off"
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.mws_overtime_request_room
+        data:
+          option: "{{ room_value }}"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.mws_overtime_request_end
+        data:
+          time: "{{ end_time }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.mws_overtime_request_reason
+        data:
+          value: "{{ reason_value[:120] }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.mws_overtime_request_user_name
+        data:
+          value: "{{ name_value[:100] }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.mws_overtime_request_user_id
+        data:
+          value: "{{ caller_id[:100] }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.mws_overtime_request_status
+        data:
+          value: pending
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.mws_overtime_request_pending
+
+  mws_approve_overtime_request:
+    alias: "MWS V2 - Approve overtime request"
+    description: "Authorized NOC/Admin approval. Applies the requested end time and enables existing room overtime control."
+    mode: single
+    sequence:
+      - variables:
+          caller_id: "{{ this.context.user_id | default('', true) }}"
+          noc_allowlist: "{{ states('input_text.mws_noc_user_ids') | replace(' ', '') }}"
+      - condition: template
+        value_template: "{{ caller_id != '' and caller_id in noc_allowlist.split(',') }}"
+      - condition: state
+        entity_id: input_boolean.mws_overtime_request_pending
+        state: "on"
+      - condition: state
+        entity_id: input_boolean.school_force_closed
+        state: "off"
+      - condition: template
+        value_template: "{{ not is_state('calendar.school_holidays', 'on') }}"
+      - variables:
+          requested_room: "{{ states('input_select.mws_overtime_request_room') }}"
+          requested_time: "{{ states('input_datetime.mws_overtime_request_end') }}"
+          requested_by: "{{ states('input_text.mws_overtime_request_user_name') }}"
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_room == 'IT Room' }}"
+            sequence:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: input_datetime.it_room_overtime_end
+                data:
+                  time: "{{ requested_time }}"
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.it_room_overtime_enabled
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_room == 'Makerspace' }}"
+            sequence:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: input_datetime.makerspace_overtime_end
+                data:
+                  time: "{{ requested_time }}"
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.makerspace_overtime_enabled
+        default:
+          - stop: "Unsupported overtime request room"
+            error: true
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.mws_overtime_request_status
+        data:
+          value: approved
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.mws_overtime_request_last_decision
+        data:
+          value: "Approved {{ requested_room }} until {{ requested_time }} for {{ requested_by }}"
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.mws_overtime_request_pending
+
+  mws_reject_overtime_request:
+    alias: "MWS V2 - Reject overtime request"
+    description: "Authorized NOC/Admin rejection. Does not change room overtime state."
+    mode: single
+    sequence:
+      - variables:
+          caller_id: "{{ this.context.user_id | default('', true) }}"
+          noc_allowlist: "{{ states('input_text.mws_noc_user_ids') | replace(' ', '') }}"
+      - condition: template
+        value_template: "{{ caller_id != '' and caller_id in noc_allowlist.split(',') }}"
+      - condition: state
+        entity_id: input_boolean.mws_overtime_request_pending
+        state: "on"
+      - variables:
+          requested_room: "{{ states('input_select.mws_overtime_request_room') }}"
+          requested_time: "{{ states('input_datetime.mws_overtime_request_end') }}"
+          requested_by: "{{ states('input_text.mws_overtime_request_user_name') }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.mws_overtime_request_status
+        data:
+          value: rejected
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.mws_overtime_request_last_decision
+        data:
+          value: "Rejected {{ requested_room }} request until {{ requested_time }} from {{ requested_by }}"
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.mws_overtime_request_pending

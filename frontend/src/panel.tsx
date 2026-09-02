@@ -15,12 +15,79 @@ import mobileRefinement from './styles/mobile-refinement.css?inline'
 import visualUnification from './styles/visual-unification.css?inline'
 import weatherMiniRefinement from './styles/weather-mini-refinement.css?inline'
 import headerLayoutRefinement from './styles/header-layout-refinement.css?inline'
+import buildingControlReferenceRefinement from './styles/building-control-v2-reference-refinement.css?inline'
+
+// V2 base styles are imported inline because the HA custom panel renders inside
+// a ShadowRoot. Regular CSS imports emitted into document <head> cannot style
+// elements inside that shadow tree.
+import buildingControlV2 from './styles/building-control-v2.css?inline'
+import itRoomControlV2 from './styles/it-room-control-v2.css?inline'
+import roomQuickViewV2 from './styles/room-quick-view.css?inline'
+import roomUserV2 from './styles/v2-room-user.css?inline'
+import roomUserRequestStatusV2 from './styles/v2-room-user-request-status.css?inline'
+import automationSettingsV2 from './styles/automation-settings-v2.css?inline'
+import alertCenterV2 from './styles/v2-alert-center.css?inline'
+import overtimeApprovalV2 from './styles/v2-overtime-approval.css?inline'
+import roomTimerDockV2 from './styles/v2-room-timer-dock.css?inline'
+import scheduleDialogV2 from './styles/schedule-dialog-v2.css?inline'
+
+// V2 appearance layers. Responsive behaviour is intentionally consolidated in
+// v2-responsive-core.css so localhost and HAOS share one sizing model.
+import buildingControlV2Balance from './styles/building-control-v2-balance.css?inline'
+import v2SoftVisual from './styles/v2-soft-visual.css?inline'
+import v2AmbientRefinement from './styles/v2-ambient-refinement.css?inline'
+import v2LegibilityIcons from './styles/v2-legibility-icons.css?inline'
+import v2TimepickerRefinement from './styles/v2-timepicker-refinement.css?inline'
+import v2RoomUniformity from './styles/v2-room-uniformity.css?inline'
+import v2RoomTimerPlacement from './styles/v2-room-timer-placement.css?inline'
+import v2AlertCenterMobilePolish from './styles/v2-alert-center-mobile-polish.css?inline'
+import v2RoomUserRefinement from './styles/v2-room-user-refinement.css?inline'
+import v2RoomUserTimepickerLayer from './styles/v2-room-user-timepicker-layer.css?inline'
+import v2AccessGate from './styles/v2-access-gate.css?inline'
+import v2TypographyBalance from './styles/v2-typography-balance.css?inline'
+import v2FlatSurfaceRefinement from './styles/v2-flat-surface-refinement.css?inline'
+import v2ResponsiveCore from './styles/v2-responsive-core.css?inline'
+import v2ResponsivePolish from './styles/v2-responsive-polish.css?inline'
+import v2DesignHarmonization from './styles/v2-design-harmonization.css?inline'
 import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
 import { installWeatherDetailsBridge } from './ui/weatherDetailsBridge'
 import { installBuildingLocationBridge } from './ui/buildingLocationBridge'
 import { installCompanionFullscreenBridge } from './ui/companionFullscreen'
 
-const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260824-1424-beta1'
+const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260828-v2-haos2'
+
+// Keep the panel typography cascade identical to localhost. The local Vite
+// preview currently relies on the font stacks defined in mws-tokens.css and
+// the browser/system fallback when the named product fonts are not installed.
+// Loading a panel-only webfont changes glyph metrics and makes 600/700/800
+// weights look heavier than the approved localhost reference.
+const shadowTokenCss = mwsTokens.replace(/^:root,/m, ':host,')
+const shadowHostCss = `
+:host {
+  display: block;
+  min-width: 0;
+  min-height: 100vh;
+  color-scheme: dark;
+  background: var(--mws-color-surface-base, #0d1620);
+  color: var(--mws-color-text-primary, #f7f9fb);
+  font-family: var(--mws-font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+:host *, :host *::before, :host *::after { box-sizing: border-box; }
+#mws-react-root {
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  background: var(--mws-color-surface-base, #0d1620);
+  color: var(--mws-color-text-primary, #f7f9fb);
+  font-family: inherit;
+}
+#mws-react-root button,
+#mws-react-root input,
+#mws-react-root select,
+#mws-react-root textarea { font: inherit; }
+`
 
 type MwsWindow = Window & {
   MWS?: {
@@ -62,7 +129,49 @@ class MwsBuildingPanel extends HTMLElement {
     const shadow = this.attachShadow({ mode: 'open' })
 
     const style = document.createElement('style')
-    style.textContent = `${mwsTokens}\n${appStyles}\n${productTheme}\n${buildingControlPreview}\n${mwsGlobalBridge}\n${dialogRefinement}\n${controlRefinement}\n${safetyConfirm}\n${stateFeedback}\n${mobileRefinement}\n${visualUnification}\n${weatherMiniRefinement}\n${headerLayoutRefinement}\n:host{display:block;min-height:100vh}`
+    style.textContent = [
+      shadowTokenCss,
+      shadowHostCss,
+      appStyles,
+      productTheme,
+      buildingControlPreview,
+      mwsGlobalBridge,
+      dialogRefinement,
+      controlRefinement,
+      safetyConfirm,
+      stateFeedback,
+      mobileRefinement,
+      visualUnification,
+      weatherMiniRefinement,
+      headerLayoutRefinement,
+      buildingControlReferenceRefinement,
+      buildingControlV2,
+      itRoomControlV2,
+      roomQuickViewV2,
+      roomUserV2,
+      roomUserRequestStatusV2,
+      automationSettingsV2,
+      alertCenterV2,
+      overtimeApprovalV2,
+      roomTimerDockV2,
+      scheduleDialogV2,
+      buildingControlV2Balance,
+      v2SoftVisual,
+      v2AmbientRefinement,
+      v2LegibilityIcons,
+      v2TimepickerRefinement,
+      v2RoomUniformity,
+      v2RoomTimerPlacement,
+      v2AlertCenterMobilePolish,
+      v2RoomUserRefinement,
+      v2RoomUserTimepickerLayer,
+      v2AccessGate,
+      v2TypographyBalance,
+      v2FlatSurfaceRefinement,
+      v2ResponsiveCore,
+      v2ResponsivePolish,
+      v2DesignHarmonization,
+    ].join('\n')
     shadow.appendChild(style)
 
     this.mountNode = document.createElement('div')

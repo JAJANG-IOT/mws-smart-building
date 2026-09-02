@@ -1,0 +1,80 @@
+/* V2 metric rails
+ * - Building overview keeps four summary cards visible at once.
+ * - Energy Monitoring stays hidden until a real meter is connected.
+ * - Extra summary/room metrics remain available through horizontal swipe/scroll.
+ * - Responsive counts: 4 desktop, 3 compact desktop/tablet, 2 mobile, 1 very narrow.
+ */
+
+/* Energy Monitoring is intentionally parked for now. Keep the component in
+ * BuildingControlV2 so it can be restored later without rebuilding the layout. */
+.bcv2-kpi-grid > .bcv2-kpi:nth-child(4) {
+  display: none !important;
+}
+
+.bcv2-kpi-grid,
+.rcv2-metrics {
+  display: grid !important;
+  grid-template-columns: none !important;
+  grid-auto-flow: column;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bcv2-kpi-grid::-webkit-scrollbar,
+.rcv2-metrics::-webkit-scrollbar {
+  display: none;
+}
+
+.bcv2-kpi-grid,
+.rcv2-metrics {
+  grid-auto-columns: calc((100% - 30px) / 4);
+}
+
+.bcv2-kpi-grid > .bcv2-kpi,
+.rcv2-metrics > .rcv2-metric {
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: normal;
+}
+
+@media (max-width: 1180px) {
+  .bcv2-kpi-grid,
+  .rcv2-metrics {
+    grid-auto-columns: calc((100% - 20px) / 3);
+  }
+}
+
+@media (max-width: 760px) {
+  .bcv2-kpi-grid,
+  .rcv2-metrics {
+    gap: 8px;
+    grid-auto-columns: calc((100% - 8px) / 2);
+    scroll-snap-type: x mandatory;
+  }
+
+  .bcv2-kpi,
+  .rcv2-metric {
+    min-height: 96px;
+  }
+}
+
+@media (max-width: 350px) {
+  .bcv2-kpi-grid,
+  .rcv2-metrics {
+    grid-auto-columns: 88%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bcv2-kpi-grid,
+  .rcv2-metrics {
+    scroll-behavior: auto;
+  }
+}

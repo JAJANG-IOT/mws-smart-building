@@ -1,11 +1,24 @@
 name: Build HAOS Deployment
 
+# V2 feature/refactor branches are included intentionally so the complete
+# pre-HAOS tree is build-checked before merging back into the release branch.
 on:
   push:
     branches:
       - main
+      - feature/jh-building-control-v2
+      - refactor/v2-responsive-cleanup
     paths:
       - 'frontend/**'
+      - 'packages/**'
+      - 'www/mws/**'
+      - '.github/workflows/build-haos.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'frontend/**'
+      - 'packages/**'
       - 'www/mws/**'
       - '.github/workflows/build-haos.yml'
   workflow_dispatch:
@@ -38,7 +51,7 @@ jobs:
       - name: Upload HAOS deployment artifact
         uses: actions/upload-artifact@v4
         with:
-          name: jh-building-control-beta-v1-haos
+          name: jh-building-control-v2-haos
           path: frontend/dist-haos/
           if-no-files-found: error
           retention-days: 30

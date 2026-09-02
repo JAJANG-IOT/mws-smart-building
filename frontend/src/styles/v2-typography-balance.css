@@ -1,0 +1,280 @@
+@import './v2-enterprise-noc-refinement.css';
+
+/*
+ * V2 desktop typography balance
+ * Keeps the visual hierarchy proportional on laptop/desktop screens without
+ * changing mobile density. This layer is loaded last in both localhost and the
+ * HAOS ShadowRoot so the two runtimes share the same sizes and weights.
+ */
+
+@media (min-width: 901px) {
+  /* Building overview ----------------------------------------------------- */
+  .bcv2-brand h1 {
+    font-size: clamp(24px, 1.55vw, 29px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .bcv2-brand-subtitle {
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .bcv2-chip {
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .bcv2-date {
+    font-size: 10px;
+    font-weight: 400;
+  }
+
+  .mws-weather-pill-copy strong {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .mws-weather-pill-detail {
+    font-size: 9px;
+    font-weight: 400;
+  }
+
+  .bcv2-kpi-copy > span {
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .bcv2-kpi-copy strong {
+    font-size: clamp(20px, 1.2vw, 23px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .bcv2-kpi-copy small {
+    font-size: 9px;
+    font-weight: 400;
+  }
+
+  .bcv2-panel-eyebrow {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.025em;
+  }
+
+  .bcv2-panel-head small {
+    font-size: 9px;
+    font-weight: 400;
+  }
+
+  .bcv2-room-table-head {
+    font-size: 9.5px;
+    font-weight: 500;
+  }
+
+  .bcv2-room-row {
+    font-size: 10.5px;
+    font-weight: 400;
+  }
+
+  .bcv2-room-name strong {
+    font-size: 10.5px;
+    font-weight: 650;
+  }
+
+  .bcv2-room-status {
+    font-weight: 550;
+  }
+
+  .bcv2-room-foot {
+    font-size: 9px;
+    font-weight: 400;
+  }
+
+  .bcv2-alert-item strong,
+  .bcv2-alert-empty strong {
+    font-size: 10.5px;
+    font-weight: 650;
+  }
+
+  .bcv2-alert-item small,
+  .bcv2-alert-empty small {
+    font-size: 9px;
+    font-weight: 400;
+  }
+
+  .bcv2-safety-button strong {
+    font-size: 10.5px;
+    font-weight: 650;
+  }
+
+  .bcv2-safety-button small {
+    font-size: 9px;
+    font-weight: 400;
+  }
+
+  .bcv2-health-item strong {
+    font-size: 9.5px;
+    font-weight: 650;
+  }
+
+  .bcv2-health-item span {
+    font-size: 8.5px;
+    font-weight: 400;
+  }
+
+  .bcv2-schedule-lines strong {
+    font-size: 11px;
+    font-weight: 650;
+  }
+
+  .bcv2-schedule-lines span {
+    font-size: 9px;
+    font-weight: 400;
+  }
+
+  .bcv2-manage-button {
+    font-size: 9.5px;
+    font-weight: 600;
+  }
+
+  /* NOC room detail ------------------------------------------------------- */
+  .rcv2-kicker {
+    font-size: 9.5px;
+    font-weight: 650;
+  }
+
+  .rcv2-title-wrap h1 {
+    font-size: clamp(24px, 1.45vw, 27px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+
+  .rcv2-status-line {
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  .rcv2-more-info {
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .rcv2-metric > div > span {
+    font-size: 9.5px;
+    font-weight: 600;
+  }
+
+  .rcv2-metric strong {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .rcv2-metric small {
+    font-size: 9px;
+    font-weight: 400;
+  }
+
+  .rcv2-panel-head span {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.025em;
+  }
+
+  .rcv2-panel-head small {
+    font-size: 9px;
+    font-weight: 400;
+  }
+
+  .rcv2-device-copy strong {
+    font-size: 10px;
+    font-weight: 650;
+  }
+
+  .rcv2-device-copy small {
+    font-size: 9px;
+    font-weight: 400;
+  }
+
+  /* Timer/settings dialog ------------------------------------------------- */
+  .mws-settings-launcher {
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+
+  .mws-auto-settings-title small {
+    font-size: 8.5px;
+    font-weight: 650;
+  }
+
+  .mws-auto-settings-title h2 {
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  .mws-auto-settings-title p {
+    font-size: 9.5px;
+    font-weight: 400;
+  }
+
+  .mws-auto-room-heading h3 {
+    font-size: 14.5px;
+    font-weight: 700;
+  }
+
+  .mws-auto-room-heading p {
+    font-size: 9px;
+    font-weight: 400;
+  }
+
+  .mws-auto-timer-state,
+  .mws-auto-dual-state span {
+    font-size: 8px;
+    font-weight: 600;
+  }
+
+  .mws-auto-setting-copy strong {
+    font-size: 9.5px;
+    font-weight: 650;
+  }
+
+  .mws-auto-setting-copy small {
+    font-size: 8.5px;
+    font-weight: 400;
+  }
+
+  .mws-auto-stepper b {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .mws-auto-stepper small {
+    font-size: 7.5px;
+    font-weight: 400;
+  }
+}
+
+/* On very wide NOC displays, preserve readability instead of letting the
+ * panels grow while type remains laptop-sized. */
+@media (min-width: 1680px) {
+  .bcv2-panel-eyebrow,
+  .rcv2-panel-head span {
+    font-size: 11px;
+  }
+
+  .bcv2-room-row,
+  .bcv2-room-name strong,
+  .bcv2-safety-button strong,
+  .bcv2-alert-item strong,
+  .bcv2-alert-empty strong {
+    font-size: 11px;
+  }
+
+  .bcv2-room-table-head,
+  .bcv2-health-item strong,
+  .bcv2-manage-button,
+  .rcv2-device-copy strong,
+  .mws-auto-setting-copy strong {
+    font-size: 10px;
+  }
+}

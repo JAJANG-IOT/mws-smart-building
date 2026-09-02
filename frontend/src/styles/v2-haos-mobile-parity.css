@@ -1,0 +1,135 @@
+/*
+ * V2 HAOS mobile parity
+ *
+ * Home Assistant renders the custom panel inside an iframe and can reserve
+ * part of the physical phone width for its navigation rail/safe-area. That
+ * means a 390-414 px phone can expose only ~330-370 px to the React panel.
+ *
+ * Keep the same visual composition across that range instead of switching to
+ * a dramatically different "very narrow" design. The production HAOS panel is
+ * the reference; localhost should be tested at the same available width.
+ */
+
+@media (max-width: 680px) {
+  .bcv2-shell {
+    width: 100% !important;
+    max-width: none !important;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      8px
+      calc(80px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .bcv2-brand h1 {
+    font-size: 16px !important;
+    line-height: 1.16 !important;
+  }
+
+  .bcv2-brand-subtitle {
+    font-size: 8.5px !important;
+  }
+
+  .bcv2-chip {
+    font-size: 7.8px !important;
+  }
+
+  /* Preserve the two-card summary rail on real HAOS phone widths. */
+  .bcv2-kpi-grid,
+  .rcv2-metrics {
+    grid-auto-columns: calc((100% - 8px) / 2) !important;
+  }
+
+  .bcv2-kpi:last-child {
+    grid-column: auto !important;
+  }
+
+  .bcv2-kpi-copy small {
+    display: block !important;
+  }
+
+  /* System Health stays symmetric even when the HA shell narrows the iframe. */
+  .bcv2-health-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    column-gap: 8px !important;
+    row-gap: 12px !important;
+  }
+
+  .bcv2-health-item,
+  .bcv2-health-item.is-success,
+  .bcv2-health-item.is-info,
+  .bcv2-health-item.is-warning,
+  .bcv2-health-item.is-danger {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    justify-items: center !important;
+    align-content: center !important;
+    gap: 4px !important;
+    min-height: 54px !important;
+    padding: 4px 6px !important;
+    text-align: center !important;
+  }
+
+  .bcv2-health-item > div {
+    display: grid !important;
+    justify-items: center !important;
+    gap: 2px !important;
+    text-align: center !important;
+  }
+
+  .bcv2-health-item > svg {
+    margin: 0 auto !important;
+  }
+
+  /* Keep NOC room detail composition stable on the Companion App. */
+  .rcv2-status-line span:nth-child(3) {
+    display: inline !important;
+  }
+}
+
+/* The old <=350 px rules changed the dashboard into a one-card rail. In HAOS
+ * that breakpoint can be reached simply because the HA navigation rail steals
+ * width, not because the physical phone is actually tiny. Keep two cards down
+ * to the supported 320 px minimum. */
+@media (max-width: 350px) {
+  .bcv2-kpi-grid,
+  .rcv2-metrics {
+    grid-auto-columns: calc((100% - 7px) / 2) !important;
+    gap: 7px !important;
+  }
+
+  .bcv2-brand h1 {
+    font-size: 15px !important;
+  }
+
+  .bcv2-chip {
+    padding-inline: 6px !important;
+    font-size: 7.1px !important;
+  }
+
+  .bcv2-kpi-copy small {
+    display: none !important;
+  }
+
+  .bcv2-kpi-copy strong {
+    font-size: 14px !important;
+  }
+
+  .rcv2-metric {
+    padding: 8px !important;
+  }
+
+  .rcv2-metric strong {
+    font-size: 13px !important;
+  }
+}
+
+/* Room-user dashboards should use the iframe width, not the physical screen
+ * viewport, so localhost and HAOS can be compared at an equivalent width. */
+@media (max-width: 430px) {
+  .ruv2-shell {
+    width: 100% !important;
+    max-width: none !important;
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+  }
+}

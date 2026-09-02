@@ -1,9 +1,23 @@
+import { readPreviewFaults } from '../preview/failurePreview'
 import type { HassEntity, HomeAssistantLike } from './types'
 
 const state = (value: string, attributes: Record<string, unknown> = {}): HassEntity => ({
   state: value,
   attributes,
 })
+
+const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams()
+const previewAlertMode = params.get('alerts')
+const faults = readPreviewFaults()
+const previewForceClosed = previewAlertMode === 'critical'
+const previewHoliday = faults.has('holiday')
+const previewOutsideHours = faults.has('outside-hours') || previewHoliday
+const previewItAutomation = faults.has('it-automation') ? 'Warning' : 'Running'
+const previewMakerAutomation = faults.has('maker-automation') ? 'Warning' : 'Active'
+
+function faultState(fault: boolean, normal: string, attributes: Record<string, unknown> = {}) {
+  return state(fault ? 'unavailable' : normal, attributes)
+}
 
 function forecastIso(dayOffset: number, hour = 12) {
   const date = new Date()
@@ -42,6 +56,26 @@ const hourlyForecast = Array.from({ length: 24 }, (_, index) => ({
   precipitation_probability: Math.max(8, Math.round(46 - Math.abs(13 - index) * 2.6)),
 }))
 
+const weatherAttributes = {
+  friendly_name: 'PirateWeather',
+  supported_features: 7,
+  temperature: 32.4,
+  humidity: 58,
+  pressure: 1012.44,
+  cloud_coverage: 55,
+  wind_speed: 15.59,
+  wind_bearing: 'ENE',
+  visibility: 9.21,
+  apparent_temperature: 39.5,
+  dew_point: 23,
+  wind_gust_speed: 8.39,
+  temperature_unit: '°C',
+  wind_speed_unit: 'km/h',
+  pressure_unit: 'hPa',
+  visibility_unit: 'km',
+  precipitation_unit: 'mm',
+}
+
 export const mockHass: HomeAssistantLike = {
   user: {
     id: 'local-admin',
@@ -58,62 +92,53 @@ export const mockHass: HomeAssistantLike = {
     },
   },
   states: {
-    'sensor.school_schedule_status': state('School Day'),
+    'sensor.school_schedule_status': state(previewForceClosed ? 'Force Closed' : previewHoliday ? 'Holiday' : previewOutsideHours ? 'Closed' : 'School Day'),
     'sensor.school_today_close_time': state('16:00'),
-    'input_boolean.school_force_closed': state('off'),
-    'calendar.school_holidays': state('off'),
-    'binary_sensor.school_regular_hours_open': state('on'),
-    'binary_sensor.school_operating_day': state('on'),
+    'input_boolean.school_force_closed': state(previewForceClosed ? 'on' : 'off'),
+    'calendar.school_holidays': state(previewHoliday ? 'on' : 'off'),
+    'binary_sensor.school_regular_hours_open': state(previewForceClosed || previewOutsideHours ? 'off' : 'on'),
+    'binary_sensor.school_operating_day': state(previewHoliday ? 'off' : 'on'),
     'input_datetime.school_weekday_close_time': state('16:00:00'),
     'input_boolean.school_saturday_open': state('off'),
     'input_datetime.school_saturday_close_time': state('13:00:00'),
     'input_boolean.school_early_close_enabled': state('off'),
     'input_datetime.school_early_close_time': state('14:00:00'),
 
-    'weather.it_room_weather_visual': state('partlycloudy', {
+    'weather.it_room_weather_visual': faultState(faults.has('weather'), 'partlycloudy', {
       temperature: 32.4,
       humidity: 58,
       friendly_name: 'Building Weather',
     }),
-    'weather.pirateweather': state('partlycloudy', {
-      friendly_name: 'PirateWeather',
-      supported_features: 7,
-      temperature: 32.4,
-      humidity: 58,
-      pressure: 1012.44,
-      cloud_coverage: 55,
-      wind_speed: 15.59,
-      wind_bearing: 'ENE',
-      visibility: 9.21,
-      apparent_temperature: 39.5,
-      dew_point: 23,
-      wind_gust_speed: 8.39,
-      temperature_unit: '°C',
-      wind_speed_unit: 'km/h',
-      pressure_unit: 'hPa',
-      visibility_unit: 'km',
-      precipitation_unit: 'mm',
-    }),
+    'weather.pirateweather': faultState(faults.has('weather'), 'partlycloudy', weatherAttributes),
     'sun.sun': state('above_horizon', {
       next_rising: forecastIso(1, 5),
       next_setting: forecastIso(0, 17),
     }),
 
-    'sensor.it_room_operating_mode': state('School Hours'),
-    'sensor.it_room_automation_status': state('Running'),
-    'binary_sensor.it_motion_sensor_zigbee_occupancy': state('on'),
-    'switch.it_lamp_switch_zigbee_left': state('on'),
-    'input_boolean.it_room_ac_expected_state': state('on'),
+    'sensor.it_room_operating_mode': state(previewForceClosed || previewOutsideHours ? 'Closed' : 'School Hours'),
+    'sensor.it_room_automation_status': state(previewForceClosed ? 'Closed Lock' : previewItAutomation),
+    'sensor.it_room_light_condition': state('Unknown'),
+    ...(!faults.has('it-sensor') ? { 'binary_sensor.it_motion_sensor_zigbee_occupancy': state('on') } : {}),
+    ...(!faults.has('it-light') ? { 'switch.it_lamp_switch_zigbee_left': state('on') } : {}),
+    'input_boolean.it_room_ac_expected_state': state(previewOutsideHours ? 'off' : 'on'),
     'input_boolean.it_room_overtime_enabled': state('off'),
     'input_datetime.it_room_overtime_end': state('18:00:00'),
+    'input_boolean.it_room_manual_hold': state('off'),
+    'input_text.it_room_last_decision': state('No decision recorded'),
+    'input_text.it_room_decision_reason': state('No decision reason available'),
 
-    'sensor.makerspace_operating_mode': state('School Hours'),
-    'sensor.makerspace_automation_status': state('Running'),
+    'sensor.makerspace_operating_mode': state(previewForceClosed || previewOutsideHours ? 'Closed' : 'School Hours'),
+    'sensor.makerspace_automation_status': state(previewForceClosed ? 'Closed Lock' : previewMakerAutomation),
     'sensor.makerspace_light_condition': state('Bright'),
-    'switch.jh_mkrspace_lamp_sw_left': state('off'),
-    'switch.jh_mkrspace_lamp_sw_right': state('on'),
+    ...(!faults.has('maker-left') ? { 'switch.jh_mkrspace_lamp_sw_left': state('off') } : {}),
+    ...(!faults.has('maker-right') ? { 'switch.jh_mkrspace_lamp_sw_right': state('on') } : {}),
+    'input_boolean.makerspace_smart_lamp_enabled': state('on'),
+    'input_boolean.makerspace_observer_mode': state('off'),
+    'input_boolean.makerspace_vacation_mode': state('off'),
     'input_boolean.makerspace_overtime_enabled': state('off'),
     'input_datetime.makerspace_overtime_end': state('18:00:00'),
+    'input_text.makerspace_last_decision': state('No decision recorded'),
+    'input_text.makerspace_decision_reason': state('No decision reason available'),
   },
   connection: {
     subscribeMessage(callback, message) {

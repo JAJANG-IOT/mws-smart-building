@@ -1,0 +1,203 @@
+# MWS Smart Building - Room Timer Controls V2
+# =============================================================================
+# Central timer helpers introduced for the React V2 room settings UI.
+#
+# IT Room already owns its PIR/vacancy timers in it_room_smart_control.yaml.
+# This package adds the missing Makerspace universal lamp runtime limit:
+# - starts whenever either Makerspace lamp turns ON, regardless of whether the
+#   change came from weather automation or a manual switch action;
+# - turns that lamp OFF after the configured maximum ON time;
+# - respects Observer Mode (no physical output while observing);
+# - survives Home Assistant restarts and re-syncs safely.
+# =============================================================================
+
+input_boolean:
+  makerspace_lamp_auto_off_enabled:
+    name: Makerspace Lamp Auto-Off Timer
+    icon: mdi:timer-check-outline
+    initial: true
+
+input_number:
+  makerspace_lamp_auto_off_minutes:
+    name: Makerspace Maximum Lamp On Time
+    icon: mdi:timer-outline
+    min: 15
+    max: 240
+    step: 15
+    unit_of_measurement: "min"
+    mode: box
+    initial: 120
+
+timer:
+  makerspace_left_lamp_auto_off:
+    name: Makerspace Left Lamp Auto-Off
+    icon: mdi:timer-outline
+    duration: "02:00:00"
+    restore: true
+
+  makerspace_right_lamp_auto_off:
+    name: Makerspace Right Lamp Auto-Off
+    icon: mdi:timer-outline
+    duration: "02:00:00"
+    restore: true
+
+automation:
+  - id: makerspace_v2_lamp_runtime_timer_sync
+    alias: "Makerspace V2 - Sync universal lamp runtime timers"
+    description: "Keeps a configurable maximum ON-time timer attached to each Makerspace lamp, whether the lamp was turned on manually or by automation."
+    initial_state: true
+    mode: restart
+    trace:
+      stored_traces: 30
+    triggers:
+      - trigger: homeassistant
+        event: start
+        id: startup
+      - trigger: state
+        entity_id: switch.jh_mkrspace_lamp_sw_left
+        id: left_changed
+      - trigger: state
+        entity_id: switch.jh_mkrspace_lamp_sw_right
+        id: right_changed
+      - trigger: state
+        entity_id: input_boolean.makerspace_lamp_auto_off_enabled
+        id: enabled_changed
+      - trigger: state
+        entity_id: input_number.makerspace_lamp_auto_off_minutes
+        id: duration_changed
+      - trigger: state
+        entity_id: input_boolean.makerspace_observer_mode
+        to: "off"
+        id: observer_released
+    actions:
+      - if:
+          - condition: template
+            value_template: "{{ trigger.id == 'startup' }}"
+        then:
+          - delay: "00:00:12"
+      - variables:
+          enabled: "{{ is_state('input_boolean.makerspace_lamp_auto_off_enabled', 'on') }}"
+          minutes: "{{ states('input_number.makerspace_lamp_auto_off_minutes') | int(120) }}"
+          duration_value: >-
+            {% set m = states('input_number.makerspace_lamp_auto_off_minutes') | int(120) %}
+            {{ '%02d:%02d:00' | format(m // 60, m % 60) }}
+          restart_active: "{{ trigger.id == 'duration_changed' }}"
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ not enabled }}"
+            sequence:
+              - action: timer.cancel
+                target:
+                  entity_id:
+                    - timer.makerspace_left_lamp_auto_off
+                    - timer.makerspace_right_lamp_auto_off
+        default:
+          - choose:
+              - conditions:
+                  - condition: state
+                    entity_id: switch.jh_mkrspace_lamp_sw_left
+                    state: "on"
+                  - condition: template
+                    value_template: >-
+                      {{ restart_active or not is_state('timer.makerspace_left_lamp_auto_off', 'active') }}
+                sequence:
+                  - action: timer.start
+                    target:
+                      entity_id: timer.makerspace_left_lamp_auto_off
+                    data:
+                      duration: "{{ duration_value }}"
+            default:
+              - if:
+                  - condition: state
+                    entity_id: switch.jh_mkrspace_lamp_sw_left
+                    state: "off"
+                then:
+                  - action: timer.cancel
+                    target:
+                      entity_id: timer.makerspace_left_lamp_auto_off
+
+          - choose:
+              - conditions:
+                  - condition: state
+                    entity_id: switch.jh_mkrspace_lamp_sw_right
+                    state: "on"
+                  - condition: template
+                    value_template: >-
+                      {{ restart_active or not is_state('timer.makerspace_right_lamp_auto_off', 'active') }}
+                sequence:
+                  - action: timer.start
+                    target:
+                      entity_id: timer.makerspace_right_lamp_auto_off
+                    data:
+                      duration: "{{ duration_value }}"
+            default:
+              - if:
+                  - condition: state
+                    entity_id: switch.jh_mkrspace_lamp_sw_right
+                    state: "off"
+                then:
+                  - action: timer.cancel
+                    target:
+                      entity_id: timer.makerspace_right_lamp_auto_off
+
+  - id: makerspace_v2_lamp_runtime_timer_finished
+    alias: "Makerspace V2 - Universal lamp runtime limit finished"
+    description: "Turns off the lamp whose maximum ON-time timer finished. Observer Mode remains non-actuating."
+    initial_state: true
+    mode: queued
+    max: 4
+    trace:
+      stored_traces: 30
+    triggers:
+      - trigger: event
+        event_type: timer.finished
+        event_data:
+          entity_id: timer.makerspace_left_lamp_auto_off
+        id: left_finished
+      - trigger: event
+        event_type: timer.finished
+        event_data:
+          entity_id: timer.makerspace_right_lamp_auto_off
+        id: right_finished
+    conditions:
+      - condition: state
+        entity_id: input_boolean.makerspace_lamp_auto_off_enabled
+        state: "on"
+    actions:
+      - variables:
+          side: "{{ 'LEFT' if trigger.id == 'left_finished' else 'RIGHT' }}"
+          lamp_entity: >-
+            {{ 'switch.jh_mkrspace_lamp_sw_left' if trigger.id == 'left_finished'
+               else 'switch.jh_mkrspace_lamp_sw_right' }}
+          minutes: "{{ states('input_number.makerspace_lamp_auto_off_minutes') | int(120) }}"
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: input_boolean.makerspace_observer_mode
+                state: "on"
+            sequence:
+              - action: script.makerspace_set_diagnostic
+                data:
+                  decision: "{{ side }} lamp runtime timer expired; physical OFF skipped"
+                  reason: "Observer Mode is active"
+                  source: "Makerspace universal lamp runtime timer"
+        default:
+          - condition: template
+            value_template: "{{ is_state(lamp_entity, 'on') }}"
+          - action: script.makerspace_set_diagnostic
+            data:
+              decision: "{{ side }} lamp maximum ON time reached: recommend OFF"
+              reason: "Lamp has remained ON for the configured {{ minutes }} minute runtime limit"
+              source: "Makerspace universal lamp runtime timer"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.makerspace_automation_busy
+          - action: switch.turn_off
+            continue_on_error: true
+            target:
+              entity_id: "{{ lamp_entity }}"
+          - delay: "00:00:02"
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.makerspace_automation_busy

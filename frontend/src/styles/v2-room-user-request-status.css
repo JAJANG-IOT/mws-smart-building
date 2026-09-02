@@ -1,0 +1,120 @@
+/* Room User overtime request lifecycle: pending / approved / rejected. */
+.ruv2-request-status {
+  margin-top: 9px;
+  min-height: 66px;
+  padding: 10px 11px;
+  border: 1px solid rgba(255, 255, 255, .045);
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, .012);
+}
+
+.ruv2-request-status > span:first-child {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+
+.ruv2-request-status-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.ruv2-request-status-copy small {
+  color: #718a99;
+  font-size: 7.5px;
+  font-weight: 750;
+  letter-spacing: .045em;
+}
+
+.ruv2-request-status-copy strong {
+  color: #e8f0f4;
+  font-size: 10px;
+}
+
+.ruv2-request-status-copy span {
+  overflow: hidden;
+  color: #78909f;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ruv2-request-status > b {
+  padding: 5px 7px;
+  border: 1px solid rgba(255, 255, 255, .045);
+  border-radius: 999px;
+  color: #8fa1ad;
+  background: rgba(255, 255, 255, .018);
+  font-size: 7.5px;
+  white-space: nowrap;
+}
+
+.ruv2-request-status.is-pending {
+  border-color: rgba(217, 171, 75, .12);
+  background:
+    radial-gradient(circle at 8% 50%, rgba(199, 151, 54, .07), transparent 30%),
+    rgba(255, 255, 255, .012);
+}
+.ruv2-request-status.is-pending > span:first-child { color: #dfb957; background: rgba(177, 129, 38, .11); }
+.ruv2-request-status.is-pending > b { color: #d8b45d; border-color: rgba(211, 168, 76, .11); background: rgba(154, 113, 32, .07); }
+
+/* The status card already communicates a pending request. Hiding the disabled
+ * duplicate button keeps Today's Access compact, especially on mobile. */
+.ruv2-request-status.is-pending + .ruv2-overtime-button {
+  display: none;
+}
+
+.ruv2-request-status.is-approved {
+  border-color: rgba(84, 174, 103, .12);
+  background:
+    radial-gradient(circle at 8% 50%, rgba(65, 151, 83, .07), transparent 30%),
+    rgba(255, 255, 255, .012);
+}
+.ruv2-request-status.is-approved > span:first-child { color: #72ce83; background: rgba(57, 137, 74, .11); }
+.ruv2-request-status.is-approved > b { color: #83d092; border-color: rgba(88, 174, 105, .11); background: rgba(55, 131, 71, .07); }
+
+.ruv2-request-status.is-rejected {
+  border-color: rgba(206, 100, 111, .11);
+  background:
+    radial-gradient(circle at 8% 50%, rgba(181, 72, 84, .06), transparent 30%),
+    rgba(255, 255, 255, .012);
+}
+.ruv2-request-status.is-rejected > span:first-child { color: #e07b86; background: rgba(154, 61, 72, .10); }
+.ruv2-request-status.is-rejected > b { color: #db8991; border-color: rgba(204, 99, 110, .10); background: rgba(143, 58, 68, .06); }
+
+.ruv2-overtime-button:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+
+@media (max-width: 760px) {
+  .ruv2-request-status {
+    min-height: 62px;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    padding: 9px;
+    gap: 8px;
+  }
+  .ruv2-request-status > span:first-child {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+  }
+  .ruv2-request-status-copy span { max-width: 205px; }
+}
+
+@media (max-width: 390px) {
+  .ruv2-request-status {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .ruv2-request-status > b {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

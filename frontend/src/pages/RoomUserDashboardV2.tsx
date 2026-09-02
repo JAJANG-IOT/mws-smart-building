@@ -1,0 +1,523 @@
+import { useEffect, useMemo, useState } from 'react'
+import { MwsIcon } from '../components/MwsIcon'
+import { TimePickerDialog } from '../components/TimePickerDialog'
+import { entities } from '../ha/entities'
+import { useHass } from '../ha/HassContext'
+import { entityState, isOn } from '../ha/selectors'
+import {
+  PREVIEW_OVERTIME_EVENT,
+  readPreviewOvertimeRequest,
+  writePreviewOvertimeRequest,
+  type PreviewOvertimeRequest,
+  type PreviewOvertimeStatus,
+} from '../preview/overtimePreview'
+import '../styles/v2-room-user.css'
+import '../styles/v2-room-user-request-status.css'
+
+type RoomKind = 'it-room' | 'makerspace'
+type BusyControl = 'light' | 'left' | 'right' | null
+type RequestStatus = PreviewOvertimeStatus | 'idle'
+
+const healthyAutomationStates = ['Active', 'Running', 'Bright Grace', 'Closed Lock', 'Manual Choice']
+const overtimeReasons = [
+  'Lesson / activity extension',
+  'Robotics Club',
+  'Meeting',
+  'Maintenance',
+  'Other',
+]
+
+function formatTime(value: string, fallback = '—') {
+  if (!value || ['unknown', 'unavailable', '00:00:00'].includes(value.toLowerCase())) return fallback
+  const match = value.match(/(\d{1,2}):(\d{2})/)
+  return match ? `${match[1].padStart(2, '0')}:${match[2]}` : value
+}
+
+function timeToMinutes(value: string) {
+  const match = value.match(/(\d{1,2}):(\d{2})/)
+  if (!match) return null
+  return Number(match[1]) * 60 + Number(match[2])
+}
+
+function extensionMinutes(from: string, to: string) {
+  const start = timeToMinutes(from)
+  const end = timeToMinutes(to)
+  if (start === null || end === null) return null
+  return end - start
+}
+
+function formatExtension(minutes: number | null) {
+  if (minutes === null) return 'Select requested end time'
+  if (minutes <= 0) return 'Choose a time after current availability'
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours && rest) return `+${hours}h ${rest}m extension`
+  if (hours) return `+${hours}h extension`
+  return `+${rest}m extension`
+}
+
+function ToggleRow({
+  icon,
+  label,
+  note,
+  on,
+  disabled,
+  busy,
+  onClick,
+}: {
+  icon: string
+  label: string
+  note: string
+  on: boolean
+  disabled?: boolean
+  busy?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      className={`ruv2-control-row ${on ? 'is-on' : ''}`}
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <span className="ruv2-control-icon"><MwsIcon name={icon} size={20} /></span>
+      <span className="ruv2-control-copy"><strong>{label}</strong><small>{note}</small></span>
+      <span className={`ruv2-switch ${on ? 'is-on' : ''}`} aria-hidden="true"><i /></span>
+      {busy && <span className="ruv2-busy">…</span>}
+    </button>
+  )
+}
+
+function StatusPill({ icon, label, value, tone = 'neutral' }: { icon: string; label: string; value: string; tone?: 'success' | 'info' | 'warning' | 'neutral' }) {
+  return (
+    <div className={`ruv2-status-pill is-${tone}`}>
+      <span><MwsIcon name={icon} size={17} /></span>
+      <div><small>{label}</small><strong>{value}</strong></div>
+    </div>
+  )
+}
+
+function OvertimeRequestStatus({ status, endTime, reason }: { status: Exclude<RequestStatus, 'idle'>; endTime: string; reason: string }) {
+  const content = status === 'pending'
+    ? { icon: 'overtime', eyebrow: 'REQUEST PENDING', title: `Awaiting NOC approval · Until ${endTime}`, note: reason, badge: 'Pending' }
+    : status === 'approved'
+      ? { icon: 'check', eyebrow: 'LATEST REQUEST', title: `Overtime approved · Until ${endTime}`, note: reason, badge: 'Approved' }
+      : { icon: 'close', eyebrow: 'LATEST REQUEST', title: `Request not approved · Until ${endTime}`, note: `${reason} · You may submit a new request`, badge: 'Rejected' }
+
+  return (
+    <div className={`ruv2-request-status is-${status}`} role="status">
+      <span><MwsIcon name={content.icon} size={18} /></span>
+      <div className="ruv2-request-status-copy">
+        <small>{content.eyebrow}</small>
+        <strong>{content.title}</strong>
+        <span>{content.note}</span>
+      </div>
+      <b>{content.badge}</b>
+    </div>
+  )
+}
+
+function OvertimeRequestDialog({
+  roomName,
+  currentClose,
+  onClose,
+  onSubmit,
+}: {
+  roomName: string
+  currentClose: string
+  onClose: () => void
+  onSubmit: (endTime: string, reason: string) => void
+}) {
+  const currentMinutes = timeToMinutes(currentClose)
+  const defaultEnd = currentMinutes === null
+    ? '18:00'
+    : `${String(Math.min(23, Math.floor(currentMinutes / 60) + 2)).padStart(2, '0')}:${String(currentMinutes % 60).padStart(2, '0')}`
+  const [endTime, setEndTime] = useState(defaultEnd)
+  const [reason, setReason] = useState(overtimeReasons[0])
+  const [timePickerOpen, setTimePickerOpen] = useState(false)
+  const extension = extensionMinutes(currentClose, endTime)
+  const canSubmit = extension === null ? Boolean(endTime) : extension > 0
+
+  return (
+    <>
+      <div className="ruv2-dialog-backdrop" role="presentation" onMouseDown={onClose}>
+        <section className="ruv2-dialog" role="dialog" aria-modal="true" aria-label={`${roomName} overtime request`} onMouseDown={(event) => event.stopPropagation()}>
+          <header>
+            <span className="ruv2-dialog-icon"><MwsIcon name="overtime" size={21} /></span>
+            <div><span>ROOM REQUEST</span><h2>Request Overtime</h2><small>{roomName}</small></div>
+            <button type="button" aria-label="Close request" onClick={onClose}><MwsIcon name="close" size={19} /></button>
+          </header>
+
+          <div className="ruv2-dialog-body">
+            <div className="ruv2-request-overview">
+              <div>
+                <span>Available now</span>
+                <strong>{currentClose}</strong>
+                <small>Current approved end</small>
+              </div>
+              <span className="ruv2-request-arrow"><MwsIcon name="chevronRight" size={18} /></span>
+              <div className={canSubmit ? 'is-requested' : 'is-invalid'}>
+                <span>Request until</span>
+                <strong>{endTime}</strong>
+                <small>{formatExtension(extension)}</small>
+              </div>
+            </div>
+
+            <div className="ruv2-field-group">
+              <span className="ruv2-field-label">Need room until</span>
+              <button className="ruv2-time-select" type="button" onClick={() => setTimePickerOpen(true)}>
+                <span className="ruv2-time-select-icon"><MwsIcon name="clock" size={18} /></span>
+                <span><small>Requested end time</small><strong>{endTime}</strong></span>
+                <MwsIcon name="chevronRight" size={16} />
+              </button>
+            </div>
+
+            <div className="ruv2-field-group">
+              <span className="ruv2-field-label">Reason</span>
+              <div className="ruv2-reason-grid">
+                {overtimeReasons.map((option) => (
+                  <button
+                    className={reason === option ? 'is-selected' : ''}
+                    key={option}
+                    type="button"
+                    aria-pressed={reason === option}
+                    onClick={() => setReason(option)}
+                  >
+                    {reason === option && <MwsIcon name="check" size={13} />}
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="ruv2-request-note">
+              <MwsIcon name="shield" size={16} />
+              <span>This sends a room-use request only. Building safety and NOC automation controls remain protected.</span>
+            </div>
+          </div>
+
+          <footer>
+            <button type="button" onClick={onClose}>Cancel</button>
+            <button className="is-primary" type="button" disabled={!canSubmit} onClick={() => onSubmit(endTime, reason)}>
+              <MwsIcon name="check" size={16} /> Send Request
+            </button>
+          </footer>
+        </section>
+      </div>
+
+      {timePickerOpen && (
+        <TimePickerDialog
+          title="Overtime End"
+          subtitle={`Choose when ${roomName} access should end`}
+          value={endTime}
+          tone="gold"
+          onCancel={() => setTimePickerOpen(false)}
+          onConfirm={(value) => {
+            setEndTime(value)
+            setTimePickerOpen(false)
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+export default function RoomUserDashboardV2({ room }: { room: RoomKind }) {
+  const { hass, isMock } = useHass()
+  const [busy, setBusy] = useState<BusyControl>(null)
+  const [requestOpen, setRequestOpen] = useState(false)
+  const [requestSubmitting, setRequestSubmitting] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [previewItLight, setPreviewItLight] = useState<boolean | null>(null)
+  const [previewLeft, setPreviewLeft] = useState<boolean | null>(null)
+  const [previewRight, setPreviewRight] = useState<boolean | null>(null)
+  const [previewRequest, setPreviewRequest] = useState<PreviewOvertimeRequest | null>(() => readPreviewOvertimeRequest())
+
+  const isItRoom = room === 'it-room'
+  const roomName = isItRoom ? 'IT Room' : 'Makerspace'
+  const roomIcon = isItRoom ? 'itRoom' : 'makerspace'
+
+  const forceClosed = isOn(hass, entities.school.forceClosed)
+  const holiday = isOn(hass, entities.school.holiday)
+  const schoolOpen = isOn(hass, entities.school.regularHoursOpen) && !forceClosed
+  const closeTime = formatTime(entityState(hass, entities.school.closeTime, '16:00'), '16:00')
+  const scheduleStatus = forceClosed ? 'Force Closed' : holiday ? 'Holiday' : entityState(hass, entities.school.scheduleStatus, 'School Day')
+
+  const operatingMode = entityState(hass, isItRoom ? entities.itRoom.operatingMode : entities.makerspace.operatingMode, 'School Hours')
+  const automation = entityState(hass, isItRoom ? entities.itRoom.automationStatus : entities.makerspace.automationStatus, 'Active')
+  const healthy = healthyAutomationStates.includes(automation)
+  const overtimeEnabled = isOn(hass, isItRoom ? entities.itRoom.overtimeEnabled : entities.makerspace.overtimeEnabled)
+  const overtimeEnd = formatTime(entityState(hass, isItRoom ? entities.itRoom.overtimeEnd : entities.makerspace.overtimeEnd, '18:00:00'), '18:00')
+  const roomAvailable = (schoolOpen || overtimeEnabled) && !forceClosed && !holiday
+  const roomReady = roomAvailable && healthy
+  const availableUntil = overtimeEnabled ? overtimeEnd : closeTime
+
+  const itOccupancyAvailable = Boolean(hass.states[entities.itRoom.occupancy])
+  const occupied = isOn(hass, entities.itRoom.occupancy)
+  const itLightBase = isOn(hass, entities.itRoom.lampLeft)
+  const itLight = previewItLight ?? itLightBase
+  const acExpected = isOn(hass, entities.itRoom.acExpected)
+
+  const leftBase = isOn(hass, entities.makerspace.lampLeft)
+  const rightBase = isOn(hass, entities.makerspace.lampRight)
+  const leftOn = previewLeft ?? leftBase
+  const rightOn = previewRight ?? rightBase
+  const naturalLight = entityState(hass, entities.makerspace.lightCondition, 'Bright')
+
+  const haRequestStatusRaw = entityState(hass, entities.overtimeRequest.status, 'idle').toLowerCase()
+  const haRequestStatus: RequestStatus = ['pending', 'approved', 'rejected'].includes(haRequestStatusRaw)
+    ? haRequestStatusRaw as Exclude<RequestStatus, 'idle'>
+    : 'idle'
+  const haRequestRoom = entityState(hass, entities.overtimeRequest.room, '')
+  const haRequestUserId = entityState(hass, entities.overtimeRequest.userId, '')
+  const haRequestMatchesUser = haRequestRoom === roomName && Boolean(hass.user?.id) && haRequestUserId === hass.user?.id
+  const previewRequestMatchesRoom = previewRequest?.room === roomName
+  const requestStatus: RequestStatus = isMock
+    ? (previewRequestMatchesRoom ? previewRequest?.status ?? 'idle' : 'idle')
+    : (haRequestMatchesUser ? haRequestStatus : 'idle')
+  const requestEnd = formatTime(
+    isMock && previewRequestMatchesRoom
+      ? previewRequest?.endTime ?? '18:00'
+      : entityState(hass, entities.overtimeRequest.end, '18:00'),
+    '18:00',
+  )
+  const requestReason = isMock && previewRequestMatchesRoom
+    ? previewRequest?.reason ?? 'Room use extension'
+    : entityState(hass, entities.overtimeRequest.reason, 'Room use extension')
+  const globalRequestPending = isMock
+    ? previewRequest?.status === 'pending'
+    : isOn(hass, entities.overtimeRequest.pending)
+  const ownRequestPending = requestStatus === 'pending'
+  const requestQueueBusy = globalRequestPending && !ownRequestPending
+
+  useEffect(() => {
+    if (!isMock) return
+    const sync = () => setPreviewRequest(readPreviewOvertimeRequest())
+    window.addEventListener(PREVIEW_OVERTIME_EVENT, sync)
+    window.addEventListener('storage', sync)
+    return () => {
+      window.removeEventListener(PREVIEW_OVERTIME_EVENT, sync)
+      window.removeEventListener('storage', sync)
+    }
+  }, [isMock])
+
+  const notify = (message: string) => {
+    setNotice(message)
+    window.setTimeout(() => setNotice((current) => (current === message ? null : current)), 2600)
+  }
+
+  useEffect(() => {
+    if (isMock) return
+    const handleResult = (event: Event) => {
+      const result = event as CustomEvent<{ ok?: boolean; room?: string; endTime?: string }>
+      if (result.detail?.room !== roomName) return
+      setRequestSubmitting(false)
+      notify(result.detail?.ok ? 'Overtime request is pending NOC approval' : 'Could not submit overtime request')
+    }
+    window.addEventListener('mws-room-overtime-request-result', handleResult)
+    return () => window.removeEventListener('mws-room-overtime-request-result', handleResult)
+  }, [isMock, roomName])
+
+  const toggleSwitch = async (key: BusyControl, entityId: string, current: boolean, preview: (value: boolean) => void) => {
+    if (busy || forceClosed) return
+
+    if (isMock) {
+      preview(!current)
+      notify(`${roomName} control updated in local preview`)
+      return
+    }
+
+    setBusy(key)
+    try {
+      await hass.callService('switch', 'toggle', undefined, { entity_id: entityId })
+      notify('Room control updated')
+    } catch (error) {
+      console.error('[MWS V2] Room User control failed', error)
+      notify('Could not update room control')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const submitOvertime = (endTime: string, reason: string) => {
+    setRequestOpen(false)
+
+    if (isMock) {
+      writePreviewOvertimeRequest({
+        room: roomName,
+        endTime,
+        reason,
+        requestedBy: 'Teacher Preview',
+        requestedById: `local-${room}`,
+        status: 'pending',
+      })
+      notify(`Request pending until ${endTime} · Awaiting NOC approval`)
+      return
+    }
+
+    setRequestSubmitting(true)
+    window.dispatchEvent(new CustomEvent('mws-room-overtime-request', {
+      detail: { room: roomName, endTime, reason },
+    }))
+    notify('Sending overtime request…')
+  }
+
+  const roomSummary = useMemo(() => {
+    if (forceClosed) return 'Building safety override is active'
+    if (holiday) return 'School holiday schedule is active'
+    if (!healthy) return 'Room automation needs attention'
+    if (overtimeEnabled) return `Approved overtime is active until ${overtimeEnd}`
+    if (!schoolOpen) return 'Room is outside normal operating hours'
+    return 'Room is ready for scheduled use'
+  }, [forceClosed, healthy, holiday, overtimeEnabled, overtimeEnd, schoolOpen])
+
+  const overtimeButtonTitle = requestSubmitting
+    ? 'Sending Request…'
+    : ownRequestPending
+      ? 'Request Pending'
+      : requestQueueBusy
+        ? 'Request Queue Busy'
+        : overtimeEnabled
+          ? 'Extend Overtime'
+          : 'Request Overtime'
+  const overtimeButtonNote = requestSubmitting
+    ? 'Sending your request to Home Assistant'
+    : ownRequestPending
+      ? `Until ${requestEnd} · Awaiting NOC approval`
+      : requestQueueBusy
+        ? 'Another overtime request is currently being reviewed by NOC'
+        : overtimeEnabled
+          ? `Current access ends at ${overtimeEnd}`
+          : requestStatus === 'rejected'
+            ? 'Previous request was not approved · You can submit a new request'
+            : 'Ask to keep the room available beyond normal hours'
+
+  return (
+    <div className="ruv2-app">
+      <main className="ruv2-shell">
+        <header className="ruv2-header">
+          <div className="ruv2-title">
+            <span className="ruv2-room-icon"><MwsIcon name={roomIcon} size={25} /></span>
+            <div><span>ROOM USER · TEACHER / STAFF</span><h1>{roomName}</h1></div>
+          </div>
+          {isMock && <span className="ruv2-preview-chip">Local Preview</span>}
+        </header>
+
+        <section className={`ruv2-hero ${roomReady ? 'is-ready' : forceClosed ? 'is-closed' : 'is-neutral'}`}>
+          <div className="ruv2-hero-status">
+            <span className="ruv2-hero-icon"><MwsIcon name={roomReady ? 'check' : forceClosed ? 'power' : 'shield'} size={27} /></span>
+            <div><small>{roomReady ? 'ROOM IS READY' : forceClosed ? 'ROOM CLOSED' : 'ROOM STATUS'}</small><h2>{roomReady ? 'Ready to use' : forceClosed ? 'Temporarily unavailable' : scheduleStatus}</h2><p>{roomSummary}</p></div>
+          </div>
+          <div className="ruv2-hero-side">
+            <div className="ruv2-availability">
+              <span>{overtimeEnabled ? 'OVERTIME ACCESS' : 'AVAILABLE TODAY'}</span>
+              <strong>{roomAvailable ? `Until ${availableUntil}` : 'Not currently available'}</strong>
+              <small>{overtimeEnabled ? 'Approved extended access' : 'Protected school schedule'}</small>
+            </div>
+            <div className="ruv2-mode-card">
+              <span><MwsIcon name="schedule" size={17} /></span>
+              <div><small>Room mode</small><strong>{operatingMode}</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <section className="ruv2-status-grid" aria-label={`${roomName} room status`}>
+          {isItRoom ? (
+            <>
+              <StatusPill icon="occupancy" label="Occupancy" value={itOccupancyAvailable ? (occupied ? 'Occupied' : 'Clear') : 'Unavailable'} tone={itOccupancyAvailable ? 'success' : 'warning'} />
+              <StatusPill icon="light" label="Lighting" value={itLight ? 'On' : 'Off'} tone={itLight ? 'info' : 'neutral'} />
+              <StatusPill icon="snow" label="Air Conditioner" value={acExpected ? 'Auto · On' : 'Auto · Off'} tone={acExpected ? 'info' : 'neutral'} />
+              <StatusPill icon="overtime" label="Overtime" value={overtimeEnabled ? `Until ${overtimeEnd}` : 'Off'} tone={overtimeEnabled ? 'warning' : 'neutral'} />
+            </>
+          ) : (
+            <>
+              <StatusPill icon="light" label="Left Lighting" value={leftOn ? 'On' : 'Off'} tone={leftOn ? 'info' : 'neutral'} />
+              <StatusPill icon="light" label="Right Lighting" value={rightOn ? 'On' : 'Off'} tone={rightOn ? 'info' : 'neutral'} />
+              <StatusPill icon="weather" label="Natural Light" value={naturalLight} tone="success" />
+              <StatusPill icon="overtime" label="Overtime" value={overtimeEnabled ? `Until ${overtimeEnd}` : 'Off'} tone={overtimeEnabled ? 'warning' : 'neutral'} />
+            </>
+          )}
+        </section>
+
+        <section className="ruv2-main-grid">
+          <article className="ruv2-panel ruv2-controls">
+            <div className="ruv2-panel-head"><div><span>QUICK CONTROLS</span><small>Simple controls available for this room</small></div></div>
+            <div className="ruv2-control-list">
+              {isItRoom ? (
+                <>
+                  <ToggleRow
+                    icon="light"
+                    label="Lighting"
+                    note={forceClosed ? 'Unavailable while building is Force Closed' : itLight ? 'Tap to turn room light off' : 'Tap to turn room light on'}
+                    on={itLight}
+                    disabled={forceClosed || Boolean(busy)}
+                    busy={busy === 'light'}
+                    onClick={() => toggleSwitch('light', entities.itRoom.lampLeft, itLight, setPreviewItLight)}
+                  />
+                  <div className="ruv2-readonly-row">
+                    <span><MwsIcon name="snow" size={20} /></span>
+                    <div><strong>Air Conditioner</strong><small>Managed automatically by the room controller</small></div>
+                    <b>{acExpected ? 'AUTO ON' : 'AUTO OFF'}</b>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <ToggleRow
+                    icon="light"
+                    label="Left Lighting"
+                    note={forceClosed ? 'Unavailable while building is Force Closed' : leftOn ? 'Tap to turn left lighting off' : 'Tap to turn left lighting on'}
+                    on={leftOn}
+                    disabled={forceClosed || Boolean(busy)}
+                    busy={busy === 'left'}
+                    onClick={() => toggleSwitch('left', entities.makerspace.lampLeft, leftOn, setPreviewLeft)}
+                  />
+                  <ToggleRow
+                    icon="light"
+                    label="Right Lighting"
+                    note={forceClosed ? 'Unavailable while building is Force Closed' : rightOn ? 'Tap to turn right lighting off' : 'Tap to turn right lighting on'}
+                    on={rightOn}
+                    disabled={forceClosed || Boolean(busy)}
+                    busy={busy === 'right'}
+                    onClick={() => toggleSwitch('right', entities.makerspace.lampRight, rightOn, setPreviewRight)}
+                  />
+                </>
+              )}
+            </div>
+          </article>
+
+          <article className="ruv2-panel ruv2-schedule-panel">
+            <div className="ruv2-panel-head"><div><span>TODAY&apos;S ACCESS</span><small>Your protected room availability</small></div></div>
+            <div className="ruv2-schedule-card">
+              <div><span>Building</span><strong>{forceClosed ? 'Force Closed' : schoolOpen ? 'Open Now' : 'Closed'}</strong></div>
+              <div><span>Room access</span><strong>{roomAvailable ? `Until ${availableUntil}` : 'Unavailable'}</strong></div>
+              <div><span>Room mode</span><strong>{operatingMode}</strong></div>
+            </div>
+
+            {requestStatus !== 'idle' && (
+              <OvertimeRequestStatus status={requestStatus} endTime={requestEnd} reason={requestReason} />
+            )}
+
+            <button
+              className="ruv2-overtime-button"
+              type="button"
+              disabled={forceClosed || holiday || ownRequestPending || requestQueueBusy || requestSubmitting}
+              onClick={() => setRequestOpen(true)}
+            >
+              <MwsIcon name="overtime" size={19} />
+              <span><strong>{overtimeButtonTitle}</strong><small>{overtimeButtonNote}</small></span>
+              {!ownRequestPending && !requestQueueBusy && !requestSubmitting && <MwsIcon name="chevronRight" size={16} />}
+            </button>
+          </article>
+        </section>
+
+        <section className="ruv2-policy-note">
+          <MwsIcon name="shield" size={18} />
+          <div><strong>Protected room access</strong><span>Only everyday room controls are shown here. Building safety, diagnostics and NOC settings remain protected.</span></div>
+        </section>
+      </main>
+
+      {notice && <div className="ruv2-toast" role="status">{notice}</div>}
+      {requestOpen && <OvertimeRequestDialog roomName={roomName} currentClose={availableUntil} onClose={() => setRequestOpen(false)} onSubmit={submitOvertime} />}
+    </div>
+  )
+}
