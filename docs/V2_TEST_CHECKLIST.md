@@ -1,114 +1,180 @@
-# Junior High Building Control V2 - Release QA Checklist
+# Junior High Building Control V2 QA Checklist
 
-Use this checklist before promoting `v2.0.0-rc.1` to `v2.0.0`.
+Gunakan checklist ini sebelum mempromosikan dan setelah memasang V2 di Home Assistant OS.
 
-## Visual / responsive
+## Local preview
 
-- [ ] HAOS desktop 1920x1080 looks correct
-- [ ] HAOS laptop-size viewport looks correct
-- [ ] HAOS mobile 390-414px class device looks correct
-- [ ] Home Assistant Companion App portrait looks correct
-- [ ] Home Assistant Companion App landscape looks correct
-- [ ] Building Overview is not redesigned after freeze
-- [ ] System Health is centered and readable
-- [ ] weather pill is compact and aligned
-- [ ] Room User `School Hours` is not truncated
-- [ ] dialogs fit inside the HAOS panel width
-- [ ] Settings does not overlap content
+Jalankan dari `frontend/`:
 
-## NOC / Admin - Building Overview
+```powershell
+npm ci
+npm run dev
+```
 
-- [ ] Building Status reflects HA state
-- [ ] Active Rooms count is correct
-- [ ] Active Alerts count is correct
-- [ ] System Health reflects expected entities
-- [ ] IT Room state is correct
-- [ ] Makerspace state is correct
-- [ ] Alert Center opens and closes
-- [ ] Force Close confirmation opens
-- [ ] Resume Normal Schedule is correct for current state
-- [ ] Manage Schedule opens
+| Tampilan | URL |
+| --- | --- |
+| NOC/Admin | `http://localhost:5173/` |
+| IT Room user | `http://localhost:5173/?role=user&room=it-room` |
+| Makerspace user | `http://localhost:5173/?role=user&room=makerspace` |
+
+## Failure-state preview
+
+`fault=` hanya berlaku pada local preview dan tidak mengubah state Home Assistant. Beberapa fault dapat dipisahkan dengan koma.
+
+| Skenario | URL suffix | Hasil yang diharapkan |
+| --- | --- | --- |
+| Weather unavailable | `?fault=weather` | Weather health unavailable, UI tetap dapat digunakan |
+| IT occupancy missing | `?fault=it-sensor` | Occupancy unavailable, bukan false occupied atau clear |
+| IT light missing | `?fault=it-light` | Light unavailable dan control tidak terlihat berfungsi |
+| IT automation warning | `?fault=it-automation` | IT Room menampilkan warning |
+| Makerspace left light missing | `?fault=maker-left` | Left light unavailable tanpa merusak halaman |
+| Makerspace right light missing | `?fault=maker-right` | Right light unavailable tanpa merusak halaman |
+| Makerspace automation warning | `?fault=maker-automation` | Makerspace menampilkan warning |
+| School holiday | `?fault=holiday` | Akses mengikuti holiday policy |
+| Outside school hours | `?fault=outside-hours` | Building Closed kecuali overtime aktif |
+| Semua timer missing | `?fault=timer` | Timer dock unavailable tanpa crash |
+| IT timer missing | `?fault=it-timer` | IT timer dock unavailable |
+| Makerspace timer missing | `?fault=maker-timer` | Makerspace timer dock unavailable |
+| Beberapa failure | `?fault=weather,it-sensor,maker-left` | Failure tampil bersama tanpa overlap atau crash |
+| Stress preview | `?fault=all` | Failure umum tampil bersama tanpa crash |
+
+Legacy alert preview tetap tersedia melalui `?alerts=warning` dan `?alerts=critical`.
+
+## Visual dan responsive
+
+- [ ] Desktop 1920 x 1080 benar
+- [ ] Laptop viewport benar
+- [ ] Mobile 414 x 896 portrait benar
+- [ ] Mobile 390 x 844 portrait benar
+- [ ] Mobile 844 x 390 landscape benar
+- [ ] Companion App portrait benar
+- [ ] Companion App landscape benar
+- [ ] Tidak ada horizontal page overflow
+- [ ] Tidak ada card overlap atau text clipping
+- [ ] Safe-area spacing diterapkan
+- [ ] Touch target tetap dapat digunakan
+- [ ] Dialog berada di dalam panel dan close button terlihat
+- [ ] Time picker berada di atas parent dialog
+- [ ] Settings tidak menutup room timer content
+- [ ] Alert Center dapat scroll secara internal
+- [ ] Metric rail dapat di-swipe bila tersedia
+- [ ] Weather pill ringkas, sejajar, dan menampilkan state yang benar
+- [ ] `School Hours` tidak terpotong pada Room User
+
+## Keyboard dan accessibility
+
+- [ ] Semua control dapat dijangkau dengan Tab dan Shift+Tab
+- [ ] Urutan focus mengikuti urutan visual
+- [ ] Enter atau Space mengaktifkan button
+- [ ] Escape menutup dialog
+- [ ] Focus kembali ke pemicu setelah dialog ditutup
+- [ ] Focus indicator terlihat
+- [ ] Status tidak dibedakan hanya dengan warna
+- [ ] Reduced-motion preference dihormati
+
+## NOC/Admin Building Overview
+
+- [ ] Building Status sesuai state HAOS
+- [ ] Active Rooms count benar
+- [ ] Active Alerts count benar
+- [ ] System Health sesuai entity yang dipantau
+- [ ] IT Room state benar
+- [ ] Makerspace state benar
+- [ ] Alert Center membuka dan menutup
+- [ ] Force Close confirmation membuka
+- [ ] Resume Normal Schedule sesuai current state
+- [ ] Manage Schedule membuka
 
 ## IT Room
 
-- [ ] Occupancy state is correct
-- [ ] Lighting state is correct
-- [ ] AC Expected State is correct
-- [ ] Overtime state is correct
-- [ ] Lighting control works
-- [ ] Manual Hold works
-- [ ] Overtime control works
-- [ ] automation status is correct
-- [ ] recent state timestamps update
-- [ ] vacancy timer is correct
-- [ ] room idle timer is correct
+- [ ] Occupancy state benar
+- [ ] Lighting state benar
+- [ ] AC Expected State benar
+- [ ] Overtime state benar
+- [ ] Lighting control bekerja
+- [ ] Manual Hold bekerja
+- [ ] Overtime control bekerja
+- [ ] Automation status benar
+- [ ] Recent-state timestamps diperbarui
+- [ ] Vacancy timer benar
+- [ ] Room-idle timer benar
 
 ## Makerspace
 
-- [ ] Left Lighting state is correct
-- [ ] Right Lighting state is correct
-- [ ] Natural Light state is correct
-- [ ] Overtime state is correct
-- [ ] Left Lighting control works
-- [ ] Right Lighting control works
-- [ ] Observer Mode works
-- [ ] Smart Lamp Automation works
-- [ ] maximum lamp ON timer behaves correctly
+- [ ] Left Lighting state benar
+- [ ] Right Lighting state benar
+- [ ] Natural Light state benar
+- [ ] Overtime state benar
+- [ ] Left Lighting control bekerja
+- [ ] Right Lighting control bekerja
+- [ ] Observer Mode bekerja
+- [ ] Smart Lamp Automation bekerja
+- [ ] Maximum lamp ON timer bekerja
 
-## Schedule / safety
+## Schedule dan safety
 
-- [ ] Weekday Close saves correctly
-- [ ] Saturday School saves correctly
-- [ ] Saturday Close saves correctly
-- [ ] Early Close Today behaves correctly
-- [ ] Early Close Time is hidden/disabled appropriately when Early Close is off
-- [ ] Holiday handling is correct
-- [ ] Force Close closes managed rooms
-- [ ] Force Close cancels active overtime where expected
-- [ ] Resume Normal Schedule restores protected schedule behaviour
+- [ ] Weekday Close tersimpan
+- [ ] Saturday School tersimpan
+- [ ] Saturday Close tersimpan
+- [ ] Early Close Today bekerja
+- [ ] Early Close Time hidden atau disabled ketika Early Close tidak aktif
+- [ ] Holiday handling benar
+- [ ] Force Close selalu mengalahkan room controls dan overtime
+- [ ] Force Close menutup managed rooms
+- [ ] Force Close membatalkan overtime sesuai policy
+- [ ] Resume Normal Schedule memulihkan protected schedule behavior
+- [ ] Holiday policy memblokir overtime approval
 
 ## Overtime workflow
 
-- [ ] Room User can choose a valid end time
-- [ ] Room User can choose a reason
-- [ ] Submit creates Pending state
-- [ ] NOC sees the pending request
-- [ ] NOC Approve works
-- [ ] NOC Reject works
-- [ ] Room User sees Approved state
-- [ ] Room User sees Rejected state
-- [ ] User can submit a new request after rejection
-- [ ] request cannot bypass Force Close
-- [ ] request queue behaviour is correct
+- [ ] Room User dapat memilih end time yang valid
+- [ ] Room User dapat memilih reason
+- [ ] Submit membuat status Pending
+- [ ] Pending request tidak dapat ditimpa request lain
+- [ ] NOC melihat pending request
+- [ ] NOC Approve bekerja
+- [ ] NOC Reject bekerja
+- [ ] Room User melihat Approved atau Rejected
+- [ ] User dapat mengirim request baru setelah rejection
+- [ ] Request tidak dapat melewati Force Close
 
-## Roles / security
+## Role dan authorization
 
-- [ ] HA Admin/Owner routes to NOC/Admin
-- [ ] assigned IT Room user sees only IT Room user dashboard
-- [ ] assigned Makerspace user sees only Makerspace user dashboard
-- [ ] unassigned user fails closed
-- [ ] ambiguous room assignment fails closed
-- [ ] backend scripts reject unauthorized physical actions
-- [ ] room users cannot access NOC safety controls
-- [ ] room users cannot access diagnostics/configuration controls
+- [ ] HA Admin/Owner masuk ke NOC/Admin
+- [ ] Assigned IT Room user hanya melihat IT Room
+- [ ] Assigned Makerspace user hanya melihat Makerspace
+- [ ] Unassigned user gagal tertutup
+- [ ] Assignment ambigu gagal tertutup
+- [ ] Mengubah URL tidak memberi akses room lain
+- [ ] Room-user Quick Controls memakai protected HA scripts
+- [ ] Backend scripts menolak unauthorized physical actions
+- [ ] NOC Approve/Reject memerlukan NOC allowlisted user ID
+- [ ] Room actions memerlukan room allowlisted user ID
+- [ ] Room User tidak dapat mengakses NOC safety controls
+- [ ] Room User tidak dapat mengakses diagnostics atau configuration controls
 
-## Failure / edge cases
+## Failure dan reconnect
 
-- [ ] weather entity unavailable does not crash UI
-- [ ] occupancy unavailable is handled clearly
-- [ ] room entity unavailable is handled clearly
-- [ ] HA reconnect restores state
-- [ ] browser refresh restores correct dashboard role
-- [ ] service failure shows useful feedback
-- [ ] rapid double taps do not create unsafe duplicate actions
-- [ ] timers recover after refresh/reconnect
+- [ ] Weather entity unavailable tidak membuat UI crash
+- [ ] Occupancy unavailable tampil jelas
+- [ ] Room entity unavailable tampil jelas
+- [ ] HA reconnect memulihkan state
+- [ ] Browser refresh memulihkan dashboard role yang benar
+- [ ] Service failure menampilkan feedback yang berguna
+- [ ] Rapid double tap tidak membuat unsafe duplicate action
+- [ ] Timer pulih setelah refresh atau reconnect
 
-## Release decision
+## Release gate
 
-- [ ] No blocker remains
-- [ ] known non-blocking issues are documented
-- [ ] release documentation matches deployed cache key
-- [ ] previous known-good bundle is backed up
-- [ ] release branch/checkpoint exists
-- [ ] CI build passes
-- [ ] approved RC is ready to promote to `v2.0.0`
+- [ ] `npm run lint` pass
+- [ ] `npm run build` pass
+- [ ] `npm run build:haos` pass
+- [ ] Delapan staged package terpasang dan Check configuration pass
+- [ ] NOC dan room-user allowlist sudah diisi
+- [ ] Desktop test terhadap real HA entities pass
+- [ ] Companion App portrait dan landscape pass
+- [ ] Force Close dan Resume diuji pada maintenance window
+- [ ] Overtime request sampai hasil keputusan diuji end-to-end
+- [ ] Previous known-good bundle tersedia untuk rollback
+- [ ] Tidak ada blocker tersisa
+- [ ] Known non-blocking issues terdokumentasi

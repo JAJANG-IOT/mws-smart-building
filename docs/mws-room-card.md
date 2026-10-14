@@ -140,4 +140,4 @@ Production resource:
 /local/mws/cards/mws-room-card.js?v=1.0.0
 ```
 
-When Home Assistant is accessed through both a local IP and an external domain, refresh both origins after frontend-resource changes.
+When Home Assistant is accessed through both a local IP and an external domain, hard refresh each origin after frontend-resource changes.

@@ -1,180 +1,187 @@
-# Junior High Building Control V2 - HAOS Integration Gate
+# Junior High Building Control V2 HAOS Integration
 
-This document is the controlled first-install procedure for V2. Keep Beta v1 available as the rollback point until every item below passes on the real Home Assistant system.
+Panduan ini adalah sumber utama untuk build, deployment, verifikasi, dan rollback V2 di Home Assistant OS.
 
-## Deployment order
+## Prinsip deployment
 
-Do not copy the V2 frontend first. Install and verify the backend additions before exposing the V2 panel to real users.
+- Home Assistant tetap menjadi sumber kebenaran untuk entity, automation, script, authentication, dan authorization.
+- Pasang dan verifikasi package backend sebelum mengganti frontend.
+- Simpan backup konfigurasi HAOS dan bundle frontend yang sedang aktif.
+- Jalankan **Check configuration** sebelum setiap restart.
+- Uji Force Close dan Resume Normal Schedule hanya pada maintenance window yang terkontrol.
+- Jangan edit file bundle `mws-building-panel.js` atau `mws-global.js` secara manual.
 
-1. Back up the currently deployed panel files and Home Assistant configuration.
-2. Confirm Home Assistant already loads `/config/packages/`.
-3. Copy the three V2 additive packages into `/config/packages/`.
-4. Run **Settings -> System -> Check configuration**.
-5. Restart Home Assistant only after the configuration check passes.
-6. Verify the new V2 helpers/scripts exist and are available.
-7. Configure NOC and room-user Home Assistant user IDs in the V2 input-text helpers.
-8. Build and copy the V2 frontend bundle/runtime.
-9. Update the panel cache-buster and set `require_admin: false` only when role routing is ready to test.
-10. Test Admin/NOC first, then one test room user, then Companion App.
+## Mapping repository ke HAOS
 
-## V2 additive backend packages
+| Repository | HAOS |
+| --- | --- |
+| `packages/` | `/config/packages/` |
+| `themes/` | `/config/themes/` |
+| `dashboards/` | Lokasi dashboard YAML yang dikonfigurasi di HAOS |
+| `www/mws/` | `/config/www/mws/` |
+| `frontend/dist-haos/config/www/mws-building/` | `/config/www/mws-building/` |
+| `frontend/dist-haos/config/www/mws/dist/` | `/config/www/mws/dist/` |
 
-Copy these files from the build staging folder to `/config/packages/`:
+Jangan menyalin secret, `.storage/`, database, log, atau backup ke repository.
 
+## 1. Build staging HAOS
+
+Jalankan dari folder `frontend/`:
+
+```powershell
+npm ci
+npm run build:haos
+```
+
+Hasil deployment berada di `frontend/dist-haos/` dan mencakup frontend, konfigurasi panel, panduan ini, serta delapan package berikut:
+
+- `mws_environment.yaml`
+- `it_room_smart_control.yaml`
+- `makerspace_smart_lamp.yaml`
 - `room_timer_controls_v2.yaml`
 - `overtime_request_v2.yaml`
 - `room_user_actions_v2.yaml`
-
-These packages depend on the existing production packages:
-
+- `noc_actions_v2.yaml`
 - `school_schedule_global.yaml`
-- `it_room_smart_control.yaml`
-- `makerspace_smart_lamp.yaml`
 
-Do not duplicate the existing production packages if they are already active in HAOS.
+## 2. Backup HAOS
 
-## Package loading check
+Sebelum menyalin file baru:
 
-If the existing HAOS configuration already uses packages, do not add a second packages declaration. If not, the intended pattern is:
+1. Buat backup Home Assistant yang dapat dipulihkan.
+2. Simpan salinan `/config/packages/` yang sedang aktif.
+3. Simpan salinan file berikut jika sudah ada:
+
+```text
+/config/www/mws-building/mws-building-panel.js
+/config/www/mws/dist/mws-global.js
+```
+
+Backup frontend tidak perlu didaftarkan sebagai resource aktif.
+
+## 3. Pasang package backend
+
+Pastikan Home Assistant sudah memuat `/config/packages/`. Jangan menambahkan deklarasi kedua jika konfigurasi ini sudah ada.
 
 ```yaml
 homeassistant:
   packages: !include_dir_named packages
 ```
 
-Run **Check configuration** immediately after copying the V2 packages and before restarting.
+Salin isi:
 
-## Required V2 entities after restart
+```text
+frontend/dist-haos/config/packages/
+```
 
-### Room timers
+ke:
 
-- `input_boolean.makerspace_lamp_auto_off_enabled`
-- `input_number.makerspace_lamp_auto_off_minutes`
-- `timer.makerspace_left_lamp_auto_off`
-- `timer.makerspace_right_lamp_auto_off`
+```text
+/config/packages/
+```
 
-The IT Room timer entities are provided by the existing IT Room smart-control package and should also be present:
+Pastikan hanya ada satu salinan aktif untuk setiap package. Setelah menyalin:
 
-- `timer.it_room_lamp_auto_off`
-- `timer.it_room_room_idle`
-- `input_number.it_room_school_vacancy_minutes`
-- `input_number.it_room_overtime_vacancy_minutes`
-- `input_number.it_room_room_idle_minutes`
+1. Buka **Settings -> System -> Check configuration**.
+2. Jangan restart jika pemeriksaan gagal.
+3. Jika valid, restart Home Assistant.
+4. Pastikan helper, timer, sensor, automation, dan script dari package tersedia.
 
-### Overtime request workflow
+## 4. Konfigurasi authorization
 
-- `input_boolean.mws_overtime_request_pending`
-- `input_select.mws_overtime_request_room`
-- `input_datetime.mws_overtime_request_end`
-- `input_text.mws_overtime_request_reason`
-- `input_text.mws_overtime_request_user_name`
-- `input_text.mws_overtime_request_user_id`
-- `input_text.mws_overtime_request_status`
-- `input_text.mws_overtime_request_last_decision`
-- `script.mws_submit_overtime_request`
-- `script.mws_approve_overtime_request`
-- `script.mws_reject_overtime_request`
-
-### Room-user authorization helpers
+Isi helper berikut dengan Home Assistant user ID, dipisahkan koma:
 
 - `input_text.mws_noc_user_ids`
 - `input_text.mws_it_room_user_ids`
 - `input_text.mws_makerspace_user_ids`
-- `script.mws_room_user_it_lighting`
-- `script.mws_room_user_makerspace_left_lighting`
-- `script.mws_room_user_makerspace_right_lighting`
 
-All three user-ID helpers are intentionally empty by default. Empty means deny room-user/NOC protected actions until the correct Home Assistant user IDs are added.
+Gunakan user ID, bukan display name. Nilai kosong berarti protected action ditolak.
 
-## User-ID configuration
+Routing dashboard:
 
-Use Home Assistant user IDs, not display names. Store comma-separated IDs with no requirement for spaces.
+- HA Admin/Owner masuk ke dashboard NOC/Admin.
+- User dalam allowlist NOC masuk ke dashboard NOC/Admin.
+- User dalam tepat satu allowlist room masuk ke dashboard room tersebut.
+- User tanpa assignment atau dengan assignment ambigu mendapatkan `Dashboard not assigned`.
 
-Example only:
+Frontend hanya menentukan tampilan. Script backend tetap wajib memeriksa authorization sebelum menjalankan physical action.
 
-```text
-input_text.mws_noc_user_ids
-admin_user_id
+## 5. Pasang frontend
 
-input_text.mws_it_room_user_ids
-teacher_a_user_id,teacher_b_user_id
-
-input_text.mws_makerspace_user_ids
-teacher_c_user_id
-```
-
-V2 frontend role routing now reads these same Home Assistant helpers directly. There is no normal HAOS deployment step that requires copying the IDs into `frontend/src/config/dashboardAccess.ts`.
-
-Routing rules:
-
-- native Home Assistant admin/owner -> NOC/Admin dashboard;
-- ID in `input_text.mws_noc_user_ids` -> NOC/Admin dashboard;
-- ID in exactly one room helper -> that Room User dashboard;
-- ID in both room helpers -> fail closed to `Dashboard not assigned`;
-- ID in no helper -> `Dashboard not assigned`.
-
-The backend protected scripts still re-check the same allowlists, so frontend routing is not the authorization boundary.
-
-## Frontend deployment files
-
-After backend verification, copy:
+Salin:
 
 ```text
-dist-haos/config/www/mws-building/mws-building-panel.js
+frontend/dist-haos/config/www/mws-building/mws-building-panel.js
 -> /config/www/mws-building/mws-building-panel.js
 
-dist-haos/config/www/mws/dist/mws-global.js
+frontend/dist-haos/config/www/mws/dist/mws-global.js
 -> /config/www/mws/dist/mws-global.js
 ```
 
-Use `dist-haos/panel_custom.yaml` as the current V2 registration reference.
+Gunakan `frontend/dist-haos/panel_custom.yaml` sebagai referensi panel. Jika panel sudah terdaftar, perbarui konfigurasi yang relevan saja, terutama `module_url` cache-buster.
 
-## First real-system validation
+Contoh struktur:
 
-Keep the first pass read-only:
+```yaml
+panel_custom:
+  - name: mws-building-panel
+    url_path: mws-building
+    sidebar_title: MWS Smart Building
+    sidebar_icon: mdi:office-building-cog
+    module_url: /local/mws-building/mws-building-panel.js?v=<cache-key-baru>
+    embed_iframe: true
+    require_admin: false
+```
 
-1. Admin account routes to NOC/Admin Building Control.
-2. `Local Preview` is absent.
-3. Building schedule, room modes and weather match HA states.
-4. Alert Center opens and shows real HA state.
-5. IT Room and Makerspace detail pages show real entities.
-6. Timer dock shows Idle/Live/Unavailable accurately.
+Setelah memperbarui panel:
 
-Then test writes in this order:
+1. Jalankan **Check configuration**.
+2. Restart Home Assistant jika pemeriksaan berhasil.
+3. Hard refresh browser dengan `Ctrl + Shift + R`.
+4. Tutup dan buka kembali panel pada Companion App. Gunakan reload frontend jika bundle lama masih tampil.
 
-1. Admin: one low-risk room-light toggle, then restore it.
-2. Admin: one schedule setting edit, then restore it.
-3. Test room user: allowed lighting control only.
-4. Test room user: overtime request -> Pending.
-5. NOC: Approve or Reject the request.
-6. Confirm room user sees the resulting status.
-7. Test Force Close / Resume only during a controlled maintenance window.
+## 6. Verifikasi pertama
 
-## Role validation
+Mulai dengan pemeriksaan read-only:
 
-Verify at least three accounts:
+1. Admin masuk ke dashboard NOC/Admin.
+2. Label `Local Preview` tidak tampil.
+3. Schedule, weather, room mode, dan device state sesuai dengan entity HAOS.
+4. Alert Center, IT Room, dan Makerspace dapat dibuka.
+5. Timer menampilkan Live, Idle, atau Unavailable sesuai state HAOS.
+6. Assigned room user hanya melihat room miliknya.
+7. User tanpa assignment gagal tertutup.
 
-- Admin/Owner -> NOC/Admin dashboard.
-- Assigned non-admin -> only assigned Room User dashboard.
-- Unassigned non-admin -> locked `Dashboard not assigned` screen.
+Setelah read-only pass, uji write secara berurutan:
 
-A non-admin must not gain another room by changing the URL.
+1. Toggle satu lampu berisiko rendah, lalu pulihkan state.
+2. Edit satu schedule, lalu pulihkan nilainya.
+3. Jalankan satu room-user lighting action yang diizinkan.
+4. Kirim overtime request, lalu lakukan Approve atau Reject dari NOC.
+5. Pastikan hasil keputusan tampil pada dashboard room user.
+6. Uji Force Close dan Resume hanya pada maintenance window.
 
-## Companion App validation
-
-Test at minimum:
-
-- portrait 414 x 896 class layout;
-- landscape;
-- Alert Center;
-- Schedule modal;
-- Request Overtime and Time Picker;
-- Room Timer Settings;
-- immersive/fullscreen behavior;
-- no clipped text, overlay collisions or unreachable controls.
+Lanjutkan dengan [`V2_TEST_CHECKLIST.md`](V2_TEST_CHECKLIST.md), termasuk desktop, mobile, Companion App, keyboard, failure state, dan authorization.
 
 ## Rollback
 
-If the V2 frontend is unstable, restore the Beta v1 panel/runtime and previous panel cache-buster. Backend V2 packages can remain disabled/removed separately if they are the source of the problem.
+### Frontend saja
 
-If a V2 package causes a Home Assistant configuration problem, restore the previous `/config/packages/` state before changing the frontend. Never edit generated `mws-building-panel.js` by hand.
+Jika panel blank atau tidak stabil:
+
+1. Pulihkan `mws-building-panel.js` dan `mws-global.js` sebelumnya.
+2. Gunakan cache key baru atau pulihkan `module_url` sebelumnya.
+3. Jalankan **Check configuration**.
+4. Restart Home Assistant jika diperlukan.
+5. Hard refresh browser dan reload Companion App.
+
+Jangan mengubah package backend hanya untuk memperbaiki masalah rendering frontend.
+
+### Backend
+
+Jika package menyebabkan configuration error atau perilaku automation yang salah:
+
+1. Pulihkan `/config/packages/` dari backup.
+2. Jalankan **Check configuration**.
+3. Restart hanya setelah pemeriksaan berhasil.
+4. Verifikasi entity dan automation sebelum mengaktifkan kembali frontend controls.
