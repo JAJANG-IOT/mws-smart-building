@@ -11,6 +11,7 @@
     "build:mws-global": "vite build --config vite.mws-global.config.ts",
     "build:haos": "npm run build:mws-global && npm run build:panel && node scripts/prepare-haos.mjs",
     "lint": "oxlint",
+    "check:scripts": "node scripts/check-script-auth.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

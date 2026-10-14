@@ -50,7 +50,7 @@ script:
               - "toggle"
     sequence:
       - variables:
-          caller_id: "{{ this.context.user_id | default('', true) }}"
+          caller_id: "{{ context.user_id | default('', true) }}"
           allowlist: "{{ states('input_text.mws_it_room_user_ids') | replace(' ', '') }}"
           requested_action: "{{ action | default('') | lower }}"
       - condition: template
@@ -109,7 +109,7 @@ script:
               - "toggle"
     sequence:
       - variables:
-          caller_id: "{{ this.context.user_id | default('', true) }}"
+          caller_id: "{{ context.user_id | default('', true) }}"
           allowlist: "{{ states('input_text.mws_makerspace_user_ids') | replace(' ', '') }}"
           requested_action: "{{ action | default('') | lower }}"
       - condition: template
@@ -168,7 +168,7 @@ script:
               - "toggle"
     sequence:
       - variables:
-          caller_id: "{{ this.context.user_id | default('', true) }}"
+          caller_id: "{{ context.user_id | default('', true) }}"
           allowlist: "{{ states('input_text.mws_makerspace_user_ids') | replace(' ', '') }}"
           requested_action: "{{ action | default('') | lower }}"
       - condition: template

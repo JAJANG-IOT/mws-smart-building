@@ -102,7 +102,7 @@ script:
           room_value: "{{ room | default('') }}"
           reason_value: "{{ reason | default('Room use extension') }}"
           name_value: "{{ requested_by_name | default('Home Assistant user') }}"
-          caller_id: "{{ this.context.user_id | default('', true) }}"
+          caller_id: "{{ context.user_id | default('', true) }}"
           it_allowlist: "{{ states('input_text.mws_it_room_user_ids') | replace(' ', '') }}"
           makerspace_allowlist: "{{ states('input_text.mws_makerspace_user_ids') | replace(' ', '') }}"
       - condition: template
@@ -160,7 +160,7 @@ script:
     mode: single
     sequence:
       - variables:
-          caller_id: "{{ this.context.user_id | default('', true) }}"
+          caller_id: "{{ context.user_id | default('', true) }}"
           noc_allowlist: "{{ states('input_text.mws_noc_user_ids') | replace(' ', '') }}"
       - condition: template
         value_template: "{{ caller_id != '' and caller_id in noc_allowlist.split(',') }}"
@@ -224,7 +224,7 @@ script:
     mode: single
     sequence:
       - variables:
-          caller_id: "{{ this.context.user_id | default('', true) }}"
+          caller_id: "{{ context.user_id | default('', true) }}"
           noc_allowlist: "{{ states('input_text.mws_noc_user_ids') | replace(' ', '') }}"
       - condition: template
         value_template: "{{ caller_id != '' and caller_id in noc_allowlist.split(',') }}"
