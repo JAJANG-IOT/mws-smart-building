@@ -1,6 +1,12 @@
-# MWS Smart Building - V1.16
+# MWS Smart Building - V1.17
 # =============================================================================
 # MAKERSPACE SMART LAMP - WEATHER ONLY
+#
+# V1.17 daylight policy:
+# - Bright and Dim keep both lamps OFF automatically.
+# - Dark turns both lamps ON during School Hours or Overtime.
+# - Manual ON during Bright or Dim is retained for 60 minutes.
+# - The next-hour rain forecast is informational and never switches lamps directly.
 #
 # V1.16 schedule upgrade:
 # - Global regular hours come from binary_sensor.school_regular_hours_open.
@@ -8,7 +14,8 @@
 # - Flexible per-room overtime uses input_boolean + input_datetime.
 # - Legacy preset selector is retained for current dashboard compatibility.
 # - No PIR/occupancy logic is used in Makerspace.
-# - Bright Grace / Dim / Dark behavior remains unchanged from V4.
+# - Light decisions come from the global sensor.mws_light_environment.
+# - Dark behavior remains unchanged from V4.
 # =============================================================================
 
 input_boolean:
@@ -119,15 +126,15 @@ input_text:
 
 timer:
   makerspace_left_bright_grace:
-    name: Makerspace Left Bright Grace
+    name: Makerspace Left Daylight Manual Grace
     icon: mdi:timer-sand
-    duration: "02:00:00"
+    duration: "01:00:00"
     restore: true
 
   makerspace_right_bright_grace:
-    name: Makerspace Right Bright Grace
+    name: Makerspace Right Daylight Manual Grace
     icon: mdi:timer-sand
-    duration: "02:00:00"
+    duration: "01:00:00"
     restore: true
 
 template:
@@ -169,64 +176,35 @@ template:
             {{ v[:5] if v not in ['unknown', 'unavailable', '00:00:00', ''] else 'Not set' }}
           legacy_overtime_selection: "{{ states('input_select.makerspace_overtime_today') }}"
 
+      # Compatibility adapter for existing Bright/Dim/Dark consumers.
+      # New environment decisions are made once in packages/mws_environment.yaml.
       - name: Makerspace Light Condition
         default_entity_id: sensor.makerspace_light_condition
         unique_id: makerspace_light_condition
         icon: mdi:brightness-auto
+        availability: >-
+          {{ states('sensor.mws_light_environment')
+              not in ['unknown', 'unavailable', 'none', ''] }}
         state: >-
-          {% set weather = states('weather.pirateweather') %}
-          {% set cloud = state_attr('weather.pirateweather', 'cloud_coverage') | float(0) %}
-          {% set elevation = state_attr('sun.sun', 'elevation') | float(-90) %}
-          {% set bright_elevation = states('input_number.makerspace_bright_elevation') | float(25) %}
-          {% set dark_elevation = states('input_number.makerspace_dark_elevation') | float(8) %}
-          {% set cloud_threshold = states('input_number.makerspace_cloud_threshold') | float(80) %}
-          {% set severe = [
-            'hail', 'lightning', 'lightning-rainy', 'pouring',
-            'snowy', 'snowy-rainy', 'exceptional'
-          ] %}
-          {% set gloomy = ['cloudy', 'fog', 'rainy', 'windy-variant'] %}
-
-          {% if is_state('sun.sun', 'below_horizon')
-                or elevation < dark_elevation
-                or weather in severe %}
-            Dark
-          {% elif elevation < bright_elevation
-                or cloud >= cloud_threshold
-                or weather in gloomy %}
-            Dim
-          {% else %}
+          {% set environment = states('sensor.mws_light_environment') %}
+          {% if environment == 'BRIGHT' %}
             Bright
+          {% elif environment == 'CLOUDY' %}
+            Dim
+          {% elif environment in ['DARK', 'NIGHT'] %}
+            Dark
+          {% else %}
+            Unknown
           {% endif %}
         attributes:
-          weather_condition: "{{ states('weather.pirateweather') }}"
-          cloud_coverage: "{{ state_attr('weather.pirateweather', 'cloud_coverage') }}"
-          sun_state: "{{ states('sun.sun') }}"
-          sun_elevation: "{{ state_attr('sun.sun', 'elevation') }}"
-          bright_threshold: "{{ states('input_number.makerspace_bright_elevation') }}"
-          dark_threshold: "{{ states('input_number.makerspace_dark_elevation') }}"
-          cloud_threshold: "{{ states('input_number.makerspace_cloud_threshold') }}"
-          reason: >-
-            {% set weather = states('weather.pirateweather') %}
-            {% set cloud = state_attr('weather.pirateweather', 'cloud_coverage') | float(0) %}
-            {% set elevation = state_attr('sun.sun', 'elevation') | float(-90) %}
-            {% set bright_elevation = states('input_number.makerspace_bright_elevation') | float(25) %}
-            {% set dark_elevation = states('input_number.makerspace_dark_elevation') | float(8) %}
-            {% set cloud_threshold = states('input_number.makerspace_cloud_threshold') | float(80) %}
-            {% if is_state('sun.sun', 'below_horizon') %}
-              Sun is below the horizon
-            {% elif elevation < dark_elevation %}
-              Sun elevation is below the dark threshold
-            {% elif weather in ['hail', 'lightning', 'lightning-rainy', 'pouring', 'snowy', 'snowy-rainy', 'exceptional'] %}
-              Severe or very dark weather condition
-            {% elif elevation < bright_elevation %}
-              Sun elevation is below the bright threshold
-            {% elif cloud >= cloud_threshold %}
-              Cloud coverage is above the configured threshold
-            {% elif weather in ['cloudy', 'fog', 'rainy', 'windy-variant'] %}
-              Gloomy weather condition
-            {% else %}
-              Natural light should be sufficient
-            {% endif %}
+          source_entity: sensor.mws_light_environment
+          environment_state: "{{ states('sensor.mws_light_environment') }}"
+          candidate_state: >-
+            {{ state_attr('sensor.mws_light_environment', 'candidate_state') }}
+          confirmation_pending: >-
+            {{ state_attr('sensor.mws_light_environment', 'confirmation_pending') }}
+          degraded: "{{ state_attr('sensor.mws_light_environment', 'degraded') }}"
+          reason: "{{ state_attr('sensor.mws_light_environment', 'reason') }}"
 
       - name: Makerspace Automation Status
         default_entity_id: sensor.makerspace_automation_status
@@ -241,7 +219,7 @@ template:
             Closed Lock
           {% elif is_state('timer.makerspace_left_bright_grace', 'active')
                 or is_state('timer.makerspace_right_bright_grace', 'active') %}
-            Bright Grace
+            Daylight Manual Grace
           {% else %}
             Active
           {% endif %}
@@ -259,6 +237,10 @@ template:
           decision_reason: "{{ states('input_text.makerspace_decision_reason') }}"
           last_trigger: "{{ states('input_text.makerspace_last_trigger') }}"
           last_decision_time: "{{ states('input_text.makerspace_last_decision_time') }}"
+          next_hour_rain_watch: "{{ state_attr('sensor.mws_open_meteo_outlook', 'rain_watch') }}"
+          next_hour_condition: "{{ state_attr('sensor.mws_open_meteo_outlook', 'next_hour_condition') }}"
+          next_hour_precipitation: "{{ state_attr('sensor.mws_open_meteo_outlook', 'next_hour_precipitation') }}"
+          next_hour_precipitation_probability: "{{ state_attr('sensor.mws_open_meteo_outlook', 'next_hour_precipitation_probability') }}"
 
 script:
   makerspace_set_diagnostic:
@@ -325,80 +307,23 @@ script:
       - choose:
           - conditions:
               - condition: template
-                value_template: "{{ light_condition == 'Bright' }}"
+                value_template: "{{ light_condition in ['Bright', 'Dim'] }}"
             sequence:
-              - choose:
-                  - conditions:
-                      - condition: state
-                        entity_id: switch.jh_mkrspace_lamp_sw_left
-                        state: "on"
-                      - condition: template
-                        value_template: "{{ not is_state('timer.makerspace_left_bright_grace', 'active') }}"
-                    sequence:
-                      - action: timer.start
-                        target:
-                          entity_id: timer.makerspace_left_bright_grace
-                        data:
-                          duration: "02:00:00"
-                  - conditions:
-                      - condition: state
-                        entity_id: switch.jh_mkrspace_lamp_sw_left
-                        state: "off"
-                    sequence:
-                      - action: timer.cancel
-                        target:
-                          entity_id: timer.makerspace_left_bright_grace
-              - choose:
-                  - conditions:
-                      - condition: state
-                        entity_id: switch.jh_mkrspace_lamp_sw_right
-                        state: "on"
-                      - condition: template
-                        value_template: "{{ not is_state('timer.makerspace_right_bright_grace', 'active') }}"
-                    sequence:
-                      - action: timer.start
-                        target:
-                          entity_id: timer.makerspace_right_bright_grace
-                        data:
-                          duration: "02:00:00"
-                  - conditions:
-                      - condition: state
-                        entity_id: switch.jh_mkrspace_lamp_sw_right
-                        state: "off"
-                    sequence:
-                      - action: timer.cancel
-                        target:
-                          entity_id: timer.makerspace_right_bright_grace
+              - variables:
+                  daylight_policy: >-
+                    {{ 'Bright natural light' if light_condition == 'Bright' else 'Cloudy daylight' }}
+                  rain_watch: >-
+                    {{ state_attr('sensor.mws_open_meteo_outlook', 'rain_watch') | default('UNKNOWN', true) }}
               - action: input_text.set_value
                 target:
                   entity_id: input_text.makerspace_last_weather_action
                 data:
                   value: >-
-                    Bright: lamps already OFF stay OFF; any ON lamp receives a 2-hour grace timer
+                    {{ light_condition }}: both lamps OFF unless a 60-minute manual grace timer is active; next-hour forecast {{ rain_watch }}
               - action: script.makerspace_set_diagnostic
                 data:
-                  decision: "Bright condition: start 2-hour grace for any lamp currently ON"
-                  reason: "{{ reason }}"
-                  source: "{{ trigger_source }}"
-
-          - conditions:
-              - condition: template
-                value_template: "{{ light_condition == 'Dim' }}"
-            sequence:
-              - action: timer.cancel
-                target:
-                  entity_id:
-                    - timer.makerspace_left_bright_grace
-                    - timer.makerspace_right_bright_grace
-              - action: input_text.set_value
-                target:
-                  entity_id: input_text.makerspace_last_weather_action
-                data:
-                  value: "Dim: LEFT ON, RIGHT OFF; Bright Grace timers cancelled"
-              - action: script.makerspace_set_diagnostic
-                data:
-                  decision: "Dim condition recommends LEFT ON and RIGHT OFF"
-                  reason: "{{ reason }}"
+                  decision: "{{ light_condition }} daylight recommends BOTH lamps OFF"
+                  reason: "{{ daylight_policy }}; next-hour forecast is {{ rain_watch }} and does not switch lamps directly"
                   source: "{{ trigger_source }}"
               - action: input_select.select_option
                 target:
@@ -413,14 +338,22 @@ script:
                   - action: input_boolean.turn_on
                     target:
                       entity_id: input_boolean.makerspace_automation_busy
-                  - action: switch.turn_on
-                    continue_on_error: true
-                    target:
-                      entity_id: switch.jh_mkrspace_lamp_sw_left
-                  - action: switch.turn_off
-                    continue_on_error: true
-                    target:
-                      entity_id: switch.jh_mkrspace_lamp_sw_right
+                  - if:
+                      - condition: template
+                        value_template: "{{ not is_state('timer.makerspace_left_bright_grace', 'active') }}"
+                    then:
+                      - action: switch.turn_off
+                        continue_on_error: true
+                        target:
+                          entity_id: switch.jh_mkrspace_lamp_sw_left
+                  - if:
+                      - condition: template
+                        value_template: "{{ not is_state('timer.makerspace_right_bright_grace', 'active') }}"
+                    then:
+                      - action: switch.turn_off
+                        continue_on_error: true
+                        target:
+                          entity_id: switch.jh_mkrspace_lamp_sw_right
                   - delay: "00:00:02"
                   - action: input_boolean.turn_off
                     target:
@@ -439,7 +372,7 @@ script:
                 target:
                   entity_id: input_text.makerspace_last_weather_action
                 data:
-                  value: "Dark: LEFT ON, RIGHT ON; Bright Grace timers cancelled"
+                  value: "Dark: LEFT ON, RIGHT ON; daylight manual grace timers cancelled"
               - action: script.makerspace_set_diagnostic
                 data:
                   decision: "Dark condition recommends BOTH lamps ON"
@@ -484,35 +417,30 @@ script:
           entity_id: input_select.makerspace_lamp_source
         data:
           option: "None"
-      - if:
-          - condition: state
-            entity_id: input_boolean.makerspace_observer_mode
-            state: "off"
-        then:
-          - action: input_boolean.turn_on
-            target:
-              entity_id: input_boolean.makerspace_automation_busy
-          - action: switch.turn_off
-            continue_on_error: true
-            target:
-              entity_id:
-                - switch.jh_mkrspace_lamp_sw_left
-                - switch.jh_mkrspace_lamp_sw_right
-          - delay: "00:00:02"
-          - action: input_boolean.turn_off
-            target:
-              entity_id: input_boolean.makerspace_automation_busy
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.makerspace_automation_busy
+      - action: switch.turn_off
+        continue_on_error: true
+        target:
+          entity_id:
+            - switch.jh_mkrspace_lamp_sw_left
+            - switch.jh_mkrspace_lamp_sw_right
+      - delay: "00:00:02"
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.makerspace_automation_busy
 
   makerspace_v4_bright_turn_off_left:
-    alias: "Makerspace V4 - Bright grace expired LEFT"
+    alias: "Makerspace V4 - Daylight manual grace expired LEFT"
     icon: mdi:lightbulb-off-outline
     mode: restart
     sequence:
       - action: script.makerspace_set_diagnostic
         data:
-          decision: "LEFT lamp 2-hour Bright Grace expired: recommend OFF"
-          reason: "The condition remained Bright for the full grace period"
-          source: "LEFT Bright Grace timer"
+          decision: "LEFT lamp 60-minute manual grace expired: recommend OFF"
+          reason: "The condition remains Bright or Dim after the manual override period"
+          source: "LEFT daylight manual grace timer"
       - if:
           - condition: state
             entity_id: input_boolean.makerspace_observer_mode
@@ -531,15 +459,15 @@ script:
               entity_id: input_boolean.makerspace_automation_busy
 
   makerspace_v4_bright_turn_off_right:
-    alias: "Makerspace V4 - Bright grace expired RIGHT"
+    alias: "Makerspace V4 - Daylight manual grace expired RIGHT"
     icon: mdi:lightbulb-off-outline
     mode: restart
     sequence:
       - action: script.makerspace_set_diagnostic
         data:
-          decision: "RIGHT lamp 2-hour Bright Grace expired: recommend OFF"
-          reason: "The condition remained Bright for the full grace period"
-          source: "RIGHT Bright Grace timer"
+          decision: "RIGHT lamp 60-minute manual grace expired: recommend OFF"
+          reason: "The condition remains Bright or Dim after the manual override period"
+          source: "RIGHT daylight manual grace timer"
       - if:
           - condition: state
             entity_id: input_boolean.makerspace_observer_mode
@@ -774,7 +702,7 @@ automation:
 
   - id: makerspace_v4_light_condition_changed
     alias: "Makerspace V4 - Light condition changed"
-    description: "Applies Bright/Dim/Dark policy whenever the calculated light condition changes."
+    description: "Applies Bright/Dim/Dark policy whenever the normalized global light environment changes."
     initial_state: true
     mode: restart
     trace:
@@ -788,6 +716,7 @@ automation:
         value_template: >-
           {{ trigger.from_state is not none
              and trigger.to_state is not none
+             and trigger.to_state.state in ['Bright', 'Dim', 'Dark']
              and trigger.from_state.state != trigger.to_state.state }}
       - condition: state
         entity_id: input_boolean.makerspace_smart_lamp_enabled
@@ -812,8 +741,8 @@ automation:
                 Light condition {{ trigger.from_state.state }} -> {{ trigger.to_state.state }}
 
   - id: makerspace_v4_switch_changed
-    alias: "Makerspace V4 - Manual lamp change and Bright timer"
-    description: "Starts Bright Grace for manual ON during Bright and blocks lamp ON while Closed."
+    alias: "Makerspace V4 - Manual lamp change and daylight timer"
+    description: "Allows manual ON for 60 minutes during Bright or Dim and blocks lamp ON while Closed."
     initial_state: true
     mode: restart
     trace:
@@ -867,22 +796,22 @@ automation:
               - choose:
                   - conditions:
                       - condition: template
-                        value_template: "{{ new_state == 'on' and light_condition == 'Bright' }}"
+                        value_template: "{{ new_state == 'on' and light_condition in ['Bright', 'Dim'] }}"
                     sequence:
                       - action: timer.start
                         target:
                           entity_id: "{{ timer_entity }}"
                         data:
-                          duration: "02:00:00"
+                          duration: "01:00:00"
                       - action: script.makerspace_set_diagnostic
                         data:
-                          decision: "Manual {{ lamp_name }} lamp ON accepted with 2-hour Bright Grace"
-                          reason: "Natural light is currently Bright, so this lamp may remain ON for up to 2 hours"
+                          decision: "Manual {{ lamp_name }} lamp ON accepted for 60 minutes"
+                          reason: "The daylight policy is {{ light_condition }}, so the manual override is time-limited"
                           source: "{{ trigger.entity_id }}"
 
                   - conditions:
                       - condition: template
-                        value_template: "{{ new_state == 'on' and light_condition in ['Dim', 'Dark'] }}"
+                        value_template: "{{ new_state == 'on' and light_condition == 'Dark' }}"
                     sequence:
                       - action: timer.cancel
                         target:
@@ -890,7 +819,7 @@ automation:
                       - action: script.makerspace_set_diagnostic
                         data:
                           decision: "Manual {{ lamp_name }} lamp ON accepted without a timer"
-                          reason: "Bright Grace does not apply while the light condition is {{ light_condition }}"
+                          reason: "The confirmed light condition is Dark"
                           source: "{{ trigger.entity_id }}"
 
                 default:
@@ -900,12 +829,12 @@ automation:
                   - action: script.makerspace_set_diagnostic
                     data:
                       decision: "Manual {{ lamp_name }} lamp OFF accepted"
-                      reason: "The corresponding Bright Grace timer was cancelled"
+                      reason: "The corresponding daylight manual grace timer was cancelled"
                       source: "{{ trigger.entity_id }}"
 
   - id: makerspace_v4_left_bright_grace_finished
-    alias: "Makerspace V4 - LEFT Bright Grace finished"
-    description: "Turns LEFT off only if it is still Bright when its 2-hour grace expires."
+    alias: "Makerspace V4 - LEFT daylight manual grace finished"
+    description: "Turns LEFT off after its 60-minute manual grace if the condition remains Bright or Dim."
     initial_state: true
     mode: restart
     trace:
@@ -916,9 +845,8 @@ automation:
         event_data:
           entity_id: timer.makerspace_left_bright_grace
     conditions:
-      - condition: state
-        entity_id: sensor.makerspace_light_condition
-        state: "Bright"
+      - condition: template
+        value_template: "{{ states('sensor.makerspace_light_condition') in ['Bright', 'Dim'] }}"
       - condition: template
         value_template: >-
           {{ states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime'] }}
@@ -932,8 +860,8 @@ automation:
       - action: script.makerspace_v4_bright_turn_off_left
 
   - id: makerspace_v4_right_bright_grace_finished
-    alias: "Makerspace V4 - RIGHT Bright Grace finished"
-    description: "Turns RIGHT off only if it is still Bright when its 2-hour grace expires."
+    alias: "Makerspace V4 - RIGHT daylight manual grace finished"
+    description: "Turns RIGHT off after its 60-minute manual grace if the condition remains Bright or Dim."
     initial_state: true
     mode: restart
     trace:
@@ -944,9 +872,8 @@ automation:
         event_data:
           entity_id: timer.makerspace_right_bright_grace
     conditions:
-      - condition: state
-        entity_id: sensor.makerspace_light_condition
-        state: "Bright"
+      - condition: template
+        value_template: "{{ states('sensor.makerspace_light_condition') in ['Bright', 'Dim'] }}"
       - condition: template
         value_template: >-
           {{ states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime'] }}

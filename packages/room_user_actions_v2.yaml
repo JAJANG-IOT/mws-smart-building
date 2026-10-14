@@ -74,6 +74,15 @@ script:
               - action: switch.turn_on
                 target:
                   entity_id: switch.it_lamp_switch_zigbee_left
+              - delay: "00:00:01"
+              - if:
+                  - condition: state
+                    entity_id: switch.it_lamp_switch_zigbee_left
+                    state: "off"
+                then:
+                  - action: switch.turn_on
+                    target:
+                      entity_id: switch.it_lamp_switch_zigbee_left
           - conditions:
               - condition: template
                 value_template: "{{ requested_action == 'off' }}"
@@ -81,6 +90,15 @@ script:
               - action: switch.turn_off
                 target:
                   entity_id: switch.it_lamp_switch_zigbee_left
+              - delay: "00:00:01"
+              - if:
+                  - condition: state
+                    entity_id: switch.it_lamp_switch_zigbee_left
+                    state: "on"
+                then:
+                  - action: switch.turn_off
+                    target:
+                      entity_id: switch.it_lamp_switch_zigbee_left
           - conditions:
               - condition: template
                 value_template: "{{ requested_action == 'toggle' }}"
@@ -90,6 +108,58 @@ script:
                   entity_id: switch.it_lamp_switch_zigbee_left
         default:
           - stop: "Unsupported IT Room lighting action"
+            error: true
+
+  mws_room_user_it_ac:
+    alias: "MWS V2 - Room User IT AC"
+    description: "Whitelisted Teacher/Staff AC target action for IT Room."
+    mode: queued
+    max: 10
+    fields:
+      action:
+        name: Action
+        required: true
+        selector:
+          select:
+            options:
+              - "on"
+              - "off"
+              - "toggle"
+    sequence:
+      - variables:
+          caller_id: "{{ context.user_id | default('', true) }}"
+          allowlist: "{{ states('input_text.mws_it_room_user_ids') | replace(' ', '') }}"
+          requested_action: "{{ action | default('') | lower }}"
+      - condition: template
+        value_template: "{{ caller_id != '' and caller_id in allowlist.split(',') }}"
+      - condition: state
+        entity_id: input_boolean.school_force_closed
+        state: "off"
+      - condition: template
+        value_template: "{{ not is_state('calendar.school_holidays', 'on') }}"
+      - condition: template
+        value_template: >-
+          {{ requested_action == 'off'
+             or (requested_action == 'toggle' and is_state('input_boolean.it_room_ac_expected_state', 'on'))
+             or is_state('binary_sensor.school_regular_hours_open', 'on')
+             or is_state('input_boolean.it_room_overtime_enabled', 'on') }}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {{ requested_action == 'on'
+                     or (requested_action == 'toggle' and is_state('input_boolean.it_room_ac_expected_state', 'off')) }}
+            sequence:
+              - action: script.it_room_send_ac_on
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {{ requested_action == 'off'
+                     or (requested_action == 'toggle' and is_state('input_boolean.it_room_ac_expected_state', 'on')) }}
+            sequence:
+              - action: script.it_room_send_ac_off
+        default:
+          - stop: "Unsupported IT Room AC action"
             error: true
 
   mws_room_user_makerspace_left_lighting:
@@ -133,6 +203,15 @@ script:
               - action: switch.turn_on
                 target:
                   entity_id: switch.jh_mkrspace_lamp_sw_left
+              - delay: "00:00:01"
+              - if:
+                  - condition: state
+                    entity_id: switch.jh_mkrspace_lamp_sw_left
+                    state: "off"
+                then:
+                  - action: switch.turn_on
+                    target:
+                      entity_id: switch.jh_mkrspace_lamp_sw_left
           - conditions:
               - condition: template
                 value_template: "{{ requested_action == 'off' }}"
@@ -140,6 +219,15 @@ script:
               - action: switch.turn_off
                 target:
                   entity_id: switch.jh_mkrspace_lamp_sw_left
+              - delay: "00:00:01"
+              - if:
+                  - condition: state
+                    entity_id: switch.jh_mkrspace_lamp_sw_left
+                    state: "on"
+                then:
+                  - action: switch.turn_off
+                    target:
+                      entity_id: switch.jh_mkrspace_lamp_sw_left
           - conditions:
               - condition: template
                 value_template: "{{ requested_action == 'toggle' }}"
@@ -192,6 +280,15 @@ script:
               - action: switch.turn_on
                 target:
                   entity_id: switch.jh_mkrspace_lamp_sw_right
+              - delay: "00:00:01"
+              - if:
+                  - condition: state
+                    entity_id: switch.jh_mkrspace_lamp_sw_right
+                    state: "off"
+                then:
+                  - action: switch.turn_on
+                    target:
+                      entity_id: switch.jh_mkrspace_lamp_sw_right
           - conditions:
               - condition: template
                 value_template: "{{ requested_action == 'off' }}"
@@ -199,6 +296,15 @@ script:
               - action: switch.turn_off
                 target:
                   entity_id: switch.jh_mkrspace_lamp_sw_right
+              - delay: "00:00:01"
+              - if:
+                  - condition: state
+                    entity_id: switch.jh_mkrspace_lamp_sw_right
+                    state: "on"
+                then:
+                  - action: switch.turn_off
+                    target:
+                      entity_id: switch.jh_mkrspace_lamp_sw_right
           - conditions:
               - condition: template
                 value_template: "{{ requested_action == 'toggle' }}"

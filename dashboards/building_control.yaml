@@ -497,7 +497,7 @@ views:
         card:
           type: custom:mws-weather-card
           entity: weather.it_room_weather_visual
-          forecast_entity: weather.pirateweather
+          forecast_entity: weather.mws_open_meteo
           sun_entity: sun.sun
           name: Building Weather
           show_details: true
@@ -908,11 +908,11 @@ views:
                   status_entity: sensor.it_room_automation_status
                   navigation_path: /it-admin-desktop/it-room
                   health_entities:
-                    - binary_sensor.it_motion_sensor_zigbee_occupancy
+                    - binary_sensor.smp_it_room_presence
                     - switch.it_lamp_switch_zigbee_left
                   metrics:
                     - label: Occupancy
-                      entity: binary_sensor.it_motion_sensor_zigbee_occupancy
+                      entity: binary_sensor.smp_it_room_presence
                       type: occupancy
                     - label: Lighting
                       entity: switch.it_lamp_switch_zigbee_left
@@ -1026,7 +1026,7 @@ views:
                 - switch.jh_mkrspace_lamp_sw_left
                 - switch.jh_mkrspace_lamp_sw_right
                 - calendar.school_holidays
-                - binary_sensor.it_motion_sensor_zigbee_occupancy
+                - binary_sensor.smp_it_room_presence
               tap_action:
                 action: none
               custom_fields:
@@ -1044,7 +1044,7 @@ views:
                     const lightsOn = lights.filter(id => states[id]?.state === 'on').length;
                     const monitored = [
                       'calendar.school_holidays',
-                      'binary_sensor.it_motion_sensor_zigbee_occupancy',
+                      'binary_sensor.smp_it_room_presence',
                       ...lights
                     ];
                     const warnings = monitored.filter(id =>
@@ -1235,7 +1235,7 @@ views:
               show_label: false
               triggers_update:
                 - calendar.school_holidays
-                - binary_sensor.it_motion_sensor_zigbee_occupancy
+                - binary_sensor.smp_it_room_presence
                 - switch.it_lamp_switch_zigbee_left
                 - switch.jh_mkrspace_lamp_sw_left
                 - switch.jh_mkrspace_lamp_sw_right
@@ -1247,7 +1247,7 @@ views:
                   [[[
                     const ids = [
                       'calendar.school_holidays',
-                      'binary_sensor.it_motion_sensor_zigbee_occupancy',
+                      'binary_sensor.smp_it_room_presence',
                       'switch.it_lamp_switch_zigbee_left',
                       'switch.jh_mkrspace_lamp_sw_left',
                       'switch.jh_mkrspace_lamp_sw_right'
@@ -2562,15 +2562,12 @@ views:
             tap_action:
               action: more-info
           - type: custom:mushroom-template-card
-            primary: IT Room PIR
+            primary: IT Room Presence
             secondary: >-
-              State: {{
-              states('binary_sensor.it_motion_sensor_zigbee_occupancy') | upper
-              }}
+              State: {{ states('binary_sensor.smp_it_room_presence') | upper }}
             icon: mdi:motion-sensor
             icon_color: >-
-              {{ 'red' if
-              states('binary_sensor.it_motion_sensor_zigbee_occupancy') in
+              {{ 'red' if states('binary_sensor.smp_it_room_presence') in
               ['unknown','unavailable'] else 'green' }}
             tap_action:
               action: more-info

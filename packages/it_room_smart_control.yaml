@@ -1,6 +1,12 @@
-# MWS Smart Building - V1.16
+# MWS Smart Building - V1.17
 # =============================================================================
 # IT ROOM SMART CONTROL
+#
+# V1.17 daylight policy:
+# - Bright and Dim do not turn the lamp ON automatically.
+# - Bright and Dim turn OFF only a lamp currently owned by automation.
+# - Confirmed Dark turns the lamp ON only when presence is detected.
+# - The next-hour rain forecast is informational and never switches the lamp directly.
 #
 # V1.16 schedule upgrade:
 # - Global regular school hours come from binary_sensor.school_regular_hours_open.
@@ -10,14 +16,14 @@
 # - Existing preset input_select and scripts are retained as legacy compatibility
 #   for the V1.15 dashboard (No Overtime / 18:00 / 19:00 / 20:00 / Custom).
 # - Force Closed/Holiday/Sunday/Saturday Closed cancel room overtime and hard-close.
-# - AC remains schedule-based and one-way IR Expected State only.
-# - Observer Mode continues to block physical outputs while logic/diagnostics run.
+# - AC remains schedule-based and one-way IR Expected State with runtime protection.
+# - Observer Mode blocks routine outputs; safety hard shutdown still controls devices.
 #
 # Confirmed physical entities:
 # - switch.it_lamp_switch_zigbee_left
-# - binary_sensor.it_motion_sensor_zigbee_occupancy
-# - weather.pirateweather
-# - sun.sun
+# - binary_sensor.smp_it_room_presence (logical adapter)
+# - binary_sensor.it_motion_sensor_zigbee_occupancy (physical source)
+# - sensor.mws_light_environment (global normalized environment)
 # - script.ac_turn_on
 # - script.ac_turn_off
 # =============================================================================
@@ -261,6 +267,24 @@ timer:
     duration: "00:03:00"
     restore: false
 
+  it_room_ac_min_on:
+    name: IT Room AC Minimum ON
+    icon: mdi:air-conditioner
+    duration: "00:03:00"
+    restore: true
+
+  it_room_ac_min_off:
+    name: IT Room AC Minimum OFF
+    icon: mdi:air-conditioner
+    duration: "00:03:00"
+    restore: true
+
+  it_room_ac_max_runtime:
+    name: IT Room AC Maximum Runtime
+    icon: mdi:timer-alert-outline
+    duration: "10:00:00"
+    restore: true
+
 template:
   - sensor:
       - name: IT Room Operating Mode
@@ -300,63 +324,35 @@ template:
             {{ v[:5] if v not in ['unknown', 'unavailable', '00:00:00', ''] else 'Not set' }}
           legacy_overtime_selection: "{{ states('input_select.it_room_overtime_today') }}"
 
+      # Compatibility adapter for existing Bright/Dim/Dark consumers.
+      # New environment decisions are made once in packages/mws_environment.yaml.
       - name: IT Room Light Condition
         default_entity_id: sensor.it_room_light_condition
         unique_id: it_room_light_condition
         icon: mdi:brightness-auto
+        availability: >-
+          {{ states('sensor.mws_light_environment')
+              not in ['unknown', 'unavailable', 'none', ''] }}
         state: >-
-          {% set weather = states('weather.pirateweather') %}
-          {% set cloud = state_attr('weather.pirateweather', 'cloud_coverage') | float(0) %}
-          {% set elevation = state_attr('sun.sun', 'elevation') | float(-90) %}
-          {% set bright_elevation = states('input_number.it_room_bright_elevation') | float(25) %}
-          {% set dark_elevation = states('input_number.it_room_dark_elevation') | float(8) %}
-          {% set cloud_threshold = states('input_number.it_room_cloud_threshold') | float(80) %}
-          {% set severe = [
-            'hail', 'lightning', 'lightning-rainy', 'pouring',
-            'snowy', 'snowy-rainy', 'exceptional'
-          ] %}
-          {% set gloomy = [
-            'cloudy', 'fog', 'rainy', 'windy-variant'
-          ] %}
-
-          {% if is_state('sun.sun', 'below_horizon')
-                or elevation < dark_elevation
-                or weather in severe %}
-            Dark
-          {% elif elevation < bright_elevation
-                or cloud >= cloud_threshold
-                or weather in gloomy %}
-            Dim
-          {% else %}
+          {% set environment = states('sensor.mws_light_environment') %}
+          {% if environment == 'BRIGHT' %}
             Bright
+          {% elif environment == 'CLOUDY' %}
+            Dim
+          {% elif environment in ['DARK', 'NIGHT'] %}
+            Dark
+          {% else %}
+            Unknown
           {% endif %}
         attributes:
-          weather_condition: "{{ states('weather.pirateweather') }}"
-          cloud_coverage: "{{ state_attr('weather.pirateweather', 'cloud_coverage') }}"
-          sun_state: "{{ states('sun.sun') }}"
-          sun_elevation: "{{ state_attr('sun.sun', 'elevation') }}"
-          reason: >-
-            {% set weather = states('weather.pirateweather') %}
-            {% set cloud = state_attr('weather.pirateweather', 'cloud_coverage') | float(0) %}
-            {% set elevation = state_attr('sun.sun', 'elevation') | float(-90) %}
-            {% set bright_elevation = states('input_number.it_room_bright_elevation') | float(25) %}
-            {% set dark_elevation = states('input_number.it_room_dark_elevation') | float(8) %}
-            {% set cloud_threshold = states('input_number.it_room_cloud_threshold') | float(80) %}
-            {% if is_state('sun.sun', 'below_horizon') %}
-              Sun is below the horizon
-            {% elif elevation < dark_elevation %}
-              Sun elevation is below the dark threshold
-            {% elif weather in ['hail', 'lightning', 'lightning-rainy', 'pouring', 'snowy', 'snowy-rainy', 'exceptional'] %}
-              Severe or very dark weather condition
-            {% elif elevation < bright_elevation %}
-              Sun elevation is below the bright threshold
-            {% elif cloud >= cloud_threshold %}
-              Cloud coverage is above the configured threshold
-            {% elif weather in ['cloudy', 'fog', 'rainy', 'windy-variant'] %}
-              Gloomy weather condition
-            {% else %}
-              Natural light should be sufficient
-            {% endif %}
+          source_entity: sensor.mws_light_environment
+          environment_state: "{{ states('sensor.mws_light_environment') }}"
+          candidate_state: >-
+            {{ state_attr('sensor.mws_light_environment', 'candidate_state') }}
+          confirmation_pending: >-
+            {{ state_attr('sensor.mws_light_environment', 'confirmation_pending') }}
+          degraded: "{{ state_attr('sensor.mws_light_environment', 'degraded') }}"
+          reason: "{{ state_attr('sensor.mws_light_environment', 'reason') }}"
 
       - name: IT Room Automation Status
         default_entity_id: sensor.it_room_automation_status
@@ -392,30 +388,45 @@ template:
           decision_reason: "{{ states('input_text.it_room_decision_reason') }}"
           last_trigger: "{{ states('input_text.it_room_last_trigger') }}"
           last_decision_time: "{{ states('input_text.it_room_last_decision_time') }}"
+          next_hour_rain_watch: "{{ state_attr('sensor.mws_open_meteo_outlook', 'rain_watch') }}"
+          next_hour_condition: "{{ state_attr('sensor.mws_open_meteo_outlook', 'next_hour_condition') }}"
+          next_hour_precipitation: "{{ state_attr('sensor.mws_open_meteo_outlook', 'next_hour_precipitation') }}"
+          next_hour_precipitation_probability: "{{ state_attr('sensor.mws_open_meteo_outlook', 'next_hour_precipitation_probability') }}"
 
 
   # ---------------------------------------------------------------------------
-  # Dashboard-only weather visual helper.
-  # The real weather.pirateweather entity and all automation logic stay unchanged.
+  # Dashboard compatibility helper backed by the operational weather provider.
+  # Automation decisions use sensor.mws_light_environment, not this entity.
   # ---------------------------------------------------------------------------
   - weather:
       - name: IT Room Weather Visual
         default_entity_id: weather.it_room_weather_visual
         unique_id: it_room_weather_visual
         availability: >-
-          {{ states('weather.pirateweather') not in ['unknown', 'unavailable'] }}
-        condition: >-
-          {% set condition = states('weather.pirateweather') %}
+          {{ states('weather.pirateweather') not in ['unknown', 'unavailable']
+              or states('weather.mws_open_meteo') not in ['unknown', 'unavailable'] }}
+        condition_template: >-
+          {% set source = 'weather.pirateweather'
+                if states('weather.pirateweather') not in ['unknown', 'unavailable']
+                else 'weather.mws_open_meteo' %}
+          {% set condition = states(source) %}
           {% if is_state('sun.sun', 'below_horizon')
                 and condition in ['sunny', 'partlycloudy'] %}
             clear-night
           {% else %}
             {{ condition }}
           {% endif %}
-        temperature: "{{ state_attr('weather.pirateweather', 'temperature') | float(0) }}"
+        temperature_template: >-
+          {% set source = 'weather.pirateweather'
+                if states('weather.pirateweather') not in ['unknown', 'unavailable']
+                else 'weather.mws_open_meteo' %}
+          {{ state_attr(source, 'temperature') }}
+        humidity_template: >-
+          {% set source = 'weather.pirateweather'
+                if states('weather.pirateweather') not in ['unknown', 'unavailable']
+                else 'weather.mws_open_meteo' %}
+          {{ state_attr(source, 'humidity') }}
         temperature_unit: "°C"
-        humidity: "{{ state_attr('weather.pirateweather', 'humidity') | float(0) }}"
-        cloud_coverage: "{{ state_attr('weather.pirateweather', 'cloud_coverage') | float(0) }}"
 
 script:
   it_room_set_diagnostic:
@@ -475,10 +486,58 @@ script:
       - condition: template
         value_template: >-
           {{ states('sensor.it_room_operating_mode') in ['School Hours', 'Overtime'] }}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {{ states('script.ac_turn_on') in ['unknown', 'unavailable'] }}
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "AC ON command not sent"
+                  reason: "AC IR transmitter script is unavailable"
+                  source: "IT Room AC runtime protection"
+              - stop: "AC ON transmitter unavailable"
+                error: false
+          - conditions:
+              - condition: state
+                entity_id: timer.it_room_ac_min_off
+                state: "active"
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "AC ON blocked"
+                  reason: "Minimum OFF compressor protection is still active; retry after the timer finishes"
+                  source: "IT Room AC runtime protection"
+              - stop: "AC minimum OFF protection active"
+                error: false
       - action: script.ac_turn_on
       - action: input_boolean.turn_on
         target:
           entity_id: input_boolean.it_room_ac_expected_state
+      - action: timer.start
+        target:
+          entity_id: timer.it_room_ac_min_on
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: sensor.it_room_operating_mode
+                state: "School Hours"
+              - condition: template
+                value_template: >-
+                  {{ not is_state('timer.it_room_ac_max_runtime', 'active') }}
+            sequence:
+              - action: timer.start
+                target:
+                  entity_id: timer.it_room_ac_max_runtime
+          - conditions:
+              - condition: state
+                entity_id: sensor.it_room_operating_mode
+                state: "Overtime"
+            sequence:
+              - action: timer.cancel
+                target:
+                  entity_id: timer.it_room_ac_max_runtime
       - action: input_text.set_value
         target:
           entity_id: input_text.it_room_last_ac_command
@@ -491,22 +550,43 @@ script:
           value: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
 
   it_room_send_ac_off:
-    alias: "IT Room - Send AC OFF"
+    alias: "IT Room - Send safety AC OFF"
     icon: mdi:air-conditioner
     mode: single
     sequence:
-      - condition: state
-        entity_id: input_boolean.it_room_observer_mode
-        state: "off"
-      - action: script.ac_turn_off
+      - variables:
+          transmitter_available: >-
+            {{ states('script.ac_turn_off') not in ['unknown', 'unavailable'] }}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ transmitter_available }}"
+            sequence:
+              - action: script.ac_turn_off
+                continue_on_error: true
+        default:
+          - action: script.it_room_set_diagnostic
+            data:
+              decision: "AC OFF command not sent"
+              reason: "AC IR transmitter script is unavailable; local expected state was reset"
+              source: "IT Room AC runtime protection"
       - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.it_room_ac_expected_state
+      - action: timer.cancel
+        target:
+          entity_id:
+            - timer.it_room_ac_min_on
+            - timer.it_room_ac_max_runtime
+      - action: timer.start
+        target:
+          entity_id: timer.it_room_ac_min_off
       - action: input_text.set_value
         target:
           entity_id: input_text.it_room_last_ac_command
         data:
-          value: "AC OFF command sent"
+          value: >-
+            {{ 'AC OFF command sent' if transmitter_available else 'AC OFF unavailable; expected state reset' }}
       - action: input_text.set_value
         target:
           entity_id: input_text.it_room_last_ac_command_time
@@ -601,9 +681,6 @@ script:
     icon: mdi:power
     mode: restart
     sequence:
-      - condition: state
-        entity_id: input_boolean.it_room_observer_mode
-        state: "off"
       - action: input_boolean.turn_on
         target:
           entity_id: input_boolean.it_room_automation_busy
@@ -795,7 +872,7 @@ automation:
         default:
           - if:
               - condition: state
-                entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+                entity_id: binary_sensor.smp_it_room_presence
                 state: "off"
               - condition: state
                 entity_id: input_boolean.it_room_room_idle
@@ -812,7 +889,7 @@ automation:
                     {{ '%02d:%02d:00' | format(m // 60, m % 60) }}
           - if:
               - condition: state
-                entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+                entity_id: binary_sensor.smp_it_room_presence
                 state: "on"
             then:
               - action: input_boolean.turn_off
@@ -872,15 +949,15 @@ automation:
           source: "06:00 daily reset"
 
   - id: it_room_v1_school_start
-    alias: "IT Room V1.16 - School start"
-    description: "At 06:00 on an open regular school day, sends AC ON and starts normal smart-light behavior."
+    alias: "IT Room V1.16 - AC pre-cooling start"
+    description: "At 06:30 on an open regular school day, sends AC ON and starts normal smart-light behavior."
     initial_state: true
     mode: single
     trace:
       stored_traces: 30
     triggers:
       - trigger: time
-        at: "06:00:05"
+        at: "06:30:00"
     conditions:
       - condition: state
         entity_id: binary_sensor.school_regular_hours_open
@@ -894,28 +971,29 @@ automation:
     actions:
       - action: script.it_room_set_diagnostic
         data:
-          decision: "School start recommends AC ON; smart lamp monitoring is active"
-          reason: "Global regular school hours opened at 06:00"
-          source: "06:00 school start"
+          decision: "AC pre-cooling recommends ON; smart lamp monitoring is active"
+          reason: "The 06:30 pre-cooling time was reached on an open school day"
+          source: "06:30 AC pre-cooling"
       - action: script.it_room_send_ac_on
       - if:
           - condition: state
-            entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+            entity_id: binary_sensor.smp_it_room_presence
             state: "on"
-          - condition: template
-            value_template: "{{ states('sensor.it_room_light_condition') in ['Dim', 'Dark'] }}"
+          - condition: state
+            entity_id: sensor.it_room_light_condition
+            state: "Dark"
         then:
           - action: script.it_room_set_diagnostic
             data:
-              decision: "School start + occupied + {{ states('sensor.it_room_light_condition') }} recommends lamp ON"
+              decision: "Pre-cooling start + occupied + confirmed Dark recommends lamp ON"
               reason: "{{ state_attr('sensor.it_room_light_condition', 'reason') }}"
-              source: "06:00 school start"
+              source: "06:30 AC pre-cooling"
           - action: script.it_room_auto_turn_on_lamp
             data:
               lamp_source: "Weather"
       - if:
           - condition: state
-            entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+            entity_id: binary_sensor.smp_it_room_presence
             state: "off"
         then:
           - action: timer.start
@@ -1181,10 +1259,11 @@ automation:
               - action: script.it_room_send_ac_on
               - if:
                   - condition: state
-                    entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+                    entity_id: binary_sensor.smp_it_room_presence
                     state: "on"
-                  - condition: template
-                    value_template: "{{ states('sensor.it_room_light_condition') in ['Dim', 'Dark'] }}"
+                  - condition: state
+                    entity_id: sensor.it_room_light_condition
+                    state: "Dark"
                 then:
                   - action: script.it_room_auto_turn_on_lamp
                     data:
@@ -1303,44 +1382,50 @@ automation:
 
           - conditions:
               - condition: template
-                value_template: "{{ light_condition in ['Dim', 'Dark'] and operating_mode == 'School Hours' }}"
+                value_template: >-
+                  {{
+                    light_condition == 'Dark'
+                    and operating_mode == 'School Hours'
+                    and is_state('binary_sensor.smp_it_room_presence', 'on')
+                  }}
             sequence:
               - action: script.it_room_set_diagnostic
                 data:
-                  decision: "{{ light_condition }} condition recommends IT Room lamp ON"
+                  decision: "Confirmed Dark + presence recommends IT Room lamp ON"
                   reason: "{{ light_reason }}"
                   source: "Weather/light transition"
               - action: script.it_room_auto_turn_on_lamp
                 data:
                   lamp_source: "Weather"
-              - if:
-                  - condition: state
-                    entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
-                    state: "off"
-                  - condition: state
-                    entity_id: input_boolean.it_room_auto_owned_lamp
-                    state: "on"
-                then:
-                  - action: timer.start
-                    target:
-                      entity_id: timer.it_room_lamp_auto_off
-                    data:
-                      duration: >-
-                        {% set m = states('input_number.it_room_school_vacancy_minutes') | int(60) %}
-                        {{ '%02d:%02d:00' | format(m // 60, m % 60) }}
 
           - conditions:
               - condition: template
                 value_template: >-
                   {{
-                    light_condition in ['Dim', 'Dark']
-                    and operating_mode == 'Overtime'
-                    and not room_idle
+                    light_condition == 'Dark'
+                    and operating_mode == 'School Hours'
+                    and not is_state('binary_sensor.smp_it_room_presence', 'on')
                   }}
             sequence:
               - action: script.it_room_set_diagnostic
                 data:
-                  decision: "{{ light_condition }} condition recommends IT Room lamp ON during active Overtime"
+                  decision: "Confirmed Dark detected; lamp remains unchanged"
+                  reason: "IT Room requires presence before automatic lamp ON"
+                  source: "Weather/light transition"
+
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {{
+                    light_condition == 'Dark'
+                    and operating_mode == 'Overtime'
+                    and not room_idle
+                    and is_state('binary_sensor.smp_it_room_presence', 'on')
+                  }}
+            sequence:
+              - action: script.it_room_set_diagnostic
+                data:
+                  decision: "Confirmed Dark + presence recommends IT Room lamp ON during active Overtime"
                   reason: "{{ light_reason }}"
                   source: "Weather/light transition"
               - action: script.it_room_auto_turn_on_lamp
@@ -1348,7 +1433,7 @@ automation:
                   lamp_source: "Weather"
               - if:
                   - condition: state
-                    entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+                    entity_id: binary_sensor.smp_it_room_presence
                     state: "off"
                   - condition: state
                     entity_id: input_boolean.it_room_auto_owned_lamp
@@ -1366,26 +1451,30 @@ automation:
               - condition: template
                 value_template: >-
                   {{
-                    light_condition in ['Dim', 'Dark']
+                    light_condition == 'Dark'
                     and operating_mode == 'Overtime'
-                    and room_idle
+                    and (room_idle or not is_state('binary_sensor.smp_it_room_presence', 'on'))
                   }}
             sequence:
               - action: script.it_room_set_diagnostic
                 data:
-                  decision: "{{ light_condition }} detected during idle Overtime; lamp remains unchanged"
-                  reason: "Idle Overtime still requires confirmed PIR re-entry before the lamp can turn ON"
+                  decision: "Confirmed Dark detected without active Overtime presence; lamp remains unchanged"
+                  reason: "Overtime still requires confirmed PIR re-entry before the lamp can turn ON"
                   source: "Weather/light transition"
 
           - conditions:
               - condition: template
-                value_template: "{{ light_condition == 'Bright' }}"
+                value_template: "{{ light_condition in ['Bright', 'Dim'] }}"
             sequence:
               - action: script.it_room_set_diagnostic
                 data:
-                  decision: "Bright condition detected; keep IT Room lamp unchanged"
-                  reason: "Immediate weather-driven OFF is intentionally avoided; PIR vacancy logic can turn an automation-owned lamp OFF"
+                  decision: "{{ light_condition }} daylight recommends automation-owned lamp OFF"
+                  reason: "Manual lamp choices remain protected; next-hour rain forecast does not switch the lamp directly"
                   source: "Weather/light transition"
+              - action: timer.cancel
+                target:
+                  entity_id: timer.it_room_lamp_auto_off
+              - action: script.it_room_turn_off_auto_owned_lamp
         default:
           - action: script.it_room_set_diagnostic
             data:
@@ -1402,11 +1491,11 @@ automation:
       stored_traces: 60
     triggers:
       - trigger: state
-        entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+        entity_id: binary_sensor.smp_it_room_presence
         to: "on"
         id: motion_on
       - trigger: state
-        entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+        entity_id: binary_sensor.smp_it_room_presence
         to: "off"
         id: motion_off
     actions:
@@ -1518,11 +1607,11 @@ automation:
 
                       - conditions:
                           - condition: template
-                            value_template: "{{ light_condition == 'Bright' }}"
+                            value_template: "{{ light_condition in ['Bright', 'Dim'] }}"
                         sequence:
                           - action: script.it_room_set_diagnostic
                             data:
-                              decision: "Bright condition: keep lamp unchanged"
+                              decision: "{{ light_condition }} daylight: keep lamp OFF unless manually requested"
                               reason: "{{ state_attr('sensor.it_room_light_condition', 'reason') }}"
                               source: >-
                                 {% if operating_mode == 'Overtime' %}
@@ -1533,11 +1622,11 @@ automation:
 
                       - conditions:
                           - condition: template
-                            value_template: "{{ light_condition in ['Dim', 'Dark'] }}"
+                            value_template: "{{ light_condition == 'Dark' }}"
                         sequence:
                           - action: script.it_room_set_diagnostic
                             data:
-                              decision: "{{ light_condition }} condition recommends IT Room lamp ON"
+                              decision: "Confirmed Dark + presence recommends IT Room lamp ON"
                               reason: "{{ state_attr('sensor.it_room_light_condition', 'reason') }}"
                               source: >-
                                 {% if operating_mode == 'Overtime' %}
@@ -1652,6 +1741,33 @@ automation:
           reason: "No second motion arrived inside the confirmation window"
           source: "IT Room Overtime confirmation timer"
 
+  - id: it_room_v1_ac_max_runtime_finished
+    alias: "IT Room V2 - AC maximum runtime finished"
+    description: "Turns off AC after the School Hours runtime safety limit."
+    initial_state: true
+    mode: single
+    trace:
+      stored_traces: 20
+    triggers:
+      - trigger: event
+        event_type: timer.finished
+        event_data:
+          entity_id: timer.it_room_ac_max_runtime
+    conditions:
+      - condition: state
+        entity_id: input_boolean.it_room_ac_expected_state
+        state: "on"
+      - condition: state
+        entity_id: sensor.it_room_operating_mode
+        state: "School Hours"
+    actions:
+      - action: script.it_room_set_diagnostic
+        data:
+          decision: "AC maximum runtime reached"
+          reason: "School Hours AC runtime reached the 10-hour safety limit"
+          source: "IT Room AC maximum runtime timer"
+      - action: script.it_room_send_ac_off
+
   - id: it_room_v1_room_idle_finished
     alias: "IT Room V2 - Room idle timer finished"
     description: "Marks IT Room idle after the configured no-motion period."
@@ -1666,7 +1782,7 @@ automation:
           entity_id: timer.it_room_room_idle
     conditions:
       - condition: state
-        entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+        entity_id: binary_sensor.smp_it_room_presence
         state: "off"
       - condition: template
         value_template: >-
@@ -1695,7 +1811,7 @@ automation:
           entity_id: timer.it_room_lamp_auto_off
     conditions:
       - condition: state
-        entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+        entity_id: binary_sensor.smp_it_room_presence
         state: "off"
     actions:
       - variables:
@@ -1822,7 +1938,7 @@ automation:
               entity_id: timer.it_room_lamp_auto_off
           - if:
               - condition: state
-                entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+                entity_id: binary_sensor.smp_it_room_presence
                 state: "off"
             then:
               - action: timer.start
@@ -1852,7 +1968,7 @@ automation:
           entity_id: timer.it_room_manual_lock_reset
     conditions:
       - condition: state
-        entity_id: binary_sensor.it_motion_sensor_zigbee_occupancy
+        entity_id: binary_sensor.smp_it_room_presence
         state: "off"
     actions:
       - action: input_boolean.turn_off
