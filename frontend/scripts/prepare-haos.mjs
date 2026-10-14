@@ -18,6 +18,21 @@ const files = [
     label: 'MWS global runtime',
   },
   {
+    source: resolve(repoRoot, 'packages', 'mws_environment.yaml'),
+    target: resolve(outputRoot, 'config', 'packages', 'mws_environment.yaml'),
+    label: 'Normalized weather and light environment package',
+  },
+  {
+    source: resolve(repoRoot, 'packages', 'it_room_smart_control.yaml'),
+    target: resolve(outputRoot, 'config', 'packages', 'it_room_smart_control.yaml'),
+    label: 'IT Room smart control package',
+  },
+  {
+    source: resolve(repoRoot, 'packages', 'makerspace_smart_lamp.yaml'),
+    target: resolve(outputRoot, 'config', 'packages', 'makerspace_smart_lamp.yaml'),
+    label: 'Makerspace smart lamp package',
+  },
+  {
     source: resolve(repoRoot, 'packages', 'room_timer_controls_v2.yaml'),
     target: resolve(outputRoot, 'config', 'packages', 'room_timer_controls_v2.yaml'),
     label: 'V2 room timer package',
@@ -31,6 +46,16 @@ const files = [
     source: resolve(repoRoot, 'packages', 'room_user_actions_v2.yaml'),
     target: resolve(outputRoot, 'config', 'packages', 'room_user_actions_v2.yaml'),
     label: 'V2 protected room-user actions package',
+  },
+  {
+    source: resolve(repoRoot, 'packages', 'noc_actions_v2.yaml'),
+    target: resolve(outputRoot, 'config', 'packages', 'noc_actions_v2.yaml'),
+    label: 'V2 protected NOC actions package',
+  },
+  {
+    source: resolve(repoRoot, 'packages', 'school_schedule_global.yaml'),
+    target: resolve(outputRoot, 'config', 'packages', 'school_schedule_global.yaml'),
+    label: 'Protected school schedule package',
   },
   {
     source: resolve(frontendRoot, 'haos', 'panel_custom.yaml'),
@@ -61,7 +86,7 @@ for (const file of files) {
   console.log(`[prepare-haos] ${file.label}: ${kb} kB`)
 }
 
-const manifest = `${RELEASE_NAME}\n\nMWS Smart Building - HAOS deployment staging\nGenerated: ${new Date().toISOString()}\n\nIMPORTANT DEPLOYMENT ORDER\nInstall and verify the V2 backend packages before replacing the frontend panel. Keep Beta v1 available as the rollback point until real HAOS testing is complete.\n\nDEPLOYMENT FILES\n\n1. Backend package additions:\n   dist-haos/config/packages/room_timer_controls_v2.yaml\n   dist-haos/config/packages/overtime_request_v2.yaml\n   dist-haos/config/packages/room_user_actions_v2.yaml\n   -> /config/packages/\n\n2. React panel:\n   dist-haos/config/www/mws-building/mws-building-panel.js\n   -> /config/www/mws-building/mws-building-panel.js\n\n3. MWS global runtime:\n   dist-haos/config/www/mws/dist/mws-global.js\n   -> /config/www/mws/dist/mws-global.js\n\n4. Panel configuration reference:\n   dist-haos/panel_custom.yaml\n\n5. Controlled installation guide:\n   dist-haos/HAOS-INTEGRATION.md\n\nBACKEND-FIRST GATE\n- Back up the current HAOS configuration and deployed frontend.\n- Confirm /config/packages is already loaded by Home Assistant.\n- Copy the three V2 package files only.\n- Run Home Assistant Check configuration.\n- Restart only after the configuration check passes.\n- Verify V2 timers, overtime request helpers/scripts, and room-user authorization helpers exist.\n- Configure NOC / IT Room / Makerspace Home Assistant user IDs before testing non-admin controls.\n\nFRONTEND GATE\n- Copy the panel and MWS global runtime only after backend verification.\n- Update panel_custom.module_url to the cache-buster in dist-haos/panel_custom.yaml.\n- V2 uses require_admin: false because signed-in users are routed by role/room assignment.\n- Hard refresh/reload the browser or Companion App frontend once.\n\nFIRST REAL-BACKEND TEST ORDER\n1. Admin read-only state verification.\n2. Junior High header, live weather and schedule.\n3. IT Room / Makerspace entity state and timer dock.\n4. One low-risk Admin room-light toggle and restore.\n5. One assigned Room User light control.\n6. Room User overtime request -> NOC Approve/Reject -> user result.\n7. Schedule edit and restore.\n8. Force Close / Resume only during a controlled maintenance window.\n9. Companion App portrait, landscape and immersive/fullscreen validation.\n\nROLLBACK\nFrontend issue: restore the previous mws-building-panel.js, mws-global.js and previous module_url cache-buster.\nBackend issue: restore the previous /config/packages state independently of the frontend. Always run Check configuration before restarting.\n\nFull V2 guide: dist-haos/HAOS-INTEGRATION.md\nRepository docs: docs/jh-building-control-v2-haos-integration.md and docs/jh-building-control-v2-qa.md\n`
+const manifest = `${RELEASE_NAME}\n\nMWS Smart Building - HAOS deployment staging\nGenerated: ${new Date().toISOString()}\n\nDEPLOY BACKEND FIRST\nBack up HAOS and the current frontend bundle. Copy all eight files from dist-haos/config/packages/ to /config/packages/, configure the protected user ID helpers, run Check configuration, then restart only if it passes.\n\nSTAGED FILES\n- config/packages/: mws_environment.yaml, it_room_smart_control.yaml, makerspace_smart_lamp.yaml, room_timer_controls_v2.yaml, overtime_request_v2.yaml, room_user_actions_v2.yaml, noc_actions_v2.yaml, school_schedule_global.yaml\n- config/www/mws-building/mws-building-panel.js\n- config/www/mws/dist/mws-global.js\n- panel_custom.yaml\n- HAOS-INTEGRATION.md\n\nAfter backend verification, copy config/www/, apply the module_url from panel_custom.yaml, run Check configuration, restart, and hard refresh Home Assistant.\n\nFull deployment and rollback guide: HAOS-INTEGRATION.md\nQA checklist: docs/V2_TEST_CHECKLIST.md in the repository\n`
 
 writeFileSync(resolve(outputRoot, 'README.txt'), manifest, 'utf8')
 
