@@ -237,10 +237,10 @@ template:
           decision_reason: "{{ states('input_text.makerspace_decision_reason') }}"
           last_trigger: "{{ states('input_text.makerspace_last_trigger') }}"
           last_decision_time: "{{ states('input_text.makerspace_last_decision_time') }}"
-          next_hour_rain_watch: "{{ state_attr('sensor.mws_open_meteo_outlook', 'rain_watch') }}"
-          next_hour_condition: "{{ state_attr('sensor.mws_open_meteo_outlook', 'next_hour_condition') }}"
-          next_hour_precipitation: "{{ state_attr('sensor.mws_open_meteo_outlook', 'next_hour_precipitation') }}"
-          next_hour_precipitation_probability: "{{ state_attr('sensor.mws_open_meteo_outlook', 'next_hour_precipitation_probability') }}"
+          next_hour_rain_watch: "{{ state_attr('sensor.mws_pirateweather_outlook', 'rain_watch') }}"
+          next_hour_condition: "{{ state_attr('sensor.mws_pirateweather_outlook', 'next_hour_condition') }}"
+          next_hour_precipitation: "{{ state_attr('sensor.mws_pirateweather_outlook', 'next_hour_precipitation') }}"
+          next_hour_precipitation_probability: "{{ state_attr('sensor.mws_pirateweather_outlook', 'next_hour_precipitation_probability') }}"
 
 script:
   makerspace_set_diagnostic:
@@ -313,7 +313,7 @@ script:
                   daylight_policy: >-
                     {{ 'Bright natural light' if light_condition == 'Bright' else 'Cloudy daylight' }}
                   rain_watch: >-
-                    {{ state_attr('sensor.mws_open_meteo_outlook', 'rain_watch') | default('UNKNOWN', true) }}
+                    {{ state_attr('sensor.mws_pirateweather_outlook', 'rain_watch') | default('UNKNOWN', true) }}
               - action: input_text.set_value
                 target:
                   entity_id: input_text.makerspace_last_weather_action

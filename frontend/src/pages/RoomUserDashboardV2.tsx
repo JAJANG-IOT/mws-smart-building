@@ -239,9 +239,7 @@ export default function RoomUserDashboardV2({ room }: { room: RoomKind }) {
   const roomName = isItRoom ? 'IT Room' : 'Makerspace'
   const roomIcon = isItRoom ? 'itRoom' : 'makerspace'
 
-  const weatherEntity = entityAvailable(hass, entities.weather.current)
-    ? entities.weather.current
-    : entities.weather.fallback
+  const weatherEntity = entities.weather.current
   const weatherState = entityState(hass, weatherEntity, 'unavailable')
   const weatherConditionState = entityState(hass, entities.weather.condition, 'unavailable')
   const weatherCondition = !isUnavailableState(weatherConditionState)

@@ -118,9 +118,7 @@ export default function BuildingControlV2() {
     return () => window.clearInterval(timer)
   }, [])
 
-  const weatherEntity = entityAvailable(hass, entities.weather.current)
-    ? entities.weather.current
-    : entities.weather.fallback
+  const weatherEntity = entities.weather.current
   const weatherState = entityState(hass, weatherEntity, 'unavailable')
   const weatherConditionState = entityState(hass, entities.weather.condition, 'unavailable')
   const weatherCondition = !isUnavailableState(weatherConditionState)
@@ -129,7 +127,7 @@ export default function BuildingControlV2() {
       ? weatherState
       : 'unavailable'
   const weatherOnline = entityAvailable(hass, weatherEntity)
-  const weatherProviderName = weatherEntity === entities.weather.current ? 'PirateWeather' : 'Open-Meteo'
+  const weatherProviderName = 'PirateWeather'
   const weatherTemperature = weatherOnline
     ? entityAttribute<number | undefined>(hass, weatherEntity, 'temperature', undefined)
     : undefined

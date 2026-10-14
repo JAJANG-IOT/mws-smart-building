@@ -18,7 +18,6 @@ export const entities = {
     building: 'weather.it_room_weather_visual',
     current: 'weather.pirateweather',
     forecast: 'weather.pirateweather',
-    fallback: 'weather.mws_open_meteo',
     condition: 'sensor.mws_weather_condition',
     sun: 'sun.sun',
   },

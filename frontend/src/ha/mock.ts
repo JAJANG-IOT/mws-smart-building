@@ -57,7 +57,7 @@ const hourlyForecast = Array.from({ length: 24 }, (_, index) => ({
 }))
 
 const weatherAttributes = {
-  friendly_name: 'MWS Open-Meteo',
+  friendly_name: 'PirateWeather',
   supported_features: 3,
   temperature: 32.4,
   wind_speed: 1.4,
@@ -102,11 +102,11 @@ export const mockHass: HomeAssistantLike = {
       humidity: 58,
       friendly_name: 'Building Weather',
     }),
-    'weather.mws_open_meteo': faultState(faults.has('weather'), 'partlycloudy', weatherAttributes),
+    'weather.pirateweather': faultState(faults.has('weather'), 'partlycloudy', { ...weatherAttributes, humidity: 64 }),
     'sensor.mws_weather_condition': faultState(faults.has('weather'), 'PARTLY_CLOUDY', {
-      source: 'Open-Meteo with BMKG context',
-      open_meteo_condition: 'partlycloudy',
-      bmkg_description: 'Cerah Berawan',
+      source: 'pirateweather',
+      source_entity: 'weather.pirateweather',
+      provider_condition: 'partlycloudy',
     }),
     'sun.sun': state('above_horizon', {
       next_rising: forecastIso(1, 5),

@@ -388,10 +388,10 @@ template:
           decision_reason: "{{ states('input_text.it_room_decision_reason') }}"
           last_trigger: "{{ states('input_text.it_room_last_trigger') }}"
           last_decision_time: "{{ states('input_text.it_room_last_decision_time') }}"
-          next_hour_rain_watch: "{{ state_attr('sensor.mws_open_meteo_outlook', 'rain_watch') }}"
-          next_hour_condition: "{{ state_attr('sensor.mws_open_meteo_outlook', 'next_hour_condition') }}"
-          next_hour_precipitation: "{{ state_attr('sensor.mws_open_meteo_outlook', 'next_hour_precipitation') }}"
-          next_hour_precipitation_probability: "{{ state_attr('sensor.mws_open_meteo_outlook', 'next_hour_precipitation_probability') }}"
+          next_hour_rain_watch: "{{ state_attr('sensor.mws_pirateweather_outlook', 'rain_watch') }}"
+          next_hour_condition: "{{ state_attr('sensor.mws_pirateweather_outlook', 'next_hour_condition') }}"
+          next_hour_precipitation: "{{ state_attr('sensor.mws_pirateweather_outlook', 'next_hour_precipitation') }}"
+          next_hour_precipitation_probability: "{{ state_attr('sensor.mws_pirateweather_outlook', 'next_hour_precipitation_probability') }}"
 
 
   # ---------------------------------------------------------------------------
@@ -403,29 +403,17 @@ template:
         default_entity_id: weather.it_room_weather_visual
         unique_id: it_room_weather_visual
         availability: >-
-          {{ states('weather.pirateweather') not in ['unknown', 'unavailable']
-              or states('weather.mws_open_meteo') not in ['unknown', 'unavailable'] }}
+          {{ states('weather.pirateweather') not in ['unknown', 'unavailable'] }}
         condition_template: >-
-          {% set source = 'weather.pirateweather'
-                if states('weather.pirateweather') not in ['unknown', 'unavailable']
-                else 'weather.mws_open_meteo' %}
-          {% set condition = states(source) %}
+          {% set condition = states('weather.pirateweather') %}
           {% if is_state('sun.sun', 'below_horizon')
                 and condition in ['sunny', 'partlycloudy'] %}
             clear-night
           {% else %}
             {{ condition }}
           {% endif %}
-        temperature_template: >-
-          {% set source = 'weather.pirateweather'
-                if states('weather.pirateweather') not in ['unknown', 'unavailable']
-                else 'weather.mws_open_meteo' %}
-          {{ state_attr(source, 'temperature') }}
-        humidity_template: >-
-          {% set source = 'weather.pirateweather'
-                if states('weather.pirateweather') not in ['unknown', 'unavailable']
-                else 'weather.mws_open_meteo' %}
-          {{ state_attr(source, 'humidity') }}
+        temperature_template: "{{ state_attr('weather.pirateweather', 'temperature') }}"
+        humidity_template: "{{ state_attr('weather.pirateweather', 'humidity') }}"
         temperature_unit: "°C"
 
 script:

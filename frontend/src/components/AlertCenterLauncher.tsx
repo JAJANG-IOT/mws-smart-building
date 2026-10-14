@@ -82,26 +82,24 @@ export function AlertCenterLauncher() {
     }
 
     const currentWeatherState = hass.states[entities.weather.current]?.state
-    const fallbackWeatherState = hass.states[entities.weather.fallback]?.state
     const normalizedWeatherState = hass.states[entities.weather.condition]?.state
     const currentWeatherUnavailable = isUnavailableState(currentWeatherState)
-    const fallbackWeatherUnavailable = isUnavailableState(fallbackWeatherState)
 
-    if ((currentWeatherUnavailable && fallbackWeatherUnavailable) || isUnavailableState(normalizedWeatherState)) {
+    if (currentWeatherUnavailable || isUnavailableState(normalizedWeatherState)) {
       const entityId = isUnavailableState(normalizedWeatherState)
         ? entities.weather.condition
         : entities.weather.current
       items.push({
         id: 'weather-degraded',
         title: 'Building Weather',
-        summary: currentWeatherUnavailable && fallbackWeatherUnavailable
-          ? 'Both weather providers are unavailable'
+        summary: currentWeatherUnavailable
+          ? 'PirateWeather is unavailable'
           : 'Normalized weather condition is unavailable',
         severity: 'danger',
         icon: 'weather',
         entityId,
-        currentState: currentWeatherUnavailable && fallbackWeatherUnavailable ? 'No provider available' : 'Unknown',
-        impact: 'Natural-light decisions may use degraded fallback behavior until weather data is restored.',
+        currentState: currentWeatherUnavailable ? 'Provider unavailable' : 'Unknown',
+        impact: 'Natural-light decisions remain unavailable until PirateWeather data is restored.',
         relatedSystem: 'Building Weather Normalization',
         detected: formatDetected(hass.states[entityId]?.last_changed),
       })

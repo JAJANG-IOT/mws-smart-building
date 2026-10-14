@@ -20,7 +20,6 @@ template:
       - trigger: state
         entity_id:
           - weather.pirateweather
-          - weather.mws_open_meteo
         id: weather_update
       - trigger: time_pattern
         minutes: "/15"
@@ -34,22 +33,19 @@ template:
       - action: weather.get_forecasts
         continue_on_error: true
         target:
-          entity_id:
-            - weather.pirateweather
-            - weather.mws_open_meteo
+          entity_id: weather.pirateweather
         data:
           type: hourly
         response_variable: weather_hourly
     sensor:
-      - name: MWS Open-Meteo Outlook
-        default_entity_id: sensor.mws_open_meteo_outlook
-        unique_id: mws_open_meteo_outlook
+      - name: MWS PirateWeather Outlook
+        default_entity_id: sensor.mws_pirateweather_outlook
+        unique_id: mws_pirateweather_outlook
         icon: mdi:weather-cloudy
         state: >-
           {% set response = weather_hourly | default({}, true) %}
           {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-          {% set open_meteo = response.get('weather.mws_open_meteo', {}).get('forecast', []) %}
-          {% set forecast = pirate if pirate | count > 0 else open_meteo %}
+          {% set forecast = pirate %}
           {% set current = forecast[0] if forecast | count > 0 else {} %}
           {% set condition = current.get('condition', '') | lower %}
           {% set precipitation = current.get('precipitation', 0) | float(0) %}
@@ -71,88 +67,69 @@ template:
             UNKNOWN
           {% endif %}
         attributes:
-          source_entity: >-
-            {% set response = weather_hourly | default({}, true) %}
-            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {{ 'weather.pirateweather' if pirate | count > 0 else 'weather.mws_open_meteo' }}
-          active_source: >-
-            {% set response = weather_hourly | default({}, true) %}
-            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {{ 'pirateweather' if pirate | count > 0 else 'open_meteo' }}
+          source_entity: weather.pirateweather
+          active_source: pirateweather
           primary_source: pirateweather
-          fallback_source: open_meteo
           available: >-
             {% set response = weather_hourly | default({}, true) %}
             {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {% set open_meteo = response.get('weather.mws_open_meteo', {}).get('forecast', []) %}
-            {{ pirate | count > 0 or open_meteo | count > 0 }}
+            {{ pirate | count > 0 }}
           forecast_datetime: >-
             {% set response = weather_hourly | default({}, true) %}
             {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {% set open_meteo = response.get('weather.mws_open_meteo', {}).get('forecast', []) %}
-            {% set forecast = pirate if pirate | count > 0 else open_meteo %}
+            {% set forecast = pirate %}
             {{ forecast[0].get('datetime') if forecast | count > 0 else none }}
           condition: >-
             {% set response = weather_hourly | default({}, true) %}
             {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {% set open_meteo = response.get('weather.mws_open_meteo', {}).get('forecast', []) %}
-            {% set forecast = pirate if pirate | count > 0 else open_meteo %}
+            {% set forecast = pirate %}
             {{ forecast[0].get('condition') if forecast | count > 0 else none }}
           cloud_coverage: >-
             {% set response = weather_hourly | default({}, true) %}
             {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {% set open_meteo = response.get('weather.mws_open_meteo', {}).get('forecast', []) %}
-            {% set forecast = pirate if pirate | count > 0 else open_meteo %}
+            {% set forecast = pirate %}
             {{ forecast[0].get('cloud_coverage') if forecast | count > 0 else none }}
           precipitation: >-
             {% set response = weather_hourly | default({}, true) %}
             {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {% set open_meteo = response.get('weather.mws_open_meteo', {}).get('forecast', []) %}
-            {% set forecast = pirate if pirate | count > 0 else open_meteo %}
+            {% set forecast = pirate %}
             {{ forecast[0].get('precipitation') if forecast | count > 0 else none }}
           precipitation_probability: >-
             {% set response = weather_hourly | default({}, true) %}
             {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {% set open_meteo = response.get('weather.mws_open_meteo', {}).get('forecast', []) %}
-            {% set forecast = pirate if pirate | count > 0 else open_meteo %}
+            {% set forecast = pirate %}
             {{ forecast[0].get('precipitation_probability') if forecast | count > 0 else none }}
           precipitation_unit: mm
           precipitation_threshold_mm: 1.0
           next_hour_datetime: >-
             {% set response = weather_hourly | default({}, true) %}
             {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {% set open_meteo = response.get('weather.mws_open_meteo', {}).get('forecast', []) %}
-            {% set forecast = pirate if pirate | count > 0 else open_meteo %}
+            {% set forecast = pirate %}
             {{ forecast[1].get('datetime') if forecast | count > 1 else none }}
           next_hour_condition: >-
             {% set response = weather_hourly | default({}, true) %}
             {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {% set open_meteo = response.get('weather.mws_open_meteo', {}).get('forecast', []) %}
-            {% set forecast = pirate if pirate | count > 0 else open_meteo %}
+            {% set forecast = pirate %}
             {{ forecast[1].get('condition') if forecast | count > 1 else none }}
           next_hour_precipitation: >-
             {% set response = weather_hourly | default({}, true) %}
             {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {% set open_meteo = response.get('weather.mws_open_meteo', {}).get('forecast', []) %}
-            {% set forecast = pirate if pirate | count > 0 else open_meteo %}
+            {% set forecast = pirate %}
             {{ forecast[1].get('precipitation') if forecast | count > 1 else none }}
           next_hour_precipitation_probability: >-
             {% set response = weather_hourly | default({}, true) %}
             {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {% set open_meteo = response.get('weather.mws_open_meteo', {}).get('forecast', []) %}
-            {% set forecast = pirate if pirate | count > 0 else open_meteo %}
+            {% set forecast = pirate %}
             {{ forecast[1].get('precipitation_probability') if forecast | count > 1 else none }}
           next_hour_cloud_coverage: >-
             {% set response = weather_hourly | default({}, true) %}
             {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {% set open_meteo = response.get('weather.mws_open_meteo', {}).get('forecast', []) %}
-            {% set forecast = pirate if pirate | count > 0 else open_meteo %}
+            {% set forecast = pirate %}
             {{ forecast[1].get('cloud_coverage') if forecast | count > 1 else none }}
           rain_watch: >-
             {% set response = weather_hourly | default({}, true) %}
             {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
-            {% set open_meteo = response.get('weather.mws_open_meteo', {}).get('forecast', []) %}
-            {% set forecast = pirate if pirate | count > 0 else open_meteo %}
+            {% set forecast = pirate %}
             {% set next = forecast[1] if forecast | count > 1 else {} %}
             {% set condition = next.get('condition', '') | lower %}
             {% set precipitation = next.get('precipitation', 0) | float(0) %}
@@ -177,11 +154,11 @@ template:
         unique_id: mws_weather_condition
         icon: mdi:weather-partly-cloudy
         state: >-
-          {% set condition = state_attr('sensor.mws_open_meteo_outlook', 'condition')
+          {% set condition = state_attr('sensor.mws_pirateweather_outlook', 'condition')
                 | default('', true) | lower %}
-          {% set precipitation = state_attr('sensor.mws_open_meteo_outlook', 'precipitation')
+          {% set precipitation = state_attr('sensor.mws_pirateweather_outlook', 'precipitation')
                 | float(0) %}
-          {% if states('sensor.mws_open_meteo_outlook') == 'UNKNOWN' %}
+          {% if states('sensor.mws_pirateweather_outlook') == 'UNKNOWN' %}
             UNKNOWN
           {% elif condition in ['lightning', 'lightning-rainy', 'hail'] %}
             THUNDERSTORM
@@ -205,10 +182,10 @@ template:
             UNKNOWN
           {% endif %}
         attributes:
-          source: "{{ state_attr('sensor.mws_open_meteo_outlook', 'active_source') }}"
-          source_entity: "{{ state_attr('sensor.mws_open_meteo_outlook', 'source_entity') }}"
-          provider_condition: "{{ state_attr('sensor.mws_open_meteo_outlook', 'condition') }}"
-          provider_precipitation: "{{ state_attr('sensor.mws_open_meteo_outlook', 'precipitation') }}"
+          source: "{{ state_attr('sensor.mws_pirateweather_outlook', 'active_source') }}"
+          source_entity: "{{ state_attr('sensor.mws_pirateweather_outlook', 'source_entity') }}"
+          provider_condition: "{{ state_attr('sensor.mws_pirateweather_outlook', 'condition') }}"
+          provider_precipitation: "{{ state_attr('sensor.mws_pirateweather_outlook', 'precipitation') }}"
           evaluated_at: "{{ now().isoformat() }}"
 
       - name: MWS Light Environment Candidate
@@ -218,7 +195,7 @@ template:
         state: >-
           {% set sun = states('sun.sun') %}
           {% set sun_elevation = state_attr('sun.sun', 'elevation') | float(-90) %}
-          {% set weather_outlook = states('sensor.mws_open_meteo_outlook') %}
+          {% set weather_outlook = states('sensor.mws_pirateweather_outlook') %}
           {% if sun == 'below_horizon' %}
             NIGHT
           {% elif sun != 'above_horizon' %}
@@ -232,20 +209,20 @@ template:
           {% endif %}
         attributes:
           source: sun_and_weather_provider
-          weather_source: "{{ state_attr('sensor.mws_open_meteo_outlook', 'active_source') }}"
-          weather_state: "{{ states('sensor.mws_open_meteo_outlook') }}"
+          weather_source: "{{ state_attr('sensor.mws_pirateweather_outlook', 'active_source') }}"
+          weather_state: "{{ states('sensor.mws_pirateweather_outlook') }}"
           weather_available: >-
-            {{ states('sensor.mws_open_meteo_outlook') in ['DARK', 'CLOUDY', 'BRIGHT'] }}
+            {{ states('sensor.mws_pirateweather_outlook') in ['DARK', 'CLOUDY', 'BRIGHT'] }}
           sun_state: "{{ states('sun.sun') }}"
           sun_elevation: "{{ state_attr('sun.sun', 'elevation') }}"
           degraded: >-
             {{ states('sun.sun') not in ['above_horizon', 'below_horizon']
-                or states('sensor.mws_open_meteo_outlook') == 'UNKNOWN' }}
+                or states('sensor.mws_pirateweather_outlook') == 'UNKNOWN' }}
           reason: >-
             {% set sun = states('sun.sun') %}
             {% set sun_elevation = state_attr('sun.sun', 'elevation') | float(-90) %}
-            {% set weather_outlook = states('sensor.mws_open_meteo_outlook') %}
-            {% set weather_source = state_attr('sensor.mws_open_meteo_outlook', 'active_source') %}
+            {% set weather_outlook = states('sensor.mws_pirateweather_outlook') %}
+            {% set weather_source = state_attr('sensor.mws_pirateweather_outlook', 'active_source') %}
             {% if sun == 'below_horizon' %}
               sun_below_horizon
             {% elif sun != 'above_horizon' %}
@@ -269,8 +246,8 @@ template:
             {{ states('input_select.mws_light_environment_state')
                 != states('sensor.mws_light_environment_candidate') }}
           source: sun_and_weather_provider
-          weather_source: "{{ state_attr('sensor.mws_open_meteo_outlook', 'active_source') }}"
-          weather_state: "{{ states('sensor.mws_open_meteo_outlook') }}"
+          weather_source: "{{ state_attr('sensor.mws_pirateweather_outlook', 'active_source') }}"
+          weather_state: "{{ states('sensor.mws_pirateweather_outlook') }}"
           sun_state: "{{ states('sun.sun') }}"
           sun_elevation: "{{ state_attr('sun.sun', 'elevation') }}"
           degraded: >-

@@ -497,7 +497,7 @@ views:
         card:
           type: custom:mws-weather-card
           entity: weather.it_room_weather_visual
-          forecast_entity: weather.mws_open_meteo
+          forecast_entity: weather.pirateweather
           sun_entity: sun.sun
           name: Building Weather
           show_details: true
