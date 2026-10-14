@@ -3,7 +3,7 @@
  *
  * Final legibility pass shared by localhost and the HAOS ShadowRoot panel.
  * Keep this layer limited to typography hierarchy and icon proportions. Layout
- * remains owned by v2-responsive-core.css / v2-responsive-polish.css.
+ * remains owned by v2-responsive-core.css.
  */
 
 /* Room Control: avoid micro-text on an operational HAOS screen. */
@@ -142,7 +142,6 @@
 }
 
 .ruv2-control-copy strong,
-.ruv2-readonly-row strong,
 .ruv2-overtime-button strong,
 .ruv2-schedule-card strong {
   font-size: 11px !important;
@@ -150,17 +149,11 @@
 }
 
 .ruv2-control-copy small,
-.ruv2-readonly-row small,
 .ruv2-overtime-button small,
 .ruv2-schedule-card span {
   font-size: 9.5px !important;
   font-weight: 400 !important;
   line-height: 1.35 !important;
-}
-
-.ruv2-readonly-row b {
-  font-size: 9.5px !important;
-  font-weight: 650 !important;
 }
 
 .ruv2-policy-note strong {
@@ -181,8 +174,7 @@
 .rcv2-control-button > span,
 .rcv2-activity-icon,
 .ruv2-status-pill > span,
-.ruv2-control-icon,
-.ruv2-readonly-row > span {
+.ruv2-control-icon {
   border: 1px solid rgba(135, 184, 213, .055);
 }
 
@@ -191,8 +183,7 @@
 .rcv2-control-button .mws-icon,
 .rcv2-activity-icon .mws-icon,
 .ruv2-status-pill .mws-icon,
-.ruv2-control-row .mws-icon,
-.ruv2-readonly-row .mws-icon {
+.ruv2-control-row .mws-icon {
   vector-effect: non-scaling-stroke;
 }
 
@@ -309,21 +300,18 @@
   }
 
   .ruv2-control-copy strong,
-  .ruv2-readonly-row strong,
   .ruv2-overtime-button strong,
   .ruv2-schedule-card strong {
     font-size: 10.5px !important;
   }
 
   .ruv2-control-copy small,
-  .ruv2-readonly-row small,
   .ruv2-overtime-button small,
   .ruv2-schedule-card span,
   .ruv2-policy-note span {
     font-size: 9px !important;
   }
 
-  .ruv2-readonly-row b,
   .ruv2-policy-note strong {
     font-size: 9.5px !important;
   }

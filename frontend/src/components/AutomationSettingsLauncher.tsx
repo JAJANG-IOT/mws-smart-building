@@ -3,7 +3,7 @@ import { MwsIcon } from './MwsIcon'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
 import { entityState, isOn } from '../ha/selectors'
-import { setInputNumber, toggleInputBoolean } from '../ha/services'
+import { callScript } from '../ha/services'
 import '../styles/automation-settings-v2.css'
 
 type PreviewNumbers = Record<string, number>
@@ -110,7 +110,7 @@ export function AutomationSettingsLauncher() {
     window.setTimeout(() => setNotice((current) => (current === message ? null : current)), 2400)
   }
 
-  const changeNumber = async (entityId: string, value: number, label: string) => {
+  const changeNumber = async (entityId: string, action: string, value: number, label: string) => {
     if (busy) return
 
     if (isMock) {
@@ -121,7 +121,7 @@ export function AutomationSettingsLauncher() {
 
     setBusy(entityId)
     try {
-      await setInputNumber(hass, entityId, value)
+      await callScript(hass, entities.nocActions.automationTimers, { action, minutes: value })
       flashNotice(`${label} updated`)
     } catch (error) {
       console.error(`[MWS V2] Failed to update ${label}`, error)
@@ -142,7 +142,9 @@ export function AutomationSettingsLauncher() {
 
     setBusy(entities.makerspace.lampAutoOffEnabled)
     try {
-      await toggleInputBoolean(hass, entities.makerspace.lampAutoOffEnabled)
+      await callScript(hass, entities.nocActions.automationTimers, {
+        action: 'makerspace_auto_off_toggle',
+      })
       flashNotice('Makerspace auto-off updated')
     } catch (error) {
       console.error('[MWS V2] Failed to toggle Makerspace auto-off', error)
@@ -200,7 +202,7 @@ export function AutomationSettingsLauncher() {
                   <span className="is-blue"><MwsIcon name="itRoom" size={21} /></span>
                   <div>
                     <h3>IT Room</h3>
-                    <p>PIR-based vacancy control. Motion immediately cancels the active vacancy timer.</p>
+                    <p>Presence-based vacancy control. Detected presence immediately cancels the active vacancy timer.</p>
                   </div>
                   <span className={`mws-auto-timer-state is-${itLampTimer === 'active' ? 'active' : 'idle'}`}>{itLampTimer === 'active' ? 'Timer active' : 'Timer idle'}</span>
                 </div>
@@ -209,24 +211,24 @@ export function AutomationSettingsLauncher() {
                   <TimerRow
                     icon="light"
                     label="School Hours lamp auto-off"
-                    description="No PIR motion before an automation-owned lamp switches off."
+                    description="No presence before an automation-owned lamp switches off."
                     value={itSchoolVacancy}
                     min={15}
                     max={180}
                     step={5}
                     busy={busy === entities.itRoom.schoolVacancyMinutes}
-                    onChange={(value) => changeNumber(entities.itRoom.schoolVacancyMinutes, value, 'IT Room School Hours auto-off')}
+                    onChange={(value) => changeNumber(entities.itRoom.schoolVacancyMinutes, 'it_school_vacancy', value, 'IT Room School Hours auto-off')}
                   />
                   <TimerRow
                     icon="overtime"
                     label="Overtime lamp auto-off"
-                    description="Shorter no-motion timer used during approved overtime."
+                    description="Shorter vacancy timer used during approved overtime."
                     value={itOvertimeVacancy}
                     min={15}
                     max={120}
                     step={5}
                     busy={busy === entities.itRoom.overtimeVacancyMinutes}
-                    onChange={(value) => changeNumber(entities.itRoom.overtimeVacancyMinutes, value, 'IT Room Overtime auto-off')}
+                    onChange={(value) => changeNumber(entities.itRoom.overtimeVacancyMinutes, 'it_overtime_vacancy', value, 'IT Room Overtime auto-off')}
                   />
                   <TimerRow
                     icon="occupancy"
@@ -237,7 +239,7 @@ export function AutomationSettingsLauncher() {
                     max={60}
                     step={5}
                     busy={busy === entities.itRoom.roomIdleMinutes}
-                    onChange={(value) => changeNumber(entities.itRoom.roomIdleMinutes, value, 'IT Room idle detection')}
+                    onChange={(value) => changeNumber(entities.itRoom.roomIdleMinutes, 'it_room_idle', value, 'IT Room idle detection')}
                   />
                 </div>
 
@@ -289,7 +291,7 @@ export function AutomationSettingsLauncher() {
                     step={15}
                     disabled={!makerAutoOff}
                     busy={busy === entities.makerspace.lampAutoOffMinutes}
-                    onChange={(value) => changeNumber(entities.makerspace.lampAutoOffMinutes, value, 'Makerspace maximum lamp ON time')}
+                    onChange={(value) => changeNumber(entities.makerspace.lampAutoOffMinutes, 'makerspace_auto_off_minutes', value, 'Makerspace maximum lamp ON time')}
                   />
                 </div>
               </section>

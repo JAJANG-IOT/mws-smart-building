@@ -593,6 +593,23 @@
   .ruv2-title > div > span { font-size: 7.5px !important; }
   .ruv2-title h1 { font-size: 18px !important; font-weight: 650 !important; }
 
+  .ruv2-header-actions {
+    gap: 7px !important;
+  }
+
+  .ruv2-header .mws-weather-pill {
+    min-height: 44px !important;
+    padding-inline: 5px 8px !important;
+  }
+
+  .ruv2-header .mws-weather-pill-detail {
+    display: none !important;
+  }
+
+  .ruv2-preview-chip {
+    display: none !important;
+  }
+
   .ruv2-hero {
     min-height: 0 !important;
     margin-top: 8px !important;
@@ -671,7 +688,6 @@
   }
 
   .ruv2-control-row,
-  .ruv2-readonly-row,
   .ruv2-overtime-button {
     min-width: 0 !important;
     width: 100% !important;
@@ -683,15 +699,372 @@
 
   /* Dialogs must size from the panel, never the outer browser viewport. */
   .ruv2-dialog-backdrop,
-  .mws-auto-settings-backdrop,
-  .mws-alert-center-backdrop {
+  .mws-auto-settings-backdrop {
     padding-inline: 8px !important;
   }
 
   .ruv2-dialog,
-  .mws-auto-settings-dialog,
-  .mws-alert-center-dialog,
-  .mws-room-quick-dialog {
+  .mws-auto-settings-dialog {
     max-width: calc(100% - 16px) !important;
+  }
+}
+
+/* Responsive cleanup pass 2.
+ * Keep this file intentionally small: it only resolves mobile composition
+ * issues discovered after testing inside the real HAOS panel. These rules use
+ * the same mws-panel container as v2-responsive-core.css, so localhost and
+ * HAOS evaluate the same available width.
+ */
+
+@container mws-panel (max-width: 599px) {
+  /* HEADER / WEATHER
+   * Keep the title on its own row. This prevents the HA Alert launcher and the
+   * weather pill from competing with the title when the HA iframe is narrow.
+   * Row 2 is reserved for operating-state chips + compact weather.
+   */
+  .bcv2-header {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-rows: auto auto !important;
+    align-items: center !important;
+  }
+
+  .bcv2-brand {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+  }
+
+  .bcv2-header-center {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    min-width: 0 !important;
+    justify-content: flex-start !important;
+    flex-wrap: nowrap !important;
+    overflow: hidden !important;
+  }
+
+  .bcv2-header-right {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    min-width: 0 !important;
+    gap: 6px !important;
+    justify-content: flex-end !important;
+  }
+
+  .bcv2-header-right .mws-alert-bell,
+  .bcv2-header-right .mws-overtime-request-launcher {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .mws-weather-pill {
+    min-width: 86px !important;
+    min-height: 31px !important;
+    height: 31px !important;
+    padding: 1px 8px 1px 4px !important;
+    gap: 3px !important;
+    justify-content: center !important;
+    border-color: rgba(110, 174, 216, .18) !important;
+    border-radius: 999px !important;
+    background: #102635 !important;
+    background-image: none !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.025) !important;
+  }
+
+  .mws-weather-pill:hover {
+    transform: none !important;
+    background: #122b3b !important;
+  }
+
+  .mws-weather-icon,
+  .mws-weather-icon svg {
+    width: 27px !important;
+    height: 27px !important;
+  }
+
+  .mws-weather-pill-copy {
+    gap: 0 !important;
+  }
+
+  .mws-weather-pill-copy strong {
+    font-size: 11.5px !important;
+    line-height: 1 !important;
+    font-weight: 700 !important;
+    letter-spacing: -.025em !important;
+  }
+
+  .mws-weather-pill-detail {
+    display: none !important;
+  }
+
+  /* SYSTEM HEALTH
+   * Six equal cells in a centred 3 x 2 matrix. The grid intentionally does not
+   * stretch edge-to-edge; this gives the icons, labels and values one balanced
+   * visual axis on narrow HAOS and localhost panels.
+   */
+  .bcv2-health-panel {
+    padding-bottom: 9px !important;
+  }
+
+  .bcv2-health-grid {
+    width: min(100%, 300px) !important;
+    margin-inline: auto !important;
+    grid-template-columns: repeat(3, minmax(72px, 1fr)) !important;
+    column-gap: 8px !important;
+    row-gap: 6px !important;
+    justify-content: center !important;
+    justify-items: center !important;
+    align-items: stretch !important;
+  }
+
+  .bcv2-health-item,
+  .bcv2-health-item.is-success,
+  .bcv2-health-item.is-info,
+  .bcv2-health-item.is-warning,
+  .bcv2-health-item.is-danger {
+    width: 100% !important;
+    min-height: 58px !important;
+    padding: 4px 1px !important;
+    gap: 4px !important;
+    justify-items: center !important;
+    align-content: center !important;
+    text-align: center !important;
+  }
+
+  .bcv2-health-item > svg {
+    width: 17px !important;
+    height: 17px !important;
+    margin: 0 auto !important;
+  }
+
+  .bcv2-health-item > div {
+    width: 100% !important;
+    justify-items: center !important;
+    gap: 1px !important;
+    text-align: center !important;
+  }
+
+  .bcv2-health-item strong {
+    max-width: 100% !important;
+    overflow: hidden !important;
+    font-size: 8px !important;
+    line-height: 1.15 !important;
+    font-weight: 650 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .bcv2-health-item span {
+    max-width: 100% !important;
+    overflow: hidden !important;
+    font-size: 7px !important;
+    line-height: 1.15 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  /* Keep the room identity and header actions on one scan line. */
+  .rcv2-header {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    min-height: 0 !important;
+    gap: 8px !important;
+    padding: 8px !important;
+  }
+
+  .rcv2-title-wrap {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  .rcv2-room-icon {
+    display: none !important;
+  }
+
+  .rcv2-title-wrap > div {
+    min-width: 0 !important;
+  }
+
+  .rcv2-back,
+  .rcv2-more-info {
+    width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    flex: 0 0 44px !important;
+    border-radius: 11px !important;
+  }
+
+  .rcv2-header-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+  }
+
+  .rcv2-header-actions .mws-alert-bell-host,
+  .rcv2-header-actions .mws-overtime-request-host {
+    position: static !important;
+    flex: 0 0 44px !important;
+    margin-left: 0 !important;
+  }
+
+  .rcv2-header-actions .mws-alert-bell,
+  .rcv2-header-actions .mws-overtime-request-launcher {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .rcv2-more-info {
+    align-self: center !important;
+  }
+
+  .rcv2-kicker {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .rcv2-title-wrap h1 {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .rcv2-status-line {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .rcv2-status-line span {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .rcv2-status-line span:first-child {
+    flex: 0 0 auto !important;
+  }
+
+  .rcv2-status-line span:nth-child(2) {
+    flex: 1 1 auto !important;
+  }
+
+  /* Two room telemetry cards stay visible at a time. Additional metrics remain
+   * horizontally swipeable instead of collapsing into narrow mini cards. */
+  .rcv2-metrics {
+    grid-auto-columns: calc((100% - 8px) / 2) !important;
+    gap: 8px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .rcv2-metric {
+    min-height: 78px !important;
+    padding: 9px 10px !important;
+  }
+
+  .rcv2-metric-icon {
+    width: 32px !important;
+    height: 32px !important;
+    flex-basis: 32px !important;
+  }
+
+  .rcv2-metric strong {
+    font-size: 14px !important;
+    font-weight: 650 !important;
+  }
+
+  /* Automation Timers belongs in document flow on room pages. Keep it compact
+   * but readable and let the real room shell width decide the mobile state. */
+  .mws-room-timer-host {
+    margin-top: 8px !important;
+  }
+
+  .mws-room-timer-host .mws-room-timer-dock,
+  .mws-room-timer-host .mws-room-timer-dock.is-collapsed,
+  .mws-room-timer-host .mws-room-timer-dock.is-expanded {
+    width: 100% !important;
+    border-radius: 14px !important;
+    background: #0b1d29 !important;
+    background-image: none !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.025) !important;
+  }
+
+  .mws-room-timer-summary {
+    min-height: 42px !important;
+    padding: 7px 10px !important;
+  }
+
+  .mws-room-timer-summary strong {
+    font-size: 9.5px !important;
+    font-weight: 650 !important;
+  }
+
+  .mws-room-timer-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding: 0 7px 7px !important;
+  }
+
+  .mws-room-timer-item {
+    min-height: 60px !important;
+    grid-template-columns: 30px minmax(0, 1fr) !important;
+    gap: 7px !important;
+    padding: 8px !important;
+  }
+
+  .mws-room-timer-value {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    justify-items: start !important;
+    padding-left: 37px !important;
+  }
+
+  .mws-room-timer-value b {
+    font-size: 12px !important;
+  }
+
+  /* Controls are the first operational panel on mobile; device/automation
+   * diagnostics follow below. Keep touch targets generous without oversized
+   * typography. */
+  .rcv2-controls-panel,
+  .rcv2-devices,
+  .rcv2-automation-panel,
+  .rcv2-activity-panel {
+    min-width: 0 !important;
+  }
+
+  .rcv2-panel-head span {
+    font-size: 9px !important;
+    font-weight: 650 !important;
+  }
+
+  .rcv2-control-button,
+  .rcv2-device-row,
+  .rcv2-activity-row {
+    min-height: 56px !important;
+  }
+
+  .rcv2-control-button strong,
+  .rcv2-device-copy strong,
+  .rcv2-activity-row strong {
+    font-size: 9.5px !important;
+    font-weight: 600 !important;
+  }
+
+  .rcv2-control-button small,
+  .rcv2-device-copy small,
+  .rcv2-activity-row small {
+    font-size: 8px !important;
   }
 }

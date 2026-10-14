@@ -10,9 +10,13 @@ function normaliseCondition(condition: string) {
 export function AnimatedWeatherIcon({ condition, size = 34 }: AnimatedWeatherIconProps) {
   const state = normaliseCondition(condition)
   const isNight = state.includes('night') || state === 'clear-night'
-  const isRain = state.includes('rain') || state.includes('pour')
+  const isRain = state.includes('rain') || state.includes('pour') || state.includes('drizzle')
   const isStorm = state.includes('lightning') || state.includes('thunder')
-  const isCloudy = state.includes('cloud') || state.includes('overcast')
+  const isCloudy = state.includes('cloud')
+    || state.includes('overcast')
+    || state.includes('fog')
+    || state === 'unknown'
+    || state === 'unavailable'
   const isPartlyCloudy = state.includes('partly')
   const isSunny = state.includes('sunny') || state.includes('clear')
 

@@ -120,7 +120,7 @@ MWS HAOS UI:
       mws-border-subtle: "#E1DAD4"
       mws-border-default: "#D0C7C0"
       mws-border-strong: "#B7ACA4"
-      mws-border-focus: "rgba(201,149,45,0.74)"
+      mws-border-focus: "var(--mws-brand-primary)"
 
       # Semantic status
       mws-status-success: "#7FA779"

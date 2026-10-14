@@ -12,7 +12,6 @@
 }
 
 /* Keep SVG strokes from looking clipped or misaligned in small icon wells. */
-.bcvv2-icon,
 .mws-icon,
 .bcv2-app svg,
 .bc-safety-confirm-dialog svg {

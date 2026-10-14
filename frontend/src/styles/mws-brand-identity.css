@@ -1,0 +1,40 @@
+/* MWS Burgundy identity layer. Keep operational status and focus colors semantic. */
+.bcv2-brand-icon,
+.rcv2-room-icon,
+.ruv2-room-icon {
+  border-color: rgb(185 74 78 / 38%);
+  color: var(--mws-color-brand-primary);
+  background: var(--mws-color-brand-primary-soft);
+}
+
+.bcv2-room-name svg,
+.rcv2-kicker,
+.ruv2-title > div > span,
+.mws-auto-settings-title > span,
+.mws-auto-room-heading > span.is-blue,
+.mws-auto-setting-icon,
+.mws-auto-stepper button,
+.mws-ha-settings-button {
+  color: var(--mws-color-brand-primary);
+}
+
+.mws-auto-settings-title > span,
+.mws-auto-room-heading > span.is-blue,
+.mws-auto-setting-icon,
+.mws-auto-stepper button,
+.mws-ha-settings-button {
+  border-color: rgb(185 74 78 / 24%);
+  background: var(--mws-color-brand-primary-soft);
+}
+
+.bcv2-manage-button,
+.mws-settings-launcher {
+  border-color: rgb(255 178 182 / 34%);
+  color: var(--mws-color-text-primary);
+  background: var(--mws-color-brand-burgundy);
+}
+
+.bcv2-manage-button:hover,
+.mws-settings-launcher:hover {
+  border-color: var(--mws-color-brand-primary);
+}

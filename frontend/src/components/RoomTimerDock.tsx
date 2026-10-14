@@ -176,6 +176,9 @@ export function RoomTimerDock({ room }: RoomTimerDockProps) {
         return [
           normalizeTimer({ label: 'Lamp Auto-Off', state: 'active', remainingSeconds: Math.max(0, 42 * 60 - elapsed), durationSeconds: 60 * 60, icon: 'light' }),
           { label: 'Room Idle', state: 'idle', remainingSeconds: null, durationSeconds: 15 * 60, icon: 'occupancy' },
+          { label: 'AC Min ON', state: 'idle', remainingSeconds: null, durationSeconds: 3 * 60, icon: 'snow' },
+          { label: 'AC Min OFF', state: 'idle', remainingSeconds: null, durationSeconds: 3 * 60, icon: 'snow' },
+          { label: 'AC Max Runtime', state: 'idle', remainingSeconds: null, durationSeconds: 10 * 60 * 60, icon: 'timer' },
         ]
       }
 
@@ -189,6 +192,9 @@ export function RoomTimerDock({ room }: RoomTimerDockProps) {
       return [
         readTimer(hass, entities.itRoom.lampAutoOffTimer, 'Lamp Auto-Off', 'light', now),
         readTimer(hass, entities.itRoom.roomIdleTimer, 'Room Idle', 'occupancy', now),
+        readTimer(hass, entities.itRoom.acMinOnTimer, 'AC Min ON', 'snow', now),
+        readTimer(hass, entities.itRoom.acMinOffTimer, 'AC Min OFF', 'snow', now),
+        readTimer(hass, entities.itRoom.acMaxRuntimeTimer, 'AC Max Runtime', 'timer', now),
       ]
     }
 

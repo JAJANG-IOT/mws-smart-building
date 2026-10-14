@@ -1,5 +1,6 @@
 import { useMemo, useState, type WheelEvent } from 'react'
 import { DialogHeader } from './DialogHeader'
+import { useDialogFocus } from './useDialogFocus'
 
 type TimePickerDialogProps = {
   title: string
@@ -34,6 +35,7 @@ export function TimePickerDialog({
   const [minute, setMinute] = useState(initial.minute)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const dialogRef = useDialogFocus<HTMLElement>({ closeDisabled: saving, onClose: onCancel })
 
   const hourOptions = [-2, -1, 0, 1, 2].map((offset) => wrap(hour + offset, 24))
   const minuteOptions = [-10, -5, 0, 5, 10].map((offset) => wrap(minute + offset, 60))
@@ -73,7 +75,7 @@ export function TimePickerDialog({
 
   return (
     <div className="bc-time-backdrop" role="presentation" onMouseDown={() => !saving && onCancel()}>
-      <section className={`bc-time-dialog tone-${tone}`} role="dialog" aria-modal="true" aria-label={title} onMouseDown={(event) => event.stopPropagation()}>
+      <section ref={dialogRef} className={`bc-time-dialog tone-${tone}`} role="dialog" aria-modal="true" aria-label={title} onMouseDown={(event) => event.stopPropagation()}>
         <DialogHeader icon="clock" title={title} subtitle={subtitle} onClose={() => !saving && onCancel()} tone={tone} />
 
         <div className="bc-time-selected">
@@ -89,6 +91,7 @@ export function TimePickerDialog({
                 className={index === 2 ? 'selected' : ''}
                 type="button"
                 disabled={saving}
+                data-dialog-autofocus={index === 2 || undefined}
                 onClick={() => setHour(option)}
                 aria-label={`Hour ${pad(option)}`}
               >

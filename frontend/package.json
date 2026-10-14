@@ -15,6 +15,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "lucide-react": "1.52.0",
+    "mws-ui-kit": "0.3.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

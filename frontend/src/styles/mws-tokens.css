@@ -2,7 +2,7 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* MWS Smart Building product palette: Technical Navy + Sky + Sage */
+  /* MWS Smart Building palette: operational navy with restrained Burgundy identity. */
   --mws-color-surface-base: #0d1620;
   --mws-color-surface-card: #121f2b;
   --mws-color-surface-elevated: #172736;
@@ -13,18 +13,18 @@
   --mws-color-text-tertiary: #92a1af;
   --mws-color-text-placeholder: #6f8090;
 
-  /* MWS identity remains present, but no longer dominates the product canvas */
-  --mws-color-brand-primary: #96343a;
-  --mws-color-brand-primary-hover: #ad444b;
-  --mws-color-brand-primary-soft: #21181b;
-  --mws-color-brand-burgundy: #7d2026;
+  /* Primary is readable brand text in dark mode; Burgundy remains the solid identity color. */
+  --mws-color-brand-primary: #ffb2b6;
+  --mws-color-brand-primary-hover: #ffd0d2;
+  --mws-color-brand-primary-soft: #351719;
+  --mws-color-brand-burgundy: #7e1518;
   --mws-color-brand-navy: #1e3a5f;
-  --mws-color-brand-gold: #e0b75e;
+  --mws-color-brand-gold: #d6a13a;
   --mws-color-brand-sage: #9fbe99;
   --mws-color-brand-sage-text: #cbe0c7;
   --mws-color-brand-sky: #8fc8ec;
   --mws-color-brand-sky-text: #cce9fb;
-  --mws-color-brand-rose: #df8c92;
+  --mws-color-brand-rose: #b94a4e;
 
   --mws-color-border-subtle: #203345;
   --mws-color-border-default: #2c4255;
