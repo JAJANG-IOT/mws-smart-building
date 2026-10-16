@@ -32,16 +32,16 @@ http://localhost:5173/?role=user&room=makerspace
 
 | Command | Fungsi |
 | --- | --- |
-| `npm run dev` | Build MWS runtime lalu menjalankan Vite |
+| `npm run dev` | Menjalankan local React preview dengan Vite |
 | `npm run lint` | Menjalankan Oxlint |
 | `npm run build` | Build frontend production |
-| `npm run build:mws-global` | Build `www/mws/dist/mws-global.js` |
+
 | `npm run build:panel` | Build dan verifikasi custom panel HAOS |
 | `npm run build:haos` | Build seluruh staging deployment ke `dist-haos/` |
 
 ## HAOS staging output
 
-`npm run build:haos` menghasilkan:
+`npm run build:haos` menghapus staging lama lalu menghasilkan:
 
 ```text
 dist-haos/
@@ -56,14 +56,13 @@ dist-haos/
 │   │   ├── noc_actions_v2.yaml
 │   │   └── school_schedule_global.yaml
 │   └── www/
-│       ├── mws-building/mws-building-panel.js
-│       └── mws/dist/mws-global.js
+│       └── mws-building/mws-building-panel.js
 ├── HAOS-INTEGRATION.md
 ├── panel_custom.yaml
 └── README.txt
 ```
 
-Ikuti `../docs/jh-building-control-v2-haos-integration.md` untuk deployment. Jangan menyalin frontend sebelum package backend lolos Home Assistant **Check configuration**.
+File YAML asli berada di `../packages/`. Folder `dist-haos/config/packages/` hanya salinan deployment dan tidak boleh diedit. Ikuti `../docs/jh-building-control-v2-haos-integration.md` untuk deployment. Jangan menyalin frontend sebelum package backend lolos Home Assistant **Check configuration**.
 
 ## Role routing
 
@@ -92,4 +91,4 @@ Gunakan `../docs/V2_TEST_CHECKLIST.md` untuk local preview, desktop, mobile, Com
 - `../docs/jh-building-control-v2-haos-integration.md`
 - `../docs/V2_TEST_CHECKLIST.md`
 - `../docs/JH_BUILDING_CONTROL_V2_RC1.md`
-- `../docs/mws-design-system.md`
+- `../docs/archive/` untuk catatan migrasi historis

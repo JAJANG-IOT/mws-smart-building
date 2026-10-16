@@ -40,7 +40,6 @@ import v2ResponsiveCore from './styles/v2-responsive-core.css?inline'
 import v2DesignHarmonization from './styles/v2-design-harmonization.css?inline'
 import mwsBrandIdentity from './styles/mws-brand-identity.css?inline'
 
-const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20261014-pirateweather'
 
 // Keep the panel typography cascade identical to localhost. The local Vite
 // preview currently relies on the font stacks defined in mws-tokens.css and
@@ -94,36 +93,12 @@ const shadowHostCss = `
 #mws-react-root textarea { font: inherit; }
 `
 
-type MwsWindow = Window & {
-  MWS?: {
-    iconBody?: (name: string) => string
-  }
-}
-
-function hasMwsGlobalRuntime() {
-  return typeof (window as MwsWindow).MWS?.iconBody === 'function'
-}
-
-async function ensureMwsGlobalRuntime() {
-  if (hasMwsGlobalRuntime()) return
-
-  try {
-    await import(/* @vite-ignore */ MWS_GLOBAL_URL)
-  } catch (error) {
-    console.warn(
-      `[MWS Building Panel] Could not load ${MWS_GLOBAL_URL}. ` +
-        'The panel will continue with fallback icons until the MWS global runtime is deployed.',
-      error,
-    )
-  }
-}
 
 class MwsBuildingPanel extends HTMLElement {
   private root?: Root
   private mountNode?: HTMLDivElement
   private currentHass?: HomeAssistantLike
   private ready = false
-  private initialising?: Promise<void>
   private renderFrame?: number
 
   constructor() {
@@ -194,22 +169,8 @@ class MwsBuildingPanel extends HTMLElement {
 
   private initialisePanel() {
     if (!this.isConnected || !this.shadowRoot) return
-
-    // Render immediately. The shared MWS runtime is an enhancement, not a
-    // startup requirement; React icons are bundled with the panel.
     this.ready = true
     this.renderPanel()
-
-    // Load optional shared helpers without blocking the first dashboard paint.
-    if (!this.initialising) {
-      this.initialising = ensureMwsGlobalRuntime()
-        .then(() => {
-          if (this.isConnected) this.renderPanel()
-        })
-        .finally(() => {
-          this.initialising = undefined
-        })
-    }
   }
 
   private renderPanel() {

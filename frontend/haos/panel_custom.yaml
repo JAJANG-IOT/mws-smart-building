@@ -1,9 +1,8 @@
 # Junior High Building Control - V2 HAOS reference
 # Add this block to /config/configuration.yaml when V2 is ready for HAOS testing.
 #
-# Required files:
+# Required file:
 # /config/www/mws-building/mws-building-panel.js
-# /config/www/mws/dist/mws-global.js
 #
 # Required V2 additive packages:
 # /config/packages/room_timer_controls_v2.yaml
@@ -30,6 +29,6 @@ panel_custom:
     url_path: mws-building
     sidebar_title: MWS Smart Building
     sidebar_icon: mdi:office-building-cog
-    module_url: /local/mws-building/mws-building-panel.js?v=20261014-pirateweather
+    module_url: /local/mws-building/mws-building-panel.js?v=20261016-reactfull
     embed_iframe: true
     require_admin: false

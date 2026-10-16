@@ -8,7 +8,6 @@ on:
     paths:
       - 'frontend/**'
       - 'packages/**'
-      - 'www/mws/**'
       - '.github/workflows/build-haos.yml'
   pull_request:
     branches:
@@ -16,7 +15,6 @@ on:
     paths:
       - 'frontend/**'
       - 'packages/**'
-      - 'www/mws/**'
       - '.github/workflows/build-haos.yml'
   workflow_dispatch:
 

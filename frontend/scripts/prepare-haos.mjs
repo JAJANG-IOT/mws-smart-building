@@ -12,11 +12,7 @@ const files = [
     target: resolve(outputRoot, 'config', 'www', 'mws-building', 'mws-building-panel.js'),
     label: 'React Home Assistant panel',
   },
-  {
-    source: resolve(repoRoot, 'www', 'mws', 'dist', 'mws-global.js'),
-    target: resolve(outputRoot, 'config', 'www', 'mws', 'dist', 'mws-global.js'),
-    label: 'MWS global runtime',
-  },
+
   {
     source: resolve(repoRoot, 'packages', 'mws_environment.yaml'),
     target: resolve(outputRoot, 'config', 'packages', 'mws_environment.yaml'),
@@ -86,7 +82,7 @@ for (const file of files) {
   console.log(`[prepare-haos] ${file.label}: ${kb} kB`)
 }
 
-const manifest = `${RELEASE_NAME}\n\nMWS Smart Building - HAOS deployment staging\nGenerated: ${new Date().toISOString()}\n\nDEPLOY BACKEND FIRST\nBack up HAOS and the current frontend bundle. Copy all eight files from dist-haos/config/packages/ to /config/packages/, configure the protected user ID helpers, run Check configuration, then restart only if it passes.\n\nSTAGED FILES\n- config/packages/: mws_environment.yaml, it_room_smart_control.yaml, makerspace_smart_lamp.yaml, room_timer_controls_v2.yaml, overtime_request_v2.yaml, room_user_actions_v2.yaml, noc_actions_v2.yaml, school_schedule_global.yaml\n- config/www/mws-building/mws-building-panel.js\n- config/www/mws/dist/mws-global.js\n- panel_custom.yaml\n- HAOS-INTEGRATION.md\n\nAfter backend verification, copy config/www/, apply the module_url from panel_custom.yaml, run Check configuration, restart, and hard refresh Home Assistant.\n\nFull deployment and rollback guide: HAOS-INTEGRATION.md\nQA checklist: docs/V2_TEST_CHECKLIST.md in the repository\n`
+const manifest = `${RELEASE_NAME}\n\nMWS Smart Building - HAOS deployment staging\nGenerated: ${new Date().toISOString()}\n\nSOURCE AND OUTPUT\n- Edit Home Assistant logic only in the repository packages/ directory.\n- dist-haos/config/packages/ contains generated deployment copies. Do not edit them.\n\nDEPLOY BACKEND FIRST\nBack up HAOS and the current frontend bundle. Copy all eight files from dist-haos/config/packages/ to /config/packages/, configure the protected user ID helpers, run Check configuration, then restart only if it passes.\n\nSTAGED FILES\n- config/packages/: mws_environment.yaml, it_room_smart_control.yaml, makerspace_smart_lamp.yaml, room_timer_controls_v2.yaml, overtime_request_v2.yaml, room_user_actions_v2.yaml, noc_actions_v2.yaml, school_schedule_global.yaml\n- config/www/mws-building/mws-building-panel.js\n- panel_custom.yaml\n- HAOS-INTEGRATION.md\n\nAfter backend verification, copy config/www/, apply the module_url from panel_custom.yaml, run Check configuration, restart, and hard refresh Home Assistant.\n\nFull deployment and rollback guide: HAOS-INTEGRATION.md\nQA checklist: docs/V2_TEST_CHECKLIST.md in the repository\n`
 
 writeFileSync(resolve(outputRoot, 'README.txt'), manifest, 'utf8')
 
