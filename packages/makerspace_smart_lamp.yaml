@@ -629,14 +629,26 @@ automation:
                   source: "Home Assistant start"
               - action: script.makerspace_v4_hard_shutdown
         default:
-          - action: script.makerspace_set_diagnostic
-            data:
-              decision: "Makerspace initialized; evaluating current weather"
-              reason: "Current operating mode permits weather-based lighting"
-              source: "Home Assistant start"
-          - action: script.makerspace_v4_apply_weather
-            data:
-              source: "Home Assistant start"
+          - choose:
+              - conditions:
+                  - condition: state
+                    entity_id: input_select.makerspace_lamp_source
+                    state: "Manual"
+                sequence:
+                  - action: script.makerspace_set_diagnostic
+                    data:
+                      decision: "Makerspace initialized; manual lamp state preserved"
+                      reason: "Home Assistant restart does not replace the last manual lamp choice"
+                      source: "Home Assistant start"
+            default:
+              - action: script.makerspace_set_diagnostic
+                data:
+                  decision: "Makerspace initialized; evaluating current weather"
+                  reason: "Current operating mode permits weather-based lighting"
+                  source: "Home Assistant start"
+              - action: script.makerspace_v4_apply_weather
+                data:
+                  source: "Home Assistant start"
 
   - id: makerspace_v4_daily_reset
     alias: "Makerspace V1.16 - Daily overtime reset"
