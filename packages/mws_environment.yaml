@@ -1,0 +1,332 @@
+# MWS Smart Building - Global Environment Normalization
+# Additive observer-only package. No physical device service calls.
+
+input_select:
+  mws_light_environment_state:
+    name: MWS Light Environment State
+    icon: mdi:brightness-auto
+    options:
+      - UNKNOWN
+      - NIGHT
+      - DARK
+      - CLOUDY
+      - BRIGHT
+
+template:
+  - triggers:
+      - trigger: homeassistant
+        event: start
+        id: startup
+      - trigger: state
+        entity_id:
+          - weather.pirateweather
+        id: weather_update
+      - trigger: time_pattern
+        minutes: "/15"
+        id: scheduled_update
+    actions:
+      - if:
+          - condition: template
+            value_template: "{{ trigger.id == 'startup' }}"
+        then:
+          - delay: "00:00:30"
+      - action: weather.get_forecasts
+        continue_on_error: true
+        target:
+          entity_id: weather.pirateweather
+        data:
+          type: hourly
+        response_variable: weather_hourly
+    sensor:
+      - name: MWS PirateWeather Outlook
+        default_entity_id: sensor.mws_pirateweather_outlook
+        unique_id: mws_pirateweather_outlook
+        icon: mdi:weather-cloudy
+        state: >-
+          {% set response = weather_hourly | default({}, true) %}
+          {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
+          {% set forecast = pirate %}
+          {% set current = forecast[0] if forecast | count > 0 else {} %}
+          {% set condition = current.get('condition', '') | lower %}
+          {% set precipitation = current.get('precipitation', 0) | float(0) %}
+          {% set dark = [
+            'rainy', 'snowy-rainy', 'hail', 'lightning',
+            'lightning-rainy', 'pouring', 'snowy', 'exceptional'
+          ] %}
+          {% set bright = ['sunny', 'partlycloudy', 'clear-night', 'windy'] %}
+          {% set cloudy = ['cloudy', 'fog', 'windy-variant'] %}
+          {% if forecast | count == 0 %}
+            UNKNOWN
+          {% elif precipitation >= 1.0 or condition in dark %}
+            DARK
+          {% elif condition in bright %}
+            BRIGHT
+          {% elif condition in cloudy %}
+            CLOUDY
+          {% else %}
+            UNKNOWN
+          {% endif %}
+        attributes:
+          source_entity: weather.pirateweather
+          active_source: pirateweather
+          primary_source: pirateweather
+          available: >-
+            {% set response = weather_hourly | default({}, true) %}
+            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
+            {{ pirate | count > 0 }}
+          forecast_datetime: >-
+            {% set response = weather_hourly | default({}, true) %}
+            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
+            {% set forecast = pirate %}
+            {{ forecast[0].get('datetime') if forecast | count > 0 else none }}
+          condition: >-
+            {% set response = weather_hourly | default({}, true) %}
+            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
+            {% set forecast = pirate %}
+            {{ forecast[0].get('condition') if forecast | count > 0 else none }}
+          cloud_coverage: >-
+            {% set response = weather_hourly | default({}, true) %}
+            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
+            {% set forecast = pirate %}
+            {{ forecast[0].get('cloud_coverage') if forecast | count > 0 else none }}
+          precipitation: >-
+            {% set response = weather_hourly | default({}, true) %}
+            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
+            {% set forecast = pirate %}
+            {{ forecast[0].get('precipitation') if forecast | count > 0 else none }}
+          precipitation_probability: >-
+            {% set response = weather_hourly | default({}, true) %}
+            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
+            {% set forecast = pirate %}
+            {{ forecast[0].get('precipitation_probability') if forecast | count > 0 else none }}
+          precipitation_unit: mm
+          precipitation_threshold_mm: 1.0
+          next_hour_datetime: >-
+            {% set response = weather_hourly | default({}, true) %}
+            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
+            {% set forecast = pirate %}
+            {{ forecast[1].get('datetime') if forecast | count > 1 else none }}
+          next_hour_condition: >-
+            {% set response = weather_hourly | default({}, true) %}
+            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
+            {% set forecast = pirate %}
+            {{ forecast[1].get('condition') if forecast | count > 1 else none }}
+          next_hour_precipitation: >-
+            {% set response = weather_hourly | default({}, true) %}
+            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
+            {% set forecast = pirate %}
+            {{ forecast[1].get('precipitation') if forecast | count > 1 else none }}
+          next_hour_precipitation_probability: >-
+            {% set response = weather_hourly | default({}, true) %}
+            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
+            {% set forecast = pirate %}
+            {{ forecast[1].get('precipitation_probability') if forecast | count > 1 else none }}
+          next_hour_cloud_coverage: >-
+            {% set response = weather_hourly | default({}, true) %}
+            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
+            {% set forecast = pirate %}
+            {{ forecast[1].get('cloud_coverage') if forecast | count > 1 else none }}
+          rain_watch: >-
+            {% set response = weather_hourly | default({}, true) %}
+            {% set pirate = response.get('weather.pirateweather', {}).get('forecast', []) %}
+            {% set forecast = pirate %}
+            {% set next = forecast[1] if forecast | count > 1 else {} %}
+            {% set condition = next.get('condition', '') | lower %}
+            {% set precipitation = next.get('precipitation', 0) | float(0) %}
+            {% set probability = next.get('precipitation_probability', 0) | float(0) %}
+            {% set cloud = next.get('cloud_coverage', 0) | float(0) %}
+            {% if forecast | count <= 1 %}
+              UNKNOWN
+            {% elif condition in ['hail', 'lightning', 'lightning-rainy', 'pouring', 'exceptional']
+                  or precipitation >= 1.0
+                  or (cloud >= 95 and probability >= 80) %}
+              HEAVY_RAIN_EXPECTED
+            {% elif precipitation >= 0.1 or probability >= 40 %}
+              RAIN_WATCH
+            {% else %}
+              NORMAL
+            {% endif %}
+          fetched_at: "{{ now().isoformat() }}"
+
+  - sensor:
+      - name: MWS Weather Condition
+        default_entity_id: sensor.mws_weather_condition
+        unique_id: mws_weather_condition
+        icon: mdi:weather-partly-cloudy
+        state: >-
+          {% set condition = state_attr('sensor.mws_pirateweather_outlook', 'condition')
+                | default('', true) | lower %}
+          {% set precipitation = state_attr('sensor.mws_pirateweather_outlook', 'precipitation')
+                | float(0) %}
+          {% if states('sensor.mws_pirateweather_outlook') == 'UNKNOWN' %}
+            UNKNOWN
+          {% elif condition in ['lightning', 'lightning-rainy', 'hail'] %}
+            THUNDERSTORM
+          {% elif condition in ['pouring', 'exceptional'] %}
+            HEAVY_RAIN
+          {% elif precipitation >= 1.0 or condition in ['rainy', 'snowy-rainy'] %}
+            RAIN
+          {% elif precipitation >= 0.1 %}
+            DRIZZLE
+          {% elif condition == 'fog' %}
+            FOG
+          {% elif condition == 'partlycloudy' %}
+            PARTLY_CLOUDY
+          {% elif condition in ['cloudy', 'windy-variant'] %}
+            OVERCAST
+          {% elif condition == 'clear-night' %}
+            CLEAR_NIGHT
+          {% elif condition in ['sunny', 'windy'] %}
+            CLEAR
+          {% else %}
+            UNKNOWN
+          {% endif %}
+        attributes:
+          source: "{{ state_attr('sensor.mws_pirateweather_outlook', 'active_source') }}"
+          source_entity: "{{ state_attr('sensor.mws_pirateweather_outlook', 'source_entity') }}"
+          provider_condition: "{{ state_attr('sensor.mws_pirateweather_outlook', 'condition') }}"
+          provider_precipitation: "{{ state_attr('sensor.mws_pirateweather_outlook', 'precipitation') }}"
+          evaluated_at: "{{ now().isoformat() }}"
+
+      - name: MWS Light Environment Candidate
+        default_entity_id: sensor.mws_light_environment_candidate
+        unique_id: mws_light_environment_candidate
+        icon: mdi:brightness-auto
+        state: >-
+          {% set sun = states('sun.sun') %}
+          {% set sun_elevation = state_attr('sun.sun', 'elevation') | float(-90) %}
+          {% set weather_outlook = states('sensor.mws_pirateweather_outlook') %}
+          {% if sun == 'below_horizon' %}
+            NIGHT
+          {% elif sun != 'above_horizon' %}
+            UNKNOWN
+          {% elif weather_outlook == 'BRIGHT' and sun_elevation < 8 %}
+            CLOUDY
+          {% elif weather_outlook in ['DARK', 'CLOUDY', 'BRIGHT'] %}
+            {{ weather_outlook }}
+          {% else %}
+            UNKNOWN
+          {% endif %}
+        attributes:
+          source: sun_and_weather_provider
+          weather_source: "{{ state_attr('sensor.mws_pirateweather_outlook', 'active_source') }}"
+          weather_state: "{{ states('sensor.mws_pirateweather_outlook') }}"
+          weather_available: >-
+            {{ states('sensor.mws_pirateweather_outlook') in ['DARK', 'CLOUDY', 'BRIGHT'] }}
+          sun_state: "{{ states('sun.sun') }}"
+          sun_elevation: "{{ state_attr('sun.sun', 'elevation') }}"
+          degraded: >-
+            {{ states('sun.sun') not in ['above_horizon', 'below_horizon']
+                or states('sensor.mws_pirateweather_outlook') == 'UNKNOWN' }}
+          reason: >-
+            {% set sun = states('sun.sun') %}
+            {% set sun_elevation = state_attr('sun.sun', 'elevation') | float(-90) %}
+            {% set weather_outlook = states('sensor.mws_pirateweather_outlook') %}
+            {% set weather_source = state_attr('sensor.mws_pirateweather_outlook', 'active_source') %}
+            {% if sun == 'below_horizon' %}
+              sun_below_horizon
+            {% elif sun != 'above_horizon' %}
+              sun_unavailable
+            {% elif weather_outlook == 'BRIGHT' and sun_elevation < 8 %}
+              low_sun_elevation_bright_capped_cloudy
+            {% elif weather_outlook in ['DARK', 'CLOUDY', 'BRIGHT'] %}
+              {{ weather_source }}_{{ weather_outlook | lower }}
+            {% else %}
+              weather_provider_unavailable
+            {% endif %}
+
+      - name: MWS Light Environment
+        default_entity_id: sensor.mws_light_environment
+        unique_id: mws_light_environment
+        icon: mdi:brightness-auto
+        state: "{{ states('input_select.mws_light_environment_state') }}"
+        attributes:
+          candidate_state: "{{ states('sensor.mws_light_environment_candidate') }}"
+          confirmation_pending: >-
+            {{ states('input_select.mws_light_environment_state')
+                != states('sensor.mws_light_environment_candidate') }}
+          source: sun_and_weather_provider
+          weather_source: "{{ state_attr('sensor.mws_pirateweather_outlook', 'active_source') }}"
+          weather_state: "{{ states('sensor.mws_pirateweather_outlook') }}"
+          sun_state: "{{ states('sun.sun') }}"
+          sun_elevation: "{{ state_attr('sun.sun', 'elevation') }}"
+          degraded: >-
+            {{ state_attr('sensor.mws_light_environment_candidate', 'degraded') }}
+          reason: "{{ state_attr('sensor.mws_light_environment_candidate', 'reason') }}"
+          observer_only: true
+
+  - binary_sensor:
+      - name: SMP IT Room Presence
+        default_entity_id: binary_sensor.smp_it_room_presence
+        unique_id: smp_it_room_presence
+        device_class: occupancy
+        availability: >-
+          {{ states('binary_sensor.it_motion_sensor_zigbee_occupancy')
+              not in ['unknown', 'unavailable'] }}
+        state: >-
+          {{ is_state('binary_sensor.it_motion_sensor_zigbee_occupancy', 'on') }}
+        attributes:
+          source_entity: binary_sensor.it_motion_sensor_zigbee_occupancy
+          source_device_class: >-
+            {{ state_attr('binary_sensor.it_motion_sensor_zigbee_occupancy', 'device_class') }}
+          clear_delay_observed_seconds: 30
+
+automation:
+  - id: mws_confirm_light_environment
+    alias: "MWS - Confirm global light environment"
+    description: Stabilizes the global environment state; does not control physical devices.
+    mode: restart
+    triggers:
+      - trigger: homeassistant
+        event: start
+        id: startup
+      - trigger: state
+        entity_id: sensor.mws_light_environment_candidate
+        to: NIGHT
+        id: candidate
+      - trigger: state
+        entity_id: sensor.mws_light_environment_candidate
+        to: DARK
+        id: candidate
+      - trigger: state
+        entity_id: sensor.mws_light_environment_candidate
+        to: CLOUDY
+        id: candidate
+      - trigger: state
+        entity_id: sensor.mws_light_environment_candidate
+        to: BRIGHT
+        id: candidate
+      - trigger: state
+        entity_id: sensor.mws_light_environment_candidate
+        to: UNKNOWN
+        id: candidate
+    actions:
+      - if:
+          - condition: template
+            value_template: "{{ trigger.id == 'startup' }}"
+        then:
+          - delay: "00:00:30"
+      - variables:
+          target_state: "{{ states('sensor.mws_light_environment_candidate') }}"
+      - choose:
+          - conditions: "{{ target_state == 'DARK' }}"
+            sequence:
+              - delay: "00:05:00"
+          - conditions: "{{ target_state == 'CLOUDY' }}"
+            sequence:
+              - delay: "00:10:00"
+          - conditions: "{{ target_state == 'BRIGHT' }}"
+            sequence:
+              - delay: "00:15:00"
+          - conditions: "{{ target_state == 'UNKNOWN' }}"
+            sequence:
+              - delay: "00:05:00"
+      - condition: template
+        value_template: >-
+          {{ target_state in ['UNKNOWN', 'NIGHT', 'DARK', 'CLOUDY', 'BRIGHT']
+              and states('sensor.mws_light_environment_candidate') == target_state }}
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.mws_light_environment_state
+        data:
+          option: "{{ target_state }}"

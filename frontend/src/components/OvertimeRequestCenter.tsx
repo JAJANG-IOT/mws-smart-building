@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MwsIcon } from './MwsIcon'
+import { formatTime } from './areaDashboardUtils'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
+import { useDialogFocus } from './useDialogFocus'
 import { entityState, isOn } from '../ha/selectors'
 import {
   PREVIEW_OVERTIME_EVENT,
@@ -17,10 +19,6 @@ function buildingRoot(): Document | ShadowRoot {
   return panel?.shadowRoot ?? document
 }
 
-function formatTime(value: string, fallback = '18:00') {
-  const match = value?.match(/(\d{1,2}):(\d{2})/)
-  return match ? `${match[1].padStart(2, '0')}:${match[2]}` : fallback
-}
 
 export function OvertimeRequestCenter() {
   const { hass, isMock } = useHass()
@@ -29,6 +27,7 @@ export function OvertimeRequestCenter() {
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null)
   const [mockResolved, setMockResolved] = useState(false)
   const [previewRequest, setPreviewRequest] = useState<PreviewOvertimeRequest | null>(() => readPreviewOvertimeRequest())
+  const dialogRef = useDialogFocus<HTMLElement>({ open, closeDisabled: Boolean(busy), onClose: () => setOpen(false) })
 
   const params = useMemo(() => typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams(), [])
   const urlMockPending = isMock && params.get('request') === 'pending' && !mockResolved
@@ -42,10 +41,10 @@ export function OvertimeRequestCenter() {
       ? previewRequest.room
       : entityState(hass, entities.overtimeRequest.room, 'IT Room')
   const endTime = urlMockPending
-    ? formatTime(params.get('requestEnd') ?? '18:00')
+    ? formatTime(params.get('requestEnd') ?? '18:00', '18:00', '18:00')
     : storedMockPending && previewRequest
-      ? formatTime(previewRequest.endTime)
-      : formatTime(entityState(hass, entities.overtimeRequest.end, '18:00'))
+      ? formatTime(previewRequest.endTime, '18:00', '18:00')
+      : formatTime(entityState(hass, entities.overtimeRequest.end, '18:00'), '18:00', '18:00')
   const reason = urlMockPending
     ? (params.get('requestReason') ?? 'Robotics Club')
     : storedMockPending && previewRequest
@@ -73,6 +72,8 @@ export function OvertimeRequestCenter() {
   }, [isMock])
 
   useEffect(() => {
+    if (!pending) return
+
     let cancelled = false
     let host: HTMLDivElement | null = null
     let frame = 0
@@ -80,14 +81,17 @@ export function OvertimeRequestCenter() {
     const attach = () => {
       if (cancelled) return
       const root = buildingRoot()
-      const headerRight = root.querySelector<HTMLElement>('.bcv2-header-right')
-      if (!headerRight) {
+      const header = root.querySelector<HTMLElement>('.bcv2-header-right')
+        ?? root.querySelector<HTMLElement>('.rcv2-header-actions')
+        ?? root.querySelector<HTMLElement>('.rcv2-header')
+      if (!header) {
         frame = window.requestAnimationFrame(attach)
         return
       }
       host = document.createElement('div')
       host.className = 'mws-overtime-request-host'
-      headerRight.insertBefore(host, headerRight.firstChild)
+      const moreInfo = header.querySelector<HTMLElement>('.rcv2-more-info')
+      header.insertBefore(host, moreInfo ?? header.firstChild)
       setMount(host)
     }
 
@@ -98,11 +102,12 @@ export function OvertimeRequestCenter() {
       setMount(null)
       host?.remove()
     }
-  }, [])
+  }, [pending])
 
   useEffect(() => {
     if (!pending) setOpen(false)
   }, [pending])
+
 
   const decide = async (decision: 'approve' | 'reject') => {
     if (busy || (decision === 'approve' && approvalBlocked)) return
@@ -147,7 +152,7 @@ export function OvertimeRequestCenter() {
       {launcher}
       {open && (
         <div className="mws-overtime-approval-backdrop" role="presentation" onMouseDown={() => !busy && setOpen(false)}>
-          <section className="mws-overtime-approval" role="dialog" aria-modal="true" aria-label={`${room} overtime request`} onMouseDown={(event) => event.stopPropagation()}>
+          <section ref={dialogRef} className="mws-overtime-approval" role="dialog" aria-modal="true" aria-label={`${room} overtime request`} onMouseDown={(event) => event.stopPropagation()}>
             <header>
               <span className="mws-overtime-approval-icon"><MwsIcon name="overtime" size={21} /></span>
               <div><span>NOC / ADMIN REQUEST</span><h2>Overtime Approval</h2><small>{room}</small></div>
@@ -182,7 +187,7 @@ export function OvertimeRequestCenter() {
               <button className="is-reject" type="button" disabled={Boolean(busy)} onClick={() => decide('reject')}>
                 {busy === 'reject' ? 'Rejecting…' : 'Reject'}
               </button>
-              <button className="is-approve" type="button" disabled={Boolean(busy) || approvalBlocked} onClick={() => decide('approve')}>
+              <button className="is-approve" type="button" data-dialog-autofocus disabled={Boolean(busy) || approvalBlocked} onClick={() => decide('approve')}>
                 <MwsIcon name="check" size={16} /> {busy === 'approve' ? 'Approving…' : 'Approve'}
               </button>
             </footer>

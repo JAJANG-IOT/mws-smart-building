@@ -17,17 +17,13 @@ import './styles/v2-soft-visual.css'
 import './styles/v2-ambient-refinement.css'
 import './styles/v2-legibility-icons.css'
 import './styles/v2-timepicker-refinement.css'
-import './styles/v2-room-uniformity.css'
-import './styles/v2-room-timer-placement.css'
-import './styles/v2-alert-center-mobile-polish.css'
 import './styles/v2-room-user-refinement.css'
-import './styles/v2-room-user-timepicker-layer.css'
 import './styles/v2-access-gate.css'
 import './styles/v2-typography-balance.css'
 import './styles/v2-flat-surface-refinement.css'
 import './styles/v2-responsive-core.css'
-import './styles/v2-responsive-polish.css'
 import './styles/v2-design-harmonization.css'
+import './styles/mws-brand-identity.css'
 
 type AdminView = 'building' | 'it-room' | 'makerspace'
 
@@ -95,8 +91,8 @@ function App() {
     <>
       {page}
       <OvertimeRequestBridge />
-      {adminView === 'building' && <AlertCenterLauncher />}
-      {adminView === 'building' && <OvertimeRequestCenter />}
+      <AlertCenterLauncher key={`alerts-${adminView}`} />
+      <OvertimeRequestCenter key={`overtime-${adminView}`} />
       {adminView === 'it-room' && <RoomTimerDock room="it-room" />}
       {adminView === 'makerspace' && <RoomTimerDock room="makerspace" />}
       <AutomationSettingsLauncher />

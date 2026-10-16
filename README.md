@@ -14,7 +14,7 @@ V2 RC1 is the frozen UI baseline intended for real HAOS use while final function
 Recommended HAOS cache key:
 
 ```yaml
-module_url: /local/mws-building/mws-building-panel.js?v=20260902-v2-rc1
+module_url: /local/mws-building/mws-building-panel.js?v=20261014-pirateweather
 ```
 
 ## What V2 includes
@@ -133,7 +133,7 @@ Backend scripts must continue to enforce authorization before physical actions a
 ## Documentation
 
 - [`docs/JH_BUILDING_CONTROL_V2_RC1.md`](docs/JH_BUILDING_CONTROL_V2_RC1.md) - V2 RC1 scope and frozen baseline
-- [`docs/DEPLOYMENT_HAOS_V2.md`](docs/DEPLOYMENT_HAOS_V2.md) - HAOS deployment procedure
+- [`docs/jh-building-control-v2-haos-integration.md`](docs/jh-building-control-v2-haos-integration.md) - HAOS deployment and rollback procedure
 - [`docs/V2_TEST_CHECKLIST.md`](docs/V2_TEST_CHECKLIST.md) - functional and release QA checklist
 
 ## Release policy

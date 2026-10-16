@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MwsIcon } from './MwsIcon'
+import { openHaMoreInfo } from './areaDashboardUtils'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
-import { entityState, isOn } from '../ha/selectors'
+import { entityState, isOn, isUnavailableState } from '../ha/selectors'
 import '../styles/v2-alert-center.css'
 
 type AlertSeverity = 'warning' | 'danger'
@@ -40,25 +41,6 @@ function buildingRoot(): Document | ShadowRoot {
   return panel?.shadowRoot ?? document
 }
 
-function openHaMoreInfo(entityId: string) {
-  try {
-    const event = new CustomEvent('hass-more-info', {
-      bubbles: true,
-      composed: true,
-      detail: { entityId },
-    })
-
-    if (window.parent !== window) {
-      const parentTarget = window.parent.document.querySelector('home-assistant') ?? window.parent.document.body
-      parentTarget.dispatchEvent(event)
-      return
-    }
-
-    document.dispatchEvent(event)
-  } catch {
-    // Local Vite preview has no Home Assistant more-info host.
-  }
-}
 
 function BellGlyph() {
   return (
@@ -99,6 +81,64 @@ export function AlertCenterLauncher() {
       })
     }
 
+    const currentWeatherState = hass.states[entities.weather.current]?.state
+    const normalizedWeatherState = hass.states[entities.weather.condition]?.state
+    const currentWeatherUnavailable = isUnavailableState(currentWeatherState)
+
+    if (currentWeatherUnavailable || isUnavailableState(normalizedWeatherState)) {
+      const entityId = isUnavailableState(normalizedWeatherState)
+        ? entities.weather.condition
+        : entities.weather.current
+      items.push({
+        id: 'weather-degraded',
+        title: 'Building Weather',
+        summary: currentWeatherUnavailable
+          ? 'PirateWeather is unavailable'
+          : 'Normalized weather condition is unavailable',
+        severity: 'danger',
+        icon: 'weather',
+        entityId,
+        currentState: currentWeatherUnavailable ? 'Provider unavailable' : 'Unknown',
+        impact: 'Natural-light decisions remain unavailable until PirateWeather data is restored.',
+        relatedSystem: 'Building Weather Normalization',
+        detected: formatDetected(hass.states[entityId]?.last_changed),
+      })
+    }
+
+    const itPresenceState = hass.states[entities.itRoom.occupancy]?.state
+    if (isUnavailableState(itPresenceState)) {
+      items.push({
+        id: 'it-room-presence-unavailable',
+        title: 'IT Room',
+        summary: 'Presence sensor is unavailable',
+        severity: 'warning',
+        icon: 'occupancy',
+        entityId: entities.itRoom.occupancy,
+        room: 'IT Room',
+        currentState: itPresenceState ?? 'Unavailable',
+        impact: 'Occupancy-based lighting and AC decisions may fall back to their safe timeout behavior.',
+        relatedSystem: 'IT Room Presence',
+        detected: formatDetected(hass.states[entities.itRoom.occupancy]?.last_changed),
+      })
+    }
+
+    const itLampState = hass.states[entities.itRoom.lampLeft]?.state
+    if (isUnavailableState(itLampState)) {
+      items.push({
+        id: 'it-room-lamp-unavailable',
+        title: 'IT Room',
+        summary: 'Main lamp switch is unavailable',
+        severity: 'warning',
+        icon: 'light',
+        entityId: entities.itRoom.lampLeft,
+        room: 'IT Room',
+        currentState: itLampState ?? 'Unavailable',
+        impact: 'Automatic and manual lighting commands may not reach the IT Room lamp circuit.',
+        relatedSystem: 'IT Room Lighting',
+        detected: formatDetected(hass.states[entities.itRoom.lampLeft]?.last_changed),
+      })
+    }
+
     if (!itHealthy) {
       items.push({
         id: 'it-room-automation',
@@ -112,6 +152,49 @@ export function AlertCenterLauncher() {
         impact: 'IT Room automation is outside its normal healthy state. Lighting and occupancy decisions may not follow the expected room policy.',
         relatedSystem: 'IT Room Automation',
         detected: formatDetected(hass.states[entities.itRoom.automationStatus]?.last_changed),
+      })
+    }
+
+    const acRuntimeState = hass.states[entities.itRoom.acMaxRuntimeTimer]?.state
+    if (isUnavailableState(acRuntimeState)) {
+      items.push({
+        id: 'it-room-ac-runtime-protection-unavailable',
+        title: 'IT Room',
+        summary: 'AC maximum runtime protection is unavailable',
+        severity: 'warning',
+        icon: 'timer',
+        entityId: entities.itRoom.acMaxRuntimeTimer,
+        room: 'IT Room',
+        currentState: acRuntimeState ?? 'Unavailable',
+        impact: 'The 10-hour School Hours AC safety limit cannot be confirmed while this timer is unavailable.',
+        relatedSystem: 'IT Room AC Runtime Protection',
+        detected: formatDetected(hass.states[entities.itRoom.acMaxRuntimeTimer]?.last_changed),
+      })
+    }
+
+    const makerLeftState = hass.states[entities.makerspace.lampLeft]?.state
+    const makerRightState = hass.states[entities.makerspace.lampRight]?.state
+    const unavailableMakerLamps = [
+      isUnavailableState(makerLeftState) ? 'left' : null,
+      isUnavailableState(makerRightState) ? 'right' : null,
+    ].filter(Boolean)
+
+    if (unavailableMakerLamps.length) {
+      const entityId = unavailableMakerLamps[0] === 'left'
+        ? entities.makerspace.lampLeft
+        : entities.makerspace.lampRight
+      items.push({
+        id: 'makerspace-lamp-unavailable',
+        title: 'Makerspace',
+        summary: `${unavailableMakerLamps.join(' and ')} lamp ${unavailableMakerLamps.length === 1 ? 'switch is' : 'switches are'} unavailable`,
+        severity: 'warning',
+        icon: 'light',
+        entityId,
+        room: 'Makerspace',
+        currentState: unavailableMakerLamps.length === 2 ? 'Both unavailable' : `${unavailableMakerLamps[0]} unavailable`,
+        impact: 'Automatic and manual lighting commands may not reach the affected Makerspace lamp circuit.',
+        relatedSystem: 'Makerspace Lighting',
+        detected: formatDetected(hass.states[entityId]?.last_changed),
       })
     }
 
@@ -148,15 +231,18 @@ export function AlertCenterLauncher() {
     const mount = () => {
       if (cancelled) return
       const root = buildingRoot()
-      const headerRight = root.querySelector<HTMLElement>('.bcv2-header-right')
-      if (!headerRight) {
+      const header = root.querySelector<HTMLElement>('.bcv2-header-right')
+        ?? root.querySelector<HTMLElement>('.rcv2-header-actions')
+        ?? root.querySelector<HTMLElement>('.rcv2-header')
+      if (!header) {
         frame = window.requestAnimationFrame(mount)
         return
       }
 
       host = document.createElement('div')
       host.className = 'mws-alert-bell-host'
-      headerRight.insertBefore(host, headerRight.firstChild)
+      const moreInfo = header.querySelector<HTMLElement>('.rcv2-more-info')
+      header.insertBefore(host, moreInfo ?? header.firstChild)
       setBellMount(host)
     }
 

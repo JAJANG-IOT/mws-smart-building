@@ -11,9 +11,12 @@
     "build:mws-global": "vite build --config vite.mws-global.config.ts",
     "build:haos": "npm run build:mws-global && npm run build:panel && node scripts/prepare-haos.mjs",
     "lint": "oxlint",
+    "check:scripts": "node scripts/check-script-auth.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
+    "lucide-react": "1.52.0",
+    "mws-ui-kit": "0.3.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

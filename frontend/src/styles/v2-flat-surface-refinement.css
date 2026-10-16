@@ -163,7 +163,6 @@
   }
 
   /* Quick View and Settings share the same flat-surface language. */
-  .mws-room-quick-dialog,
   .mws-auto-settings-dialog {
     background: #0c1b26 !important;
     background-image: none !important;

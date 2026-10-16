@@ -4,17 +4,11 @@ import { HassProvider } from './ha/HassContext'
 import type { HomeAssistantLike } from './ha/types'
 import mwsTokens from './styles/mws-tokens.css?inline'
 import appStyles from './index.css?inline'
-import productTheme from './styles/smart-building-theme.css?inline'
-import buildingControlPreview from './styles/building-control-preview.css?inline'
 import mwsGlobalBridge from './styles/mws-global-bridge.css?inline'
 import dialogRefinement from './styles/dialog-refinement.css?inline'
 import controlRefinement from './styles/control-refinement.css?inline'
 import safetyConfirm from './styles/safety-confirm.css?inline'
-import stateFeedback from './styles/building-state-feedback.css?inline'
-import mobileRefinement from './styles/mobile-refinement.css?inline'
 import visualUnification from './styles/visual-unification.css?inline'
-import weatherMiniRefinement from './styles/weather-mini-refinement.css?inline'
-import headerLayoutRefinement from './styles/header-layout-refinement.css?inline'
 import buildingControlReferenceRefinement from './styles/building-control-v2-reference-refinement.css?inline'
 
 // V2 base styles are imported inline because the HA custom panel renders inside
@@ -38,23 +32,15 @@ import v2SoftVisual from './styles/v2-soft-visual.css?inline'
 import v2AmbientRefinement from './styles/v2-ambient-refinement.css?inline'
 import v2LegibilityIcons from './styles/v2-legibility-icons.css?inline'
 import v2TimepickerRefinement from './styles/v2-timepicker-refinement.css?inline'
-import v2RoomUniformity from './styles/v2-room-uniformity.css?inline'
-import v2RoomTimerPlacement from './styles/v2-room-timer-placement.css?inline'
-import v2AlertCenterMobilePolish from './styles/v2-alert-center-mobile-polish.css?inline'
 import v2RoomUserRefinement from './styles/v2-room-user-refinement.css?inline'
-import v2RoomUserTimepickerLayer from './styles/v2-room-user-timepicker-layer.css?inline'
 import v2AccessGate from './styles/v2-access-gate.css?inline'
 import v2TypographyBalance from './styles/v2-typography-balance.css?inline'
 import v2FlatSurfaceRefinement from './styles/v2-flat-surface-refinement.css?inline'
 import v2ResponsiveCore from './styles/v2-responsive-core.css?inline'
-import v2ResponsivePolish from './styles/v2-responsive-polish.css?inline'
 import v2DesignHarmonization from './styles/v2-design-harmonization.css?inline'
-import { installBuildingStateFeedback } from './ui/buildingStateFeedback'
-import { installWeatherDetailsBridge } from './ui/weatherDetailsBridge'
-import { installBuildingLocationBridge } from './ui/buildingLocationBridge'
-import { installCompanionFullscreenBridge } from './ui/companionFullscreen'
+import mwsBrandIdentity from './styles/mws-brand-identity.css?inline'
 
-const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260828-v2-haos2'
+const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20261014-pirateweather'
 
 // Keep the panel typography cascade identical to localhost. The local Vite
 // preview currently relies on the font stacks defined in mws-tokens.css and
@@ -71,8 +57,23 @@ const shadowHostCss = `
   background: var(--mws-color-surface-base, #0d1620);
   color: var(--mws-color-text-primary, #f7f9fb);
   font-family: var(--mws-font-body);
+  font-size: 16px;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+
+  /* Keep rem-based product typography independent from Home Assistant's
+   * document-level font size and Companion App accessibility scaling. */
+  --mws-text-xs: 12px;
+  --mws-text-sm: 14px;
+  --mws-text-md: 16px;
+  --mws-text-lg: 18px;
+  --mws-text-xl: 20px;
+  --mws-text-2xl: 24px;
+  --mws-text-3xl: 30px;
+  --mws-text-4xl: 36px;
 }
 :host *, :host *::before, :host *::after { box-sizing: border-box; }
 #mws-react-root {
@@ -82,6 +83,10 @@ const shadowHostCss = `
   background: var(--mws-color-surface-base, #0d1620);
   color: var(--mws-color-text-primary, #f7f9fb);
   font-family: inherit;
+  font-size: 16px;
+  line-height: inherit;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 #mws-react-root button,
 #mws-react-root input,
@@ -117,12 +122,9 @@ class MwsBuildingPanel extends HTMLElement {
   private root?: Root
   private mountNode?: HTMLDivElement
   private currentHass?: HomeAssistantLike
-  private stateFeedbackCleanup?: () => void
-  private weatherBridgeCleanup?: () => void
-  private locationBridgeCleanup?: () => void
-  private companionFullscreenCleanup?: () => void
   private ready = false
   private initialising?: Promise<void>
+  private renderFrame?: number
 
   constructor() {
     super()
@@ -133,17 +135,11 @@ class MwsBuildingPanel extends HTMLElement {
       shadowTokenCss,
       shadowHostCss,
       appStyles,
-      productTheme,
-      buildingControlPreview,
       mwsGlobalBridge,
       dialogRefinement,
       controlRefinement,
       safetyConfirm,
-      stateFeedback,
-      mobileRefinement,
       visualUnification,
-      weatherMiniRefinement,
-      headerLayoutRefinement,
       buildingControlReferenceRefinement,
       buildingControlV2,
       itRoomControlV2,
@@ -160,17 +156,13 @@ class MwsBuildingPanel extends HTMLElement {
       v2AmbientRefinement,
       v2LegibilityIcons,
       v2TimepickerRefinement,
-      v2RoomUniformity,
-      v2RoomTimerPlacement,
-      v2AlertCenterMobilePolish,
       v2RoomUserRefinement,
-      v2RoomUserTimepickerLayer,
       v2AccessGate,
       v2TypographyBalance,
       v2FlatSurfaceRefinement,
       v2ResponsiveCore,
-      v2ResponsivePolish,
       v2DesignHarmonization,
+      mwsBrandIdentity,
     ].join('\n')
     shadow.appendChild(style)
 
@@ -180,49 +172,44 @@ class MwsBuildingPanel extends HTMLElement {
   }
 
   connectedCallback() {
-    void this.initialisePanel()
+    this.initialisePanel()
   }
 
   disconnectedCallback() {
-    this.stateFeedbackCleanup?.()
-    this.stateFeedbackCleanup = undefined
-    this.weatherBridgeCleanup?.()
-    this.weatherBridgeCleanup = undefined
-    this.locationBridgeCleanup?.()
-    this.locationBridgeCleanup = undefined
-    this.companionFullscreenCleanup?.()
-    this.companionFullscreenCleanup = undefined
+    this.ready = false
+    if (this.renderFrame) window.cancelAnimationFrame(this.renderFrame)
+    this.renderFrame = undefined
     this.root?.unmount()
     this.root = undefined
   }
 
   set hass(value: HomeAssistantLike) {
     this.currentHass = value
-    if (this.ready) this.renderPanel()
+    if (!this.ready || this.renderFrame) return
+    this.renderFrame = window.requestAnimationFrame(() => {
+      this.renderFrame = undefined
+      this.renderPanel()
+    })
   }
 
-  private async initialisePanel() {
-    if (this.initialising) return this.initialising
+  private initialisePanel() {
+    if (!this.isConnected || !this.shadowRoot) return
 
-    this.initialising = (async () => {
-      await ensureMwsGlobalRuntime()
-      if (!this.isConnected || !this.shadowRoot) return
+    // Render immediately. The shared MWS runtime is an enhancement, not a
+    // startup requirement; React icons are bundled with the panel.
+    this.ready = true
+    this.renderPanel()
 
-      this.ready = true
-      this.stateFeedbackCleanup ??= installBuildingStateFeedback(this.shadowRoot)
-      this.weatherBridgeCleanup ??= installWeatherDetailsBridge(
-        this.shadowRoot,
-        () => this.currentHass,
-      )
-      this.locationBridgeCleanup ??= installBuildingLocationBridge(
-        this.shadowRoot,
-        () => this.currentHass,
-      )
-      this.companionFullscreenCleanup ??= installCompanionFullscreenBridge(this.shadowRoot)
-      this.renderPanel()
-    })()
-
-    return this.initialising
+    // Load optional shared helpers without blocking the first dashboard paint.
+    if (!this.initialising) {
+      this.initialising = ensureMwsGlobalRuntime()
+        .then(() => {
+          if (this.isConnected) this.renderPanel()
+        })
+        .finally(() => {
+          this.initialising = undefined
+        })
+    }
   }
 
   private renderPanel() {

@@ -16,7 +16,9 @@ export const entities = {
   },
   weather: {
     building: 'weather.it_room_weather_visual',
+    current: 'weather.pirateweather',
     forecast: 'weather.pirateweather',
+    condition: 'sensor.mws_weather_condition',
     sun: 'sun.sun',
   },
   accessControl: {
@@ -26,8 +28,15 @@ export const entities = {
   },
   roomUserActions: {
     itLighting: 'script.mws_room_user_it_lighting',
+    itAc: 'script.mws_room_user_it_ac',
     makerspaceLeftLighting: 'script.mws_room_user_makerspace_left_lighting',
     makerspaceRightLighting: 'script.mws_room_user_makerspace_right_lighting',
+  },
+  nocActions: {
+    schoolSchedule: 'script.mws_noc_school_schedule',
+    itRoom: 'script.mws_noc_it_room',
+    makerspace: 'script.mws_noc_makerspace',
+    automationTimers: 'script.mws_noc_automation_timers',
   },
   overtimeRequest: {
     pending: 'input_boolean.mws_overtime_request_pending',
@@ -46,9 +55,12 @@ export const entities = {
     operatingMode: 'sensor.it_room_operating_mode',
     automationStatus: 'sensor.it_room_automation_status',
     lightCondition: 'sensor.it_room_light_condition',
-    occupancy: 'binary_sensor.it_motion_sensor_zigbee_occupancy',
+    // Home Assistant owns the physical sensor mapping behind this logical entity.
+    occupancy: 'binary_sensor.smp_it_room_presence',
     lampLeft: 'switch.it_lamp_switch_zigbee_left',
     acExpected: 'input_boolean.it_room_ac_expected_state',
+    smartControlEnabled: 'input_boolean.it_room_smart_control_enabled',
+    observerMode: 'input_boolean.it_room_observer_mode',
     overtimeEnabled: 'input_boolean.it_room_overtime_enabled',
     overtimeEnd: 'input_datetime.it_room_overtime_end',
     manualHold: 'input_boolean.it_room_manual_hold',
@@ -59,6 +71,9 @@ export const entities = {
     overtimeConfirmationMinutes: 'input_number.it_room_overtime_confirmation_minutes',
     roomIdleTimer: 'timer.it_room_room_idle',
     lampAutoOffTimer: 'timer.it_room_lamp_auto_off',
+    acMinOnTimer: 'timer.it_room_ac_min_on',
+    acMinOffTimer: 'timer.it_room_ac_min_off',
+    acMaxRuntimeTimer: 'timer.it_room_ac_max_runtime',
     lastDecision: 'input_text.it_room_last_decision',
     decisionReason: 'input_text.it_room_decision_reason',
   },

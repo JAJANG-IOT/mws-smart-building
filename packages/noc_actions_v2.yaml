@@ -1,0 +1,416 @@
+# MWS Smart Building - NOC Actions V2
+# Protected service entry points for Admin/NOC controls.
+# The browser sends a fixed action name and value; entity mapping stays in HA.
+
+script:
+  mws_noc_school_schedule:
+    alias: "MWS V2 - NOC School Schedule"
+    description: "Authorized Admin/NOC entry point for school schedule settings."
+    mode: queued
+    max: 10
+    fields:
+      action:
+        name: Action
+        required: true
+        selector:
+          select:
+            options:
+              - weekday_close
+              - saturday_close
+              - early_close
+              - saturday_open_toggle
+              - early_close_toggle
+      time:
+        name: Time
+        required: false
+        selector:
+          time:
+    sequence:
+      - variables:
+          caller_id: "{{ context.user_id | default('', true) }}"
+          allowlist: "{{ states('input_text.mws_noc_user_ids') | replace(' ', '') }}"
+          requested_action: "{{ action | default('') | lower }}"
+          time_value: "{{ time | default('') }}"
+      - if: "{{ caller_id == '' or caller_id not in allowlist.split(',') }}"
+        then:
+          - stop: "NOC access denied: caller is not in the allowlist"
+            error: true
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'weekday_close' and time_value | regex_match('^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$') }}"
+            sequence:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: input_datetime.school_weekday_close_time
+                data:
+                  time: "{{ time_value }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'saturday_close' and time_value | regex_match('^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$') }}"
+            sequence:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: input_datetime.school_saturday_close_time
+                data:
+                  time: "{{ time_value }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'early_close' and time_value | regex_match('^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$') }}"
+            sequence:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: input_datetime.school_early_close_time
+                data:
+                  time: "{{ time_value }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'saturday_open_toggle' }}"
+            sequence:
+              - action: input_boolean.toggle
+                target:
+                  entity_id: input_boolean.school_saturday_open
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'early_close_toggle' }}"
+            sequence:
+              - action: input_boolean.toggle
+                target:
+                  entity_id: input_boolean.school_early_close_enabled
+        default:
+          - stop: "Unsupported school schedule action or invalid time"
+            error: true
+
+  mws_noc_it_room:
+    alias: "MWS V2 - NOC IT Room"
+    description: "Authorized Admin/NOC entry point for IT Room controls."
+    mode: queued
+    max: 10
+    fields:
+      action:
+        name: Action
+        required: true
+        selector:
+          select:
+            options:
+              - light_on
+              - light_off
+              - light_toggle
+              - overtime_on
+              - overtime_off
+              - overtime_end
+              - manual_hold_toggle
+              - observer_toggle
+              - automation_toggle
+      time:
+        name: Time
+        required: false
+        selector:
+          time:
+    sequence:
+      - variables:
+          caller_id: "{{ context.user_id | default('', true) }}"
+          allowlist: "{{ states('input_text.mws_noc_user_ids') | replace(' ', '') }}"
+          requested_action: "{{ action | default('') | lower }}"
+          time_value: "{{ time | default('') }}"
+          requests_light_on: >-
+            {{ requested_action == 'light_on'
+               or (requested_action == 'light_toggle' and is_state('switch.it_lamp_switch_zigbee_left', 'off')) }}
+          requests_overtime_on: "{{ requested_action == 'overtime_on' }}"
+      - if: "{{ caller_id == '' or caller_id not in allowlist.split(',') }}"
+        then:
+          - stop: "NOC access denied: caller is not in the allowlist"
+            error: true
+      - if: >-
+          {{ (requests_light_on or requests_overtime_on)
+             and (not is_state('input_boolean.school_force_closed', 'off')
+                  or is_state('calendar.school_holidays', 'on')) }}
+        then:
+          - stop: "IT Room action denied: Force Close is active or unavailable, or a holiday is active"
+            error: true
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'light_on' }}"
+            sequence:
+              - action: switch.turn_on
+                target:
+                  entity_id: switch.it_lamp_switch_zigbee_left
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'light_off' }}"
+            sequence:
+              - action: switch.turn_off
+                target:
+                  entity_id: switch.it_lamp_switch_zigbee_left
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'light_toggle' }}"
+            sequence:
+              - action: switch.toggle
+                target:
+                  entity_id: switch.it_lamp_switch_zigbee_left
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'overtime_on' }}"
+            sequence:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.it_room_overtime_enabled
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'overtime_off' }}"
+            sequence:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.it_room_overtime_enabled
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'overtime_end' and time_value | regex_match('^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$') }}"
+            sequence:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: input_datetime.it_room_overtime_end
+                data:
+                  time: "{{ time_value }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'manual_hold_toggle' }}"
+            sequence:
+              - action: input_boolean.toggle
+                target:
+                  entity_id: input_boolean.it_room_manual_hold
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'observer_toggle' }}"
+            sequence:
+              - action: input_boolean.toggle
+                target:
+                  entity_id: input_boolean.it_room_observer_mode
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'automation_toggle' }}"
+            sequence:
+              - action: input_boolean.toggle
+                target:
+                  entity_id: input_boolean.it_room_smart_control_enabled
+        default:
+          - stop: "Unsupported IT Room action or invalid time"
+            error: true
+
+  mws_noc_makerspace:
+    alias: "MWS V2 - NOC Makerspace"
+    description: "Authorized Admin/NOC entry point for Makerspace controls."
+    mode: queued
+    max: 10
+    fields:
+      action:
+        name: Action
+        required: true
+        selector:
+          select:
+            options:
+              - left_on
+              - left_off
+              - left_toggle
+              - right_on
+              - right_off
+              - right_toggle
+              - overtime_on
+              - overtime_off
+              - overtime_end
+              - observer_toggle
+              - automation_toggle
+      time:
+        name: Time
+        required: false
+        selector:
+          time:
+    sequence:
+      - variables:
+          caller_id: "{{ context.user_id | default('', true) }}"
+          allowlist: "{{ states('input_text.mws_noc_user_ids') | replace(' ', '') }}"
+          requested_action: "{{ action | default('') | lower }}"
+          time_value: "{{ time | default('') }}"
+          requests_output_on: >-
+            {{ requested_action in ['left_on', 'right_on', 'overtime_on']
+               or (requested_action == 'left_toggle' and is_state('switch.jh_mkrspace_lamp_sw_left', 'off'))
+               or (requested_action == 'right_toggle' and is_state('switch.jh_mkrspace_lamp_sw_right', 'off')) }}
+      - if: "{{ caller_id == '' or caller_id not in allowlist.split(',') }}"
+        then:
+          - stop: "NOC access denied: caller is not in the allowlist"
+            error: true
+      - if: >-
+          {{ requests_output_on
+             and (not is_state('input_boolean.school_force_closed', 'off')
+                  or is_state('calendar.school_holidays', 'on')) }}
+        then:
+          - stop: "Makerspace action denied: Force Close is active or unavailable, or a holiday is active"
+            error: true
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'left_on' }}"
+            sequence:
+              - action: switch.turn_on
+                target:
+                  entity_id: switch.jh_mkrspace_lamp_sw_left
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'left_off' }}"
+            sequence:
+              - action: switch.turn_off
+                target:
+                  entity_id: switch.jh_mkrspace_lamp_sw_left
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'left_toggle' }}"
+            sequence:
+              - action: switch.toggle
+                target:
+                  entity_id: switch.jh_mkrspace_lamp_sw_left
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'right_on' }}"
+            sequence:
+              - action: switch.turn_on
+                target:
+                  entity_id: switch.jh_mkrspace_lamp_sw_right
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'right_off' }}"
+            sequence:
+              - action: switch.turn_off
+                target:
+                  entity_id: switch.jh_mkrspace_lamp_sw_right
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'right_toggle' }}"
+            sequence:
+              - action: switch.toggle
+                target:
+                  entity_id: switch.jh_mkrspace_lamp_sw_right
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'overtime_on' }}"
+            sequence:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.makerspace_overtime_enabled
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'overtime_off' }}"
+            sequence:
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.makerspace_overtime_enabled
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'overtime_end' and time_value | regex_match('^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$') }}"
+            sequence:
+              - action: input_datetime.set_datetime
+                target:
+                  entity_id: input_datetime.makerspace_overtime_end
+                data:
+                  time: "{{ time_value }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'observer_toggle' }}"
+            sequence:
+              - action: input_boolean.toggle
+                target:
+                  entity_id: input_boolean.makerspace_observer_mode
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'automation_toggle' }}"
+            sequence:
+              - action: input_boolean.toggle
+                target:
+                  entity_id: input_boolean.makerspace_smart_lamp_enabled
+        default:
+          - stop: "Unsupported Makerspace action or invalid time"
+            error: true
+
+  mws_noc_automation_timers:
+    alias: "MWS V2 - NOC Automation Timers"
+    description: "Authorized Admin/NOC entry point for supported automation timer settings."
+    mode: queued
+    max: 10
+    fields:
+      action:
+        name: Action
+        required: true
+        selector:
+          select:
+            options:
+              - it_school_vacancy
+              - it_overtime_vacancy
+              - it_room_idle
+              - makerspace_auto_off_minutes
+              - makerspace_auto_off_toggle
+      minutes:
+        name: Minutes
+        required: false
+        selector:
+          number:
+            min: 5
+            max: 240
+            step: 5
+            mode: box
+    sequence:
+      - variables:
+          caller_id: "{{ context.user_id | default('', true) }}"
+          allowlist: "{{ states('input_text.mws_noc_user_ids') | replace(' ', '') }}"
+          requested_action: "{{ action | default('') | lower }}"
+          requested_minutes: "{{ minutes | default(0) | int(0) }}"
+      - if: "{{ caller_id == '' or caller_id not in allowlist.split(',') }}"
+        then:
+          - stop: "NOC access denied: caller is not in the allowlist"
+            error: true
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'it_school_vacancy' and 15 <= requested_minutes <= 180 }}"
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.it_room_school_vacancy_minutes
+                data:
+                  value: "{{ requested_minutes }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'it_overtime_vacancy' and 15 <= requested_minutes <= 120 }}"
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.it_room_overtime_vacancy_minutes
+                data:
+                  value: "{{ requested_minutes }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'it_room_idle' and 5 <= requested_minutes <= 60 }}"
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.it_room_room_idle_minutes
+                data:
+                  value: "{{ requested_minutes }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'makerspace_auto_off_minutes' and 15 <= requested_minutes <= 240 }}"
+            sequence:
+              - action: input_number.set_value
+                target:
+                  entity_id: input_number.makerspace_lamp_auto_off_minutes
+                data:
+                  value: "{{ requested_minutes }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ requested_action == 'makerspace_auto_off_toggle' }}"
+            sequence:
+              - action: input_boolean.toggle
+                target:
+                  entity_id: input_boolean.makerspace_lamp_auto_off_enabled
+        default:
+          - stop: "Unsupported automation timer action or invalid value"
+            error: true

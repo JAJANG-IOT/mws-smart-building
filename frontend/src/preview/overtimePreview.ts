@@ -51,9 +51,3 @@ export function updatePreviewOvertimeStatus(status: PreviewOvertimeStatus) {
   if (!current) return
   writePreviewOvertimeRequest({ ...current, status })
 }
-
-export function clearPreviewOvertimeRequest() {
-  if (typeof window === 'undefined') return
-  window.localStorage.removeItem(STORAGE_KEY)
-  window.dispatchEvent(new CustomEvent(PREVIEW_OVERTIME_EVENT, { detail: null }))
-}

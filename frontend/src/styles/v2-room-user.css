@@ -67,6 +67,18 @@
   letter-spacing: -.045em;
 }
 
+.ruv2-header-actions {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.ruv2-header .mws-weather-pill {
+  min-height: 44px;
+}
+
 .ruv2-preview-chip {
   min-height: 32px;
   padding: 0 12px;
@@ -181,7 +193,7 @@
 .ruv2-status-grid {
   margin-top: 12px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 10px;
 }
 
@@ -246,7 +258,6 @@
 .ruv2-control-list { display: grid; gap: 8px; }
 
 .ruv2-control-row,
-.ruv2-readonly-row,
 .ruv2-overtime-button {
   width: 100%;
   min-height: 66px;
@@ -276,8 +287,7 @@
 
 .ruv2-control-row:disabled { opacity: .52; cursor: not-allowed; }
 
-.ruv2-control-icon,
-.ruv2-readonly-row > span {
+.ruv2-control-icon {
   width: 38px;
   height: 38px;
   border-radius: 12px;
@@ -289,18 +299,15 @@
 
 .ruv2-control-row.is-on .ruv2-control-icon { color: #82c8eb; background: rgba(55, 129, 169, .10); }
 
-.ruv2-control-copy,
-.ruv2-readonly-row > div {
+.ruv2-control-copy {
   min-width: 0;
   display: grid;
   gap: 4px;
 }
 
 .ruv2-control-copy strong,
-.ruv2-readonly-row strong,
 .ruv2-overtime-button strong { color: #e6eef2; font-size: 10px; }
 .ruv2-control-copy small,
-.ruv2-readonly-row small,
 .ruv2-overtime-button small { color: #758b99; font-size: 8px; line-height: 1.35; }
 
 .ruv2-switch {
@@ -327,17 +334,6 @@
 .ruv2-switch.is-on i { background: #78ce8d; transform: translateX(19px); }
 
 .ruv2-busy { position: absolute; right: 62px; color: #8ec7e6; font-weight: 900; }
-
-.ruv2-readonly-row {
-  padding: 9px 11px;
-  display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-}
-
-.ruv2-readonly-row > span { color: #7ec1e7; }
-.ruv2-readonly-row b { color: #8fc9e9; font-size: 8px; letter-spacing: .06em; }
 
 .ruv2-schedule-card {
   display: grid;
@@ -459,7 +455,6 @@
 
 .ruv2-dialog-body { padding: 13px; display: grid; gap: 10px; }
 
-.ruv2-request-summary,
 .ruv2-field,
 .ruv2-request-note {
   min-height: 62px;
@@ -468,11 +463,7 @@
   border-radius: 14px;
   background: rgba(255, 255, 255, .014);
 }
-
-.ruv2-request-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ruv2-request-summary span,
 .ruv2-field > span { color: #758c9b; font-size: 8px; }
-.ruv2-request-summary strong { color: #e3edf2; font-size: 11px; }
 
 .ruv2-field { display: grid; align-content: center; gap: 7px; }
 .ruv2-field input,
@@ -570,7 +561,6 @@
   .ruv2-panel-head { min-height: 39px; }
 
   .ruv2-control-row,
-  .ruv2-readonly-row,
   .ruv2-overtime-button { min-height: 68px; }
 
   .ruv2-policy-note { border-radius: 16px; }
@@ -593,4 +583,20 @@
   .ruv2-title h1 { font-size: 20px; }
   .ruv2-status-pill { flex-basis: calc((100% - 8px) / 2); }
   .ruv2-dialog footer { grid-template-columns: 1fr; }
+}
+
+/* Keep the nested time picker above the overtime request dialog. */
+.ruv2-app .bc-time-backdrop {
+  z-index: 2400;
+}
+
+@media (max-width: 760px) {
+  .ruv2-app .bc-time-backdrop {
+    padding: 7px 7px max(7px, env(safe-area-inset-bottom));
+  }
+
+  .ruv2-app .bc-time-dialog {
+    max-height: calc(100dvh - 14px);
+    overflow: auto;
+  }
 }

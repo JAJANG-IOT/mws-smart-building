@@ -21,14 +21,10 @@ export function OvertimeRequestBridge() {
           requested_by_name: hass.user?.name ?? 'Home Assistant user',
           requested_by_id: hass.user?.id ?? 'unknown',
         })
-        window.dispatchEvent(new CustomEvent('mws-room-overtime-request-result', {
-          detail: { ok: true, room, endTime },
-        }))
+
       } catch (error) {
         console.error('[MWS V2] Failed to submit overtime request', error)
-        window.dispatchEvent(new CustomEvent('mws-room-overtime-request-result', {
-          detail: { ok: false, room, endTime },
-        }))
+
       }
     }
 

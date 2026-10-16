@@ -81,3 +81,12 @@ export async function runScript(
     { entity_id: entityId },
   )
 }
+
+export async function callScript(
+  hass: HomeAssistantLike,
+  entityId: string,
+  fields?: Record<string, unknown>,
+) {
+  const service = entityId.startsWith('script.') ? entityId.slice('script.'.length) : entityId
+  await hass.callService('script', service, fields)
+}

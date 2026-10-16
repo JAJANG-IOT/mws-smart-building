@@ -1,44 +1,4 @@
-/* Building Control safety confirmation
- * High-impact school actions use a dedicated confirmation layer. The visual
- * hierarchy is intentionally calmer than an alarm dialog while still making
- * the consequence and persistence of Force Closed unambiguous.
- */
-
-.bc-chip-danger {
-  border-color: rgb(226 126 134 / 34%);
-  color: #ef969d;
-  background: rgb(82 31 37 / 42%);
-}
-
-.bc-safety-action {
-  transition:
-    transform 140ms ease,
-    filter 140ms ease,
-    opacity 140ms ease,
-    border-color 140ms ease;
-}
-
-.bc-safety-action:not(:disabled):hover {
-  transform: translateY(-1px);
-  filter: brightness(1.05);
-}
-
-.bc-safety-action:not(:disabled):active {
-  transform: translateY(0) scale(.992);
-}
-
-.bc-safety-action:disabled {
-  opacity: .42;
-  cursor: not-allowed;
-  filter: saturate(.55);
-}
-
-.bc-setting-action:disabled {
-  opacity: .48;
-  cursor: not-allowed;
-  transform: none;
-  filter: saturate(.55);
-}
+/* Confirmation layer for high-impact school actions. */
 
 .bc-safety-confirm-backdrop {
   position: fixed;

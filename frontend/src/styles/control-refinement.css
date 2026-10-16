@@ -1,55 +1,4 @@
-/* Final interaction polish for Building Control controls. */
-
-.bc-setting-action:disabled {
-  cursor: wait;
-  opacity: .7;
-  transform: none;
-}
-
-.bc-setting-action:disabled:hover {
-  border-color: #34424d;
-  background: linear-gradient(180deg, rgb(22 29 35 / 98%), rgb(20 27 32 / 98%));
-  transform: none;
-}
-
-.bc-control-toast {
-  position: fixed;
-  top: max(18px, env(safe-area-inset-top));
-  left: 50%;
-  z-index: 220;
-  transform: translateX(-50%);
-  min-height: 42px;
-  max-width: min(520px, calc(100vw - 28px));
-  padding: 10px 14px;
-  border: 1px solid #384955;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: #dce4e9;
-  background: rgb(22 30 36 / 96%);
-  box-shadow: 0 16px 44px rgb(0 0 0 / 42%);
-  backdrop-filter: blur(16px);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.bc-control-toast.success {
-  border-color: color-mix(in srgb, var(--mws-status-success, #7fa779) 48%, #384955);
-  color: #c8dfc4;
-}
-
-.bc-control-toast.info {
-  border-color: color-mix(in srgb, var(--mws-status-info, #7bbcea) 48%, #384955);
-  color: #c8e7f8;
-}
-
-.bc-control-toast.danger {
-  border-color: color-mix(in srgb, var(--mws-status-danger, #d96f78) 52%, #384955);
-  color: #f0b3b8;
-}
-
-/* Time picker: slightly tighter rhythm and clearer inactive values. */
+/* Time picker interaction polish. */
 .bc-time-dialog {
   width: min(420px, 100%);
 }
@@ -127,12 +76,6 @@
 }
 
 @media (max-width: 620px) {
-  .bc-control-toast {
-    top: max(10px, env(safe-area-inset-top));
-    min-height: 40px;
-    padding: 9px 12px;
-  }
-
   .bc-time-dialog {
     width: 100%;
   }

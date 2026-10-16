@@ -1,16 +1,4 @@
-/* Building Control dialog system
- * Shared chrome for Schedule, Overtime, Weather and nested Time Picker.
- * The title, icon and close control live in one header surface so the X never
- * appears detached from the dialog title.
- */
-
-.bc-modal {
-  scrollbar-gutter: stable;
-  border-color: color-mix(in srgb, var(--mws-border-default, #34424d) 88%, transparent);
-  background:
-    radial-gradient(circle at 16% -8%, rgb(123 188 234 / 7%), transparent 30%),
-    linear-gradient(180deg, #1c242b 0%, #171e24 100%);
-}
+/* Shared dialog chrome and time picker. */
 
 /* --------------------------------------------------------------------------
  * Shared dialog header
@@ -127,119 +115,6 @@
   outline-offset: 3px;
 }
 
-/* --------------------------------------------------------------------------
- * Section hierarchy
- * -------------------------------------------------------------------------- */
-.bc-modal-section + .bc-modal-section {
-  margin-top: 32px;
-}
-
-.bc-modal-section h3 {
-  color: var(--mws-text-primary, #f3f5f7);
-  letter-spacing: -.025em;
-}
-
-.bc-modal-section > p {
-  max-width: 620px;
-  line-height: 1.45;
-}
-
-/* --------------------------------------------------------------------------
- * Settings / overtime controls
- * -------------------------------------------------------------------------- */
-.bc-setting-grid {
-  gap: 11px;
-}
-
-.bc-setting-card {
-  position: relative;
-  min-height: 94px;
-  padding: 14px 16px;
-  border-color: #34424d;
-  background: linear-gradient(180deg, rgb(22 29 35 / 98%), rgb(20 27 32 / 98%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 2%);
-  transition:
-    border-color var(--mws-motion-fast, 140ms) ease,
-    background var(--mws-motion-fast, 140ms) ease,
-    transform var(--mws-motion-fast, 140ms) ease;
-}
-
-.bc-setting-action {
-  width: 100%;
-  margin: 0;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  appearance: none;
-  cursor: pointer;
-}
-
-.bc-setting-action:hover {
-  border-color: #526675;
-  background: linear-gradient(180deg, #1a242b, #182027);
-  transform: translateY(-1px);
-}
-
-.bc-setting-action:active {
-  transform: translateY(0) scale(.995);
-}
-
-.bc-setting-action:focus-visible {
-  outline: 2px solid var(--mws-status-info, #7bbcea);
-  outline-offset: 2px;
-}
-
-.bc-setting-card > span {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-}
-
-.bc-setting-card strong {
-  line-height: 1.25;
-}
-
-.bc-setting-card small {
-  line-height: 1.35;
-}
-
-.bc-setting-card b {
-  letter-spacing: -.04em;
-}
-
-.bc-setting-card em {
-  min-width: 46px;
-  padding: 6px 9px;
-  border: 1px solid rgb(255 255 255 / 3%);
-  text-align: center;
-  background: #252d34;
-}
-
-.bc-overtime-close {
-  min-height: 90px;
-  margin: 0 0 30px;
-  padding: 17px 18px;
-  border-color: color-mix(in srgb, var(--mws-status-info, #7bbcea) 55%, #34424d);
-  background: linear-gradient(180deg, rgb(21 30 37 / 99%), rgb(19 27 33 / 99%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 2%);
-}
-
-.bc-overtime-close b {
-  letter-spacing: -.04em;
-}
-
-.bc-validation {
-  align-items: flex-start;
-  margin-top: 14px;
-  padding: 15px 16px;
-  background: rgb(20 28 33 / 88%);
-}
-
-.bc-validation > svg,
-.bc-validation > .mws-icon {
-  flex: 0 0 auto;
-  margin-top: 1px;
-}
 
 /* --------------------------------------------------------------------------
  * Nested time picker
@@ -392,9 +267,6 @@
  * Mobile
  * -------------------------------------------------------------------------- */
 @media (max-width: 620px) {
-  .bc-modal {
-    padding-top: 14px;
-  }
 
   .bc-dialog-header {
     min-height: 60px;
@@ -424,19 +296,6 @@
     max-width: 205px;
   }
 
-  .bc-setting-card {
-    min-height: 84px;
-    padding: 12px;
-  }
-
-  .bc-setting-card em {
-    min-width: 42px;
-    padding-inline: 7px;
-  }
-
-  .bc-overtime-close {
-    margin-bottom: 24px;
-  }
 
   .bc-time-backdrop {
     align-items: end;

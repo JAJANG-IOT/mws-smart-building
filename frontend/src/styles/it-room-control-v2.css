@@ -34,6 +34,13 @@
   gap: 20px;
 }
 
+.rcv2-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
 .rcv2-title-wrap {
   min-width: 0;
   display: flex;
@@ -52,8 +59,8 @@
 }
 
 .rcv2-back {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border-radius: 13px;
@@ -80,7 +87,7 @@
   display: block;
   margin-bottom: 2px;
   color: #6f9fbd;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .13em;
 }
@@ -98,7 +105,7 @@
   gap: 8px 14px;
   margin-top: 6px;
   color: #8396a5;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -106,13 +113,13 @@
 .rcv2-status-line .is-warning { color: #dfb75e; }
 
 .rcv2-more-info {
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 13px;
   border-radius: 12px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -141,8 +148,8 @@
   gap: 2px;
 }
 
-.rcv2-force-banner strong { font-size: 10.5px; }
-.rcv2-force-banner span { color: #9b7f84; font-size: 9.5px; }
+.rcv2-force-banner strong { font-size: 13px; }
+.rcv2-force-banner span { color: #9b7f84; font-size: 12px; }
 
 .rcv2-metrics {
   display: grid;
@@ -202,7 +209,7 @@
 
 .rcv2-metric > div > span {
   color: #8397a6;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -218,7 +225,7 @@
 .rcv2-metric small {
   overflow: hidden;
   color: #657c8d;
-  font-size: 8.6px;
+  font-size: 12px;
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -254,14 +261,14 @@
 
 .rcv2-panel-head span {
   color: #e6eef3;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: .035em;
 }
 
 .rcv2-panel-head small {
   color: #5f788a;
-  font-size: 8.5px;
+  font-size: 12px;
 }
 
 .rcv2-device-list,
@@ -311,8 +318,8 @@ button.rcv2-device-row:hover { background: rgba(78, 143, 181, .045); }
   gap: 2px;
 }
 
-.rcv2-device-copy strong { color: #dce7ed; font-size: 9.8px; }
-.rcv2-device-copy small { color: #718797; font-size: 8.6px; }
+.rcv2-device-copy strong { color: #dce7ed; font-size: 13px; }
+.rcv2-device-copy small { color: #718797; font-size: 12px; }
 .rcv2-device-row > svg { color: #57758a; }
 
 .rcv2-automation-summary {
@@ -333,11 +340,11 @@ button.rcv2-device-row:hover { background: rgba(78, 143, 181, .045); }
 }
 
 .rcv2-automation-summary > div.is-wide { grid-column: 1 / -1; min-height: 94px; }
-.rcv2-automation-summary span { color: #718596; font-size: 8.7px; font-weight: 750; }
-.rcv2-automation-summary strong { color: #e9eff2; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+.rcv2-automation-summary span { color: #718596; font-size: 12px; font-weight: 750; }
+.rcv2-automation-summary strong { color: #e9eff2; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
 .rcv2-automation-summary strong.is-success { color: #82c98b; }
 .rcv2-automation-summary strong.is-warning { color: #dfb65e; }
-.rcv2-automation-summary p { margin: 0; color: #9cafbb; font-size: 9.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.rcv2-automation-summary p { margin: 0; color: #9cafbb; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 
 .rcv2-activity-row {
   min-height: 55px;
@@ -362,9 +369,9 @@ button.rcv2-device-row:hover { background: rgba(78, 143, 181, .045); }
 }
 
 .rcv2-activity-row > div { min-width: 0; display: grid; gap: 2px; }
-.rcv2-activity-row strong { color: #dce6eb; font-size: 9.5px; }
-.rcv2-activity-row small { color: #718696; font-size: 8.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rcv2-activity-row time { color: #5f7788; font-size: 8.4px; font-weight: 750; }
+.rcv2-activity-row strong { color: #dce6eb; font-size: 13px; }
+.rcv2-activity-row small { color: #718696; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rcv2-activity-row time { color: #5f7788; font-size: 12px; font-weight: 750; }
 
 .rcv2-control-button {
   appearance: none;
@@ -408,9 +415,9 @@ button.rcv2-device-row:hover { background: rgba(78, 143, 181, .045); }
 .rcv2-control-button.is-time > span { color: #e0b65d; background: rgba(159, 113, 32, .09); }
 
 .rcv2-control-button > div { min-width: 0; display: grid; gap: 2px; }
-.rcv2-control-button strong { color: #e7eef2; font-size: 9.8px; }
-.rcv2-control-button small { color: #718696; font-size: 8.5px; line-height: 1.3; }
-.rcv2-control-button b { color: #a7bac7; font-size: 9.5px; white-space: nowrap; }
+.rcv2-control-button strong { color: #e7eef2; font-size: 13px; }
+.rcv2-control-button small { color: #718696; font-size: 12px; line-height: 1.3; }
+.rcv2-control-button b { color: #a7bac7; font-size: 12px; white-space: nowrap; }
 .rcv2-control-button.is-on b { color: #80c7ee; }
 .rcv2-control-button.is-warning b,
 .rcv2-control-button.is-time b { color: #deb45b; }
@@ -428,48 +435,137 @@ button.rcv2-device-row:hover { background: rgba(78, 143, 181, .045); }
   color: #cfe5f1;
   background: rgba(17, 39, 53, .96);
   box-shadow: 0 16px 45px rgba(0, 0, 0, .38);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 
+/*
+ * Room Control V2 visual uniformity
+ * Keeps IT Room and Makerspace on the same panel rhythm so the two pages feel
+ * like one product rather than separate dashboards.
+ */
+
+@media (min-width: 1181px) {
+  .rcv2-content-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.rcv2-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 360px;
+}
+
+.rcv2-panel-head {
+  min-height: 36px;
+  margin-bottom: 9px;
+}
+
+.rcv2-device-list,
+.rcv2-activity-list,
+.rcv2-control-list {
+  flex: 1;
+  align-content: start;
+  grid-auto-rows: minmax(54px, auto);
+}
+
+.rcv2-device-row,
+.rcv2-activity-row,
+.rcv2-control-button,
+.rcv2-automation-summary > div {
+  border-color: rgba(138, 180, 205, .055);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .020), rgba(255, 255, 255, .009));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .015);
+}
+
+.rcv2-device-row,
+.rcv2-activity-row {
+  min-height: 54px;
+}
+
+.rcv2-control-button {
+  min-height: 54px;
+}
+
+/* Automation used to be a 2-column card mosaic while the other panels used
+ * stacked rows. A single-column summary gives all four panels the same visual
+ * cadence and keeps long diagnostic text easier to scan. */
+.rcv2-automation-summary {
+  flex: 1;
+  grid-template-columns: 1fr;
+  grid-auto-rows: minmax(54px, auto);
+  gap: 7px;
+}
+
+.rcv2-automation-summary > div,
+.rcv2-automation-summary > div.is-wide {
+  grid-column: auto;
+  min-height: 54px;
+  padding: 10px 11px;
+  border-radius: 13px;
+  align-content: center;
+}
+
+.rcv2-automation-summary > div.is-wide {
+  min-height: 76px;
+  align-content: start;
+}
+
+.rcv2-automation-summary p {
+  line-height: 1.4;
+}
+
+/* Equalised inner icon treatment across Device, Activity and Controls. */
+.rcv2-device-icon,
+.rcv2-activity-icon,
+.rcv2-control-button > span {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+}
+
+/* Keep panel titles in exactly the same vertical position. */
+.rcv2-panel-head span {
+  line-height: 1.25;
+}
+
+.rcv2-panel-head small {
+  line-height: 1.3;
+}
+
 @media (max-width: 1180px) {
-  .rcv2-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .rcv2-content-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rcv2-content-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rcv2-panel {
+    min-height: 0;
+  }
 }
 
 @media (max-width: 760px) {
-  .rcv2-shell { width: min(100% - 18px, 720px); padding-top: 9px; }
-  .rcv2-header { min-height: 82px; padding: 12px; border-radius: 18px; }
-  .rcv2-room-icon { width: 42px; height: 42px; flex-basis: 42px; }
-  .rcv2-title-wrap h1 { font-size: 20px; }
-  .rcv2-kicker { font-size: 7.8px; }
-  .rcv2-status-line { font-size: 8.6px; gap: 6px 10px; }
-  .rcv2-more-info { width: 38px; padding: 0; justify-content: center; }
-  .rcv2-more-info { font-size: 0; gap: 0; }
-  .rcv2-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rcv2-metric { min-height: 92px; padding: 11px; }
-  .rcv2-metric strong { font-size: 15px; }
-  .rcv2-content-grid { grid-template-columns: 1fr; }
-  .rcv2-panel { min-height: 0; }
-}
+  .rcv2-content-grid {
+    grid-template-columns: 1fr;
+  }
 
-@media (max-width: 430px) {
-  .rcv2-shell { width: calc(100% - 12px); }
-  .rcv2-header { align-items: flex-start; gap: 8px; }
-  .rcv2-title-wrap { gap: 8px; }
-  .rcv2-back { width: 36px; height: 36px; flex: 0 0 36px; }
-  .rcv2-room-icon { display: none; }
-  .rcv2-title-wrap h1 { font-size: 18px; }
-  .rcv2-status-line span:nth-child(3) { display: none; }
-  .rcv2-more-info { min-height: 36px; width: 36px; }
-  .rcv2-metrics { gap: 7px; }
-  .rcv2-metric { min-height: 86px; padding: 9px; gap: 8px; border-radius: 15px; }
-  .rcv2-metric-icon { width: 34px; height: 34px; flex-basis: 34px; border-radius: 11px; }
-  .rcv2-metric > div > span { font-size: 8px; }
-  .rcv2-metric strong { font-size: 13px; }
-  .rcv2-metric small { font-size: 7.7px; }
-  .rcv2-panel { padding: 11px; border-radius: 16px; }
-  .rcv2-automation-summary { grid-template-columns: 1fr; }
-  .rcv2-automation-summary > div.is-wide { grid-column: auto; }
-  .rcv2-control-button { min-height: 57px; }
+  .rcv2-panel {
+    min-height: 0;
+  }
+
+  .rcv2-device-list,
+  .rcv2-activity-list,
+  .rcv2-control-list,
+  .rcv2-automation-summary {
+    grid-auto-rows: auto;
+  }
+
+  .rcv2-device-row,
+  .rcv2-activity-row,
+  .rcv2-control-button,
+  .rcv2-automation-summary > div,
+  .rcv2-automation-summary > div.is-wide {
+    min-height: 56px;
+  }
 }

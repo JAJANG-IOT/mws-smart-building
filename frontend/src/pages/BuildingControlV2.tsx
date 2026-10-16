@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MwsIcon } from '../components/MwsIcon'
+import { formatTime, openHaMoreInfo } from '../components/areaDashboardUtils'
 import { RoomQuickView } from '../components/RoomQuickView'
 import { SafetyConfirmDialog } from '../components/SafetyConfirmDialog'
 import { ScheduleDialogV2 } from '../components/ScheduleDialogV2'
 import { WeatherPill } from '../components/WeatherPill'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
-import { entityAttribute, entityState, isOn } from '../ha/selectors'
-import { runScript, setInputDatetime, toggleInputBoolean } from '../ha/services'
+import { entityAttribute, entityAvailable, entityState, isOn, isUnavailableState } from '../ha/selectors'
+import { callScript } from '../ha/services'
 import '../styles/building-control-v2.css'
 
 type Tone = 'success' | 'info' | 'warning' | 'danger' | 'neutral'
@@ -26,10 +27,10 @@ type AlertItem = {
 
 const healthyAutomationStates = ['Active', 'Running', 'Bright Grace', 'Closed Lock', 'Manual Choice']
 
-const scheduleTimeEntities: Record<ScheduleTimeKey, string> = {
-  weekdayClose: entities.school.weekdayClose,
-  saturdayClose: entities.school.saturdayClose,
-  earlyCloseTime: entities.school.earlyCloseTime,
+const scheduleTimeActions: Record<ScheduleTimeKey, string> = {
+  weekdayClose: 'weekday_close',
+  saturdayClose: 'saturday_close',
+  earlyCloseTime: 'early_close',
 }
 
 function formatDateTime(date: Date) {
@@ -47,31 +48,6 @@ function formatDateTime(date: Date) {
   return `${datePart} · ${timePart}`
 }
 
-function formatTime(value: string, fallback = '—') {
-  if (!value || ['unknown', 'unavailable', '00:00:00'].includes(value.toLowerCase())) return fallback
-  const match = value.match(/(\d{1,2}):(\d{2})/)
-  return match ? `${match[1].padStart(2, '0')}:${match[2]}` : value
-}
-
-function openHaMoreInfo(entityId: string) {
-  try {
-    const event = new CustomEvent('hass-more-info', {
-      bubbles: true,
-      composed: true,
-      detail: { entityId },
-    })
-
-    if (window.parent !== window) {
-      const parentTarget = window.parent.document.querySelector('home-assistant') ?? window.parent.document.body
-      parentTarget.dispatchEvent(event)
-      return
-    }
-
-    document.dispatchEvent(event)
-  } catch {
-    // Local Vite preview has no Home Assistant more-info host.
-  }
-}
 
 function KpiCard({
   icon,
@@ -142,12 +118,19 @@ export default function BuildingControlV2() {
     return () => window.clearInterval(timer)
   }, [])
 
-  // V2 intentionally uses PirateWeather directly from Home Assistant.
-  const weatherEntity = entities.weather.forecast
-  const weatherState = entityState(hass, weatherEntity, 'partlycloudy')
-  const weatherTemperature = entityAttribute<number>(hass, weatherEntity, 'temperature', 30.8)
-  const weatherHumidity = entityAttribute<number>(hass, weatherEntity, 'humidity', 63)
-  const weatherOnline = Boolean(hass.states[weatherEntity]) && weatherState !== 'unavailable'
+  const weatherEntity = entities.weather.current
+  const weatherState = entityState(hass, weatherEntity, 'unavailable')
+  const weatherConditionState = entityState(hass, entities.weather.condition, 'unavailable')
+  const weatherCondition = !isUnavailableState(weatherConditionState)
+    ? weatherConditionState
+    : !isUnavailableState(weatherState)
+      ? weatherState
+      : 'unavailable'
+  const weatherOnline = entityAvailable(hass, weatherEntity)
+  const weatherProviderName = 'PirateWeather'
+  const weatherTemperature = weatherOnline
+    ? entityAttribute<number | undefined>(hass, weatherEntity, 'temperature', undefined)
+    : undefined
 
   const forceClosedBase = isOn(hass, entities.school.forceClosed)
   const forceClosed = previewForceClosed ?? forceClosedBase
@@ -194,7 +177,8 @@ export default function BuildingControlV2() {
   const makerHealthy = healthyAutomationStates.includes(makerAutomation)
 
   const itLamp = isOn(hass, entities.itRoom.lampLeft)
-  const itAcExpected = isOn(hass, entities.itRoom.acExpected)
+  const itLightCondition = entityState(hass, entities.itRoom.lightCondition, 'Unknown')
+  const itAcTarget = isOn(hass, entities.itRoom.acExpected)
   const itOvertime = !forceClosed && isOn(hass, entities.itRoom.overtimeEnabled)
   const itOvertimeEnd = formatTime(entityState(hass, entities.itRoom.overtimeEnd, '18:00:00'), '18:00')
   const makerLeft = isOn(hass, entities.makerspace.lampLeft)
@@ -266,7 +250,10 @@ export default function BuildingControlV2() {
     }
 
     try {
-      await setInputDatetime(hass, scheduleTimeEntities[key], value)
+      await callScript(hass, entities.nocActions.schoolSchedule, {
+        action: scheduleTimeActions[key],
+        time: `${value}:00`,
+      })
       notify(`${label} updated`)
     } catch (error) {
       console.error(`[MWS V2] Failed to update ${label}`, error)
@@ -277,7 +264,6 @@ export default function BuildingControlV2() {
 
   const toggleScheduleControl = async (
     key: ScheduleToggleKey,
-    entityId: string,
     currentValue: boolean,
     label: string,
   ) => {
@@ -291,7 +277,9 @@ export default function BuildingControlV2() {
 
     setScheduleBusy(key)
     try {
-      await toggleInputBoolean(hass, entityId)
+      await callScript(hass, entities.nocActions.schoolSchedule, {
+        action: key === 'saturdayOpen' ? 'saturday_open_toggle' : 'early_close_toggle',
+      })
       notify(`${label} updated`)
     } catch (error) {
       console.error(`[MWS V2] Failed to toggle ${label}`, error)
@@ -323,7 +311,7 @@ export default function BuildingControlV2() {
 
     setSafetyBusy(true)
     try {
-      await runScript(hass, closing ? entities.school.forceCloseScript : entities.school.resumeScheduleScript)
+      await callScript(hass, closing ? entities.school.forceCloseScript : entities.school.resumeScheduleScript)
       setSafetyAction(null)
       notify(closing ? 'School force closed' : 'Normal schedule resumed')
     } catch (error) {
@@ -335,7 +323,7 @@ export default function BuildingControlV2() {
   }
 
   return (
-    <div className="bcv2-app" data-theme="dark">
+    <div className="bcv2-app" data-theme="dark" data-space="shield">
       <main className="bcv2-shell">
         <header className="bcv2-header">
           <div className="bcv2-brand">
@@ -360,9 +348,9 @@ export default function BuildingControlV2() {
 
           <div className="bcv2-header-right">
             <WeatherPill
-              condition={weatherState}
+              condition={weatherCondition}
+              conditionLabel={weatherCondition}
               temperature={weatherTemperature}
-              humidity={weatherHumidity}
               onClick={() => openHaMoreInfo(weatherEntity)}
             />
             <span className="bcv2-date">{dateTimeLabel}</span>
@@ -511,7 +499,7 @@ export default function BuildingControlV2() {
               <HealthItem icon="automation" label="Automation" value={`${healthyAutomations}/2 healthy`} tone={healthyAutomations === 2 ? 'success' : 'warning'} />
               <HealthItem icon="light" label="Lighting" value={`${lightsOn}/3 on`} tone="info" />
               <HealthItem icon="occupancy" label="Occupancy" value={itOccupancyAvailable ? 'Connected' : 'Unavailable'} tone={itOccupancyAvailable ? 'success' : 'warning'} />
-              <HealthItem icon="weather" label="Weather" value={weatherOnline ? 'Online' : 'Unavailable'} tone={weatherOnline ? 'success' : 'warning'} />
+              <HealthItem icon="weather" label="Weather" value={weatherOnline ? `${weatherProviderName} online` : 'Unavailable'} tone={weatherOnline ? 'success' : 'warning'} />
               <HealthItem icon="schedule" label="Schedule" value={scheduleStatus} tone={forceClosed ? 'danger' : 'success'} />
               <HealthItem icon="shield" label="HA Core" value="Online" tone="success" />
             </div>
@@ -546,7 +534,8 @@ export default function BuildingControlV2() {
           metrics={[
             { icon: 'occupancy', label: 'Occupancy', value: itOccupancyAvailable ? (itOccupied ? 'Occupied' : 'Clear') : 'Unavailable', tone: itOccupancyAvailable ? 'success' : 'warning' },
             { icon: 'light', label: 'Lighting', value: itLamp ? 'On' : 'Off', tone: itLamp ? 'info' : 'neutral' },
-            { icon: 'snow', label: 'Air Conditioner', value: itAcExpected ? 'Expected On' : 'Expected Off', tone: itAcExpected ? 'info' : 'neutral' },
+            { icon: 'weather', label: 'Natural Light', value: itLightCondition, tone: itLightCondition === 'Bright' ? 'success' : itLightCondition === 'Dim' ? 'warning' : 'info' },
+            { icon: 'snow', label: 'Target AC', value: itAcTarget ? 'On' : 'Off', tone: itAcTarget ? 'info' : 'neutral' },
             { icon: 'overtime', label: 'Overtime', value: itOvertime ? `Until ${itOvertimeEnd}` : 'Off', tone: itOvertime ? 'warning' : 'neutral' },
           ]}
           onClose={() => setRoomQuickView(null)}
@@ -585,9 +574,9 @@ export default function BuildingControlV2() {
           busyToggle={scheduleBusy}
           onClose={() => setScheduleOpen(false)}
           onSetWeekdayClose={(value) => setScheduleTime('weekdayClose', value, 'Weekday Close')}
-          onToggleSaturday={() => toggleScheduleControl('saturdayOpen', entities.school.saturdayOpen, saturdayOpen, 'Saturday School')}
+          onToggleSaturday={() => toggleScheduleControl('saturdayOpen', saturdayOpen, 'Saturday School')}
           onSetSaturdayClose={(value) => setScheduleTime('saturdayClose', value, 'Saturday Close')}
-          onToggleEarlyClose={() => toggleScheduleControl('earlyClose', entities.school.earlyCloseEnabled, earlyClose, 'Early Close Today')}
+          onToggleEarlyClose={() => toggleScheduleControl('earlyClose', earlyClose, 'Early Close Today')}
           onSetEarlyCloseTime={(value) => setScheduleTime('earlyCloseTime', value, 'Early Close Time')}
           onOpenHoliday={() => openHaMoreInfo(entities.school.holiday)}
         />
