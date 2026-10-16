@@ -4,12 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "predev": "npm run build:mws-global",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:panel": "tsc -b && vite build --config vite.panel.config.ts && node scripts/verify-panel.mjs",
-    "build:mws-global": "vite build --config vite.mws-global.config.ts",
-    "build:haos": "npm run build:mws-global && npm run build:panel && node scripts/prepare-haos.mjs",
+    "build:haos": "npm run build:panel && node scripts/prepare-haos.mjs",
     "lint": "oxlint",
     "check:scripts": "node scripts/check-script-auth.mjs",
     "preview": "vite preview"

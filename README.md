@@ -14,7 +14,7 @@ V2 RC1 is the frozen UI baseline intended for real HAOS use while final function
 Recommended HAOS cache key:
 
 ```yaml
-module_url: /local/mws-building/mws-building-panel.js?v=20261014-pirateweather
+module_url: /local/mws-building/mws-building-panel.js?v=20261016-reactfull
 ```
 
 ## What V2 includes
@@ -33,7 +33,7 @@ module_url: /local/mws-building/mws-building-panel.js?v=20261014-pirateweather
 - Alert Center
 - PirateWeather / Home Assistant weather integration
 - Responsive desktop and mobile layouts designed for the HAOS custom panel
-- Shared MWS icon and design-token system
+- Lucide icons and MWS UI Kit design tokens bundled directly into React
 
 ## Architecture
 
@@ -59,12 +59,9 @@ Home Assistant remains the source of truth. React does not replace HA authentica
 
 ```text
 mws-smart-building/
-|-- frontend/                 React/Vite HAOS panel
-|-- packages/                 Home Assistant packages and backend logic
-|-- dashboards/               Home Assistant dashboard references
-|-- themes/                   MWS themes
-|-- www/mws/                  Shared MWS runtime/cards/icons
-|-- docs/                     Deployment and release documentation
+|-- frontend/                 React/Vite HAOS panel and generated deployment staging
+|-- packages/                 Home Assistant package source files
+|-- docs/                     Active documentation and archived migration notes
 `-- .github/workflows/        HAOS build workflow
 ```
 
@@ -91,6 +88,8 @@ The staged deployment output is generated under:
 ```text
 frontend/dist-haos/
 ```
+
+`packages/` is the source of truth for Home Assistant backend logic. `frontend/dist-haos/config/packages/` contains generated copies for deployment and must not be edited manually. The entire `dist-haos/` directory can be deleted and regenerated with `npm run build:haos`.
 
 Primary panel bundle:
 

@@ -22,8 +22,12 @@ Salin file berikut dari `frontend/dist-haos/` ke HAOS:
 config/packages/mws_environment.yaml
 config/packages/it_room_smart_control.yaml
 config/packages/makerspace_smart_lamp.yaml
+config/packages/room_timer_controls_v2.yaml
+config/packages/overtime_request_v2.yaml
+config/packages/room_user_actions_v2.yaml
+config/packages/noc_actions_v2.yaml
+config/packages/school_schedule_global.yaml
 config/www/mws-building/mws-building-panel.js
-config/www/mws/dist/mws-global.js
 panel_custom.yaml
 ```
 
@@ -33,25 +37,29 @@ Tujuan package dan bundle:
 /config/packages/mws_environment.yaml
 /config/packages/it_room_smart_control.yaml
 /config/packages/makerspace_smart_lamp.yaml
+/config/packages/room_timer_controls_v2.yaml
+/config/packages/overtime_request_v2.yaml
+/config/packages/room_user_actions_v2.yaml
+/config/packages/noc_actions_v2.yaml
+/config/packages/school_schedule_global.yaml
 /config/www/mws-building/mws-building-panel.js
-/config/www/mws/dist/mws-global.js
 ```
 
 Gunakan cache key berikut pada konfigurasi panel:
 
 ```yaml
-module_url: /local/mws-building/mws-building-panel.js?v=20261014-pirateweather
+module_url: /local/mws-building/mws-building-panel.js?v=20261016-reactfull
 ```
 
 ## Urutan deployment
 
 1. Buat backup Home Assistant dan salinan file aktif.
-2. Salin tiga package ke `/config/packages/`.
+2. Salin semua delapan package dari staging ke `/config/packages/`.
 3. Jalankan **Developer Tools > YAML > Check configuration**.
 4. Jangan restart jika pemeriksaan gagal.
 5. Restart Home Assistant jika konfigurasi valid.
 6. Pastikan entity cuaca dan environment tersedia.
-7. Salin dua file JavaScript ke `/config/www/`.
+7. Salin `mws-building-panel.js` ke `/config/www/mws-building/`.
 8. Terapkan `panel_custom.yaml` atau samakan `module_url` pada konfigurasi aktif.
 9. Hard refresh browser atau tutup dan buka kembali Companion App.
 

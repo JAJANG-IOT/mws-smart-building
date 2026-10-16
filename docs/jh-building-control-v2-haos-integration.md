@@ -9,18 +9,16 @@ Panduan ini adalah sumber utama untuk build, deployment, verifikasi, dan rollbac
 - Simpan backup konfigurasi HAOS dan bundle frontend yang sedang aktif.
 - Jalankan **Check configuration** sebelum setiap restart.
 - Uji Force Close dan Resume Normal Schedule hanya pada maintenance window yang terkontrol.
-- Jangan edit file bundle `mws-building-panel.js` atau `mws-global.js` secara manual.
+- Jangan edit file bundle `mws-building-panel.js` secara manual.
 
 ## Mapping repository ke HAOS
 
 | Repository | HAOS |
 | --- | --- |
-| `packages/` | `/config/packages/` |
-| `themes/` | `/config/themes/` |
-| `dashboards/` | Lokasi dashboard YAML yang dikonfigurasi di HAOS |
-| `www/mws/` | `/config/www/mws/` |
+| `packages/` | Source package backend, tidak disalin langsung saat staging tersedia |
+| `frontend/dist-haos/config/packages/` | `/config/packages/` |
 | `frontend/dist-haos/config/www/mws-building/` | `/config/www/mws-building/` |
-| `frontend/dist-haos/config/www/mws/dist/` | `/config/www/mws/dist/` |
+| `frontend/dist-haos/panel_custom.yaml` | Referensi `/config/panel_custom.yaml` |
 
 Jangan menyalin secret, `.storage/`, database, log, atau backup ke repository.
 
@@ -33,7 +31,7 @@ npm ci
 npm run build:haos
 ```
 
-Hasil deployment berada di `frontend/dist-haos/` dan mencakup frontend, konfigurasi panel, panduan ini, serta delapan package berikut:
+Hasil deployment berada di `frontend/dist-haos/` dan mencakup frontend React, konfigurasi panel, panduan ini, serta delapan package berikut. Edit backend hanya di `packages/`; file pada `dist-haos/config/packages/` adalah salinan otomatis:
 
 - `mws_environment.yaml`
 - `it_room_smart_control.yaml`
@@ -54,7 +52,6 @@ Sebelum menyalin file baru:
 
 ```text
 /config/www/mws-building/mws-building-panel.js
-/config/www/mws/dist/mws-global.js
 ```
 
 Backup frontend tidak perlu didaftarkan sebagai resource aktif.
@@ -113,9 +110,6 @@ Salin:
 ```text
 frontend/dist-haos/config/www/mws-building/mws-building-panel.js
 -> /config/www/mws-building/mws-building-panel.js
-
-frontend/dist-haos/config/www/mws/dist/mws-global.js
--> /config/www/mws/dist/mws-global.js
 ```
 
 Gunakan `frontend/dist-haos/panel_custom.yaml` sebagai referensi panel. Jika panel sudah terdaftar, perbarui konfigurasi yang relevan saja, terutama `module_url` cache-buster.
@@ -169,7 +163,7 @@ Lanjutkan dengan [`V2_TEST_CHECKLIST.md`](V2_TEST_CHECKLIST.md), termasuk deskto
 
 Jika panel blank atau tidak stabil:
 
-1. Pulihkan `mws-building-panel.js` dan `mws-global.js` sebelumnya.
+1. Pulihkan `mws-building-panel.js` sebelumnya.
 2. Gunakan cache key baru atau pulihkan `module_url` sebelumnya.
 3. Jalankan **Check configuration**.
 4. Restart Home Assistant jika diperlukan.
