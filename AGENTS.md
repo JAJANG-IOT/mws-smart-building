@@ -38,7 +38,7 @@ Sebelum bekerja, klasifikasikan task dan gunakan skill yang tersedia sesuai kebu
 - Jangan membuat React menjadi automation engine kedua.
 - Gunakan metadata area dan capability, bukan kondisi berdasarkan nama ruangan seperti `IT Room` atau `Makerspace`.
 - Automation area membaca entity logis yang dinormalisasi, bukan provider cuaca atau perangkat secara langsung.
-- `sun.sun` menentukan siang dan malam, Open-Meteo adalah provider operasional utama, BMKG adalah outlook lokal dan sumber peringatan, PirateWeather hanya transitional.
+- `sun.sun` menentukan siang dan malam, PirateWeather adalah provider operasional utama, sedangkan BMKG tetap menjadi outlook lokal dan sumber peringatan.
 - Abstraksikan motion sensor saat ini sebagai entity logis `presence` agar sensor dapat diganti tanpa menulis ulang dashboard.
 - Area User hanya dapat mengakses assigned area, safe controls, monitoring, dan overtime request.
 - Admin memiliki akses penuh sesuai PRD.

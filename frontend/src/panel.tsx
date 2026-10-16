@@ -40,7 +40,7 @@ import v2ResponsiveCore from './styles/v2-responsive-core.css?inline'
 import v2DesignHarmonization from './styles/v2-design-harmonization.css?inline'
 import mwsBrandIdentity from './styles/mws-brand-identity.css?inline'
 
-const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20260828-v2-haos2'
+const MWS_GLOBAL_URL = '/local/mws/dist/mws-global.js?v=20261014-pirateweather'
 
 // Keep the panel typography cascade identical to localhost. The local Vite
 // preview currently relies on the font stacks defined in mws-tokens.css and

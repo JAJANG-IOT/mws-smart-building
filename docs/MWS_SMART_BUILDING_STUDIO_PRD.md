@@ -196,16 +196,15 @@ Sistem harus mendukung:
 
 ## 8. Sumber keputusan pencahayaan
 
-Sistem menggunakan kombinasi `sun.sun`, Open-Meteo, dan BMKG. Illuminance sensor lokal belum tersedia. PirateWeather dipertahankan sementara selama evaluasi dan tidak menjadi bagian arsitektur target.
+Sistem menggunakan kombinasi `sun.sun`, PirateWeather, dan BMKG. Illuminance sensor lokal belum tersedia. PirateWeather menjadi provider cuaca operasional, sedangkan BMKG menyediakan outlook lokal dan peringatan.
 
 Pembagian tanggung jawab:
 
 | Sumber | Fungsi utama |
 |---|---|
 | `sun.sun` | Menentukan siang, malam, sunset, sunrise, dan elevasi matahari |
-| Open-Meteo | Sumber cuaca operasional utama, forecast per jam, precipitation, cloud cover, dan radiasi jika tersedia |
-| BMKG | Sumber prakiraan lokal Indonesia, pembanding Open-Meteo, dan peringatan dini |
-| PirateWeather | Sumber lama selama masa perbandingan sebelum dihentikan |
+| PirateWeather | Sumber cuaca operasional, forecast per jam, precipitation, dan cloud cover |
+| BMKG | Sumber prakiraan lokal Indonesia, outlook, dan peringatan dini |
 | Motion sensor | Menentukan aktivitas area pada deployment awal |
 | Illuminance sensor | Peningkatan masa depan untuk mengukur cahaya aktual di lokasi |
 
@@ -215,7 +214,7 @@ Urutan keputusan pencahayaan fase awal:
 2. Kategori area
 3. Jadwal atau overtime
 4. `sun.sun`
-5. Open-Meteo
+5. PirateWeather
 6. BMKG
 7. Motion atau presence
 8. Vacancy timer
@@ -223,17 +222,17 @@ Urutan keputusan pencahayaan fase awal:
 
 Automation area tidak boleh membaca provider secara langsung. Semua sumber dinormalisasi menjadi satu entity logis, misalnya `sensor.mws_light_environment`. Pergantian provider tidak boleh mengharuskan perubahan pada setiap automation area.
 
-Jika illuminance sensor lokal ditambahkan kemudian, sensor tersebut menjadi sumber utama kondisi cahaya aktual. `sun.sun`, Open-Meteo, dan BMKG tetap digunakan untuk konteks, forecast, serta fallback.
+Jika illuminance sensor lokal ditambahkan kemudian, sensor tersebut menjadi sumber utama kondisi cahaya aktual. `sun.sun` dan PirateWeather tetap digunakan untuk konteks serta forecast, sedangkan BMKG tetap menjadi outlook lokal dan sumber peringatan.
 
 ### 8.1 Aturan kombinasi provider
 
 - `sun.sun` bersifat authoritative untuk keputusan NIGHT.
-- Open-Meteo menjadi sumber operasional utama pada siang hari.
-- BMKG menjadi konfirmasi lokal dan sumber peringatan, bukan trigger lampu tunggal.
-- Hasil yang lebih gelap dapat menaikkan kebutuhan lampu lebih cepat.
-- Saat Open-Meteo cerah, BMKG hanya cerah berawan tanpa presipitasi, dan elevasi matahari minimal 25°, perbedaan provider dapat dinormalisasi menjadi BRIGHT.
+- PirateWeather menjadi sumber operasional pada siang hari.
+- BMKG menjadi outlook lokal dan sumber peringatan, bukan trigger lampu tunggal.
+- Kondisi PirateWeather yang lebih gelap dapat menaikkan kebutuhan lampu lebih cepat.
+- Saat PirateWeather melaporkan `sunny` atau `partlycloudy` pada siang hari, kondisi dinormalisasi menjadi BRIGHT.
 - Perubahan ke BRIGHT memerlukan konfirmasi lebih ketat agar lampu tidak mati terlalu cepat.
-- Perbedaan provider harus dicatat untuk evaluasi, tetapi tidak boleh membuat lampu berubah berulang kali.
+- Perbedaan data PirateWeather dan outlook BMKG dapat dicatat untuk evaluasi, tetapi BMKG tidak mengubah automation lampu.
 
 Tabel kebijakan normalisasi sementara:
 
@@ -247,11 +246,11 @@ Tabel kebijakan normalisasi sementara:
 
 BMKG menyediakan prakiraan per tiga jam dan diperbarui dua kali sehari. Data tersebut digunakan sebagai outlook, pembanding, dan sumber peringatan. BMKG tidak boleh dianggap sebagai pembacaan kondisi cahaya aktual.
 
-Kondisi cuaca deskriptif disediakan secara global melalui `sensor.mws_weather_condition` dengan kategori `CLEAR`, `CLEAR_NIGHT`, `PARTLY_CLOUDY`, `OVERCAST`, `DRIZZLE`, `RAIN`, `HEAVY_RAIN`, `THUNDERSTORM`, `FOG`, dan `UNKNOWN`. Sensor ini menggunakan PirateWeather sebagai sumber operasional utama dan Open-Meteo sebagai fallback. Kategori tersebut bersifat informatif dan tidak menggantikan `sensor.mws_light_environment` sebagai input automation lampu.
+Kondisi cuaca deskriptif disediakan secara global melalui `sensor.mws_weather_condition` dengan kategori `CLEAR`, `CLEAR_NIGHT`, `PARTLY_CLOUDY`, `OVERCAST`, `DRIZZLE`, `RAIN`, `HEAVY_RAIN`, `THUNDERSTORM`, `FOG`, dan `UNKNOWN`. Sensor ini menggunakan PirateWeather sebagai sumber operasional. Kategori tersebut bersifat informatif dan tidak menggantikan `sensor.mws_light_environment` sebagai input automation lampu.
 
-Panel Building Control menggunakan `sensor.mws_weather_condition` sebagai sumber kondisi untuk label dan ikon. Suhu, kelembapan, detail, dan forecast tetap dibaca dari `weather.pirateweather`, dengan Open-Meteo sebagai fallback saat PirateWeather tidak menyediakan data. Jika sensor kondisi dan kedua provider unavailable, panel menampilkan status unavailable tanpa menggantinya dengan kondisi cuaca buatan.
+Panel Building Control menggunakan `sensor.mws_weather_condition` sebagai sumber kondisi untuk label dan ikon. Suhu, kelembapan, detail, dan forecast dibaca dari `weather.pirateweather`. Jika sensor kondisi atau PirateWeather unavailable, panel menampilkan status unavailable tanpa menggantinya dengan kondisi cuaca buatan.
 
-**Mode deployment sementara:** keputusan environment dan label cuaca produksi menggunakan `sun.sun` dan forecast PirateWeather, dengan Open-Meteo sebagai fallback otomatis. BMKG tetap menjadi outlook lokal dan sumber peringatan, bukan input kondisi cahaya aktual. Mode ini menyimpang dari target Open-Meteo sebagai provider operasional utama dan perlu dievaluasi kembali berdasarkan akurasi serta keandalan data produksi.
+**Keputusan operasional 14 Oktober 2026:** keputusan environment dan label cuaca produksi menggunakan `sun.sun` dan forecast PirateWeather tanpa fallback provider otomatis. BMKG tetap menjadi outlook lokal dan sumber peringatan, bukan input kondisi cahaya aktual.
 
 **Aturan daylight tropis:** pada siang hari, kondisi `sunny` dan `partlycloudy` selalu dinormalisasi sebagai BRIGHT. Probabilitas hujan dan tutupan awan forecast tetap ditampilkan melalui atribut outlook dan `rain_watch`, tetapi tidak menyalakan lampu sebelum kondisi aktual berubah. Kondisi `cloudy`, `fog`, dan `windy-variant` dinormalisasi sebagai CLOUDY. Presipitasi aktual minimal 1 mm atau kondisi hujan dan cuaca berat dinormalisasi sebagai DARK. Kondisi yang tidak dikenal dinormalisasi sebagai UNKNOWN, bukan diasumsikan mendung.
 
@@ -672,19 +671,20 @@ Builder harus menolak atau memperingatkan kondisi berikut:
 
 ## 22. Reliability dan fallback
 
-### Open-Meteo unavailable
+### PirateWeather unavailable
 
-- Gunakan BMKG, `sun.sun`, dan policy aman
+- NIGHT tetap ditentukan oleh `sun.sun`
+- Gunakan policy aman tanpa mengarang kondisi cuaca
 - Tandai sistem cuaca sebagai degraded
 - Buat alert untuk Admin
 
 ### BMKG unavailable
 
-- Gunakan Open-Meteo dan `sun.sun`
+- Gunakan PirateWeather dan `sun.sun`
 - Automation operasional tetap berjalan
 - Buat alert untuk Admin jika gangguan melewati batas waktu
 
-### Open-Meteo dan BMKG unavailable
+### PirateWeather dan BMKG unavailable
 
 - NIGHT tetap ditentukan oleh `sun.sun`
 - Building Area mempertahankan security lighting
@@ -695,7 +695,7 @@ Builder harus menolak atau memperingatkan kondisi berikut:
 
 ### Illuminance unavailable
 
-- Gunakan Open-Meteo, BMKG, dan `sun.sun`
+- Gunakan PirateWeather, BMKG, dan `sun.sun`
 - Hindari perubahan cepat dengan confirmation delay
 
 ### Presence unavailable
@@ -724,7 +724,7 @@ Sistem mencatat minimal:
 - Area
 - Trigger
 - State cahaya
-- State Open-Meteo
+- State PirateWeather
 - Outlook BMKG
 - Status ketersediaan provider
 - Presence
@@ -780,17 +780,17 @@ Versi pertama diterima ketika:
 17. Generated configuration lulus Home Assistant config check sebelum deployment.
 18. Automation tetap berjalan ketika webapp tidak dibuka.
 19. `sun.sun` menentukan NIGHT tanpa bergantung pada provider cuaca.
-20. Open-Meteo dan BMKG dinormalisasi melalui satu entity logis sebelum dipakai area policy.
-21. Kegagalan salah satu provider tidak menghentikan automation.
+20. PirateWeather dinormalisasi melalui entity logis sebelum dipakai area policy.
+21. PirateWeather unavailable tidak menghentikan keputusan NIGHT atau policy keselamatan.
 22. BMKG ditampilkan dengan atribusi `Sumber data: BMKG`.
-23. PirateWeather dapat dihentikan tanpa mengubah automation area setelah masa evaluasi selesai.
+23. Automation area tidak membaca entity provider cuaca secara langsung.
 
 ## 26. Rencana implementasi
 
 ### Fase 1: Normalisasi
 
 - Buat entity presence logis
-- Pasang Open-Meteo resmi
+- Pasang PirateWeather sebagai provider operasional
 - Integrasikan API resmi BMKG berdasarkan kode wilayah `adm4`
 - Buat entity normalisasi cuaca dan cahaya
 - Definisikan tiga gedung dan lantainya
@@ -808,9 +808,9 @@ Versi pertama diterima ketika:
 
 - Terapkan generator pada satu koridor
 - Terapkan staged lighting
-- Jalankan Open-Meteo, BMKG, dan PirateWeather dalam mode perbandingan
-- Validasi `sun.sun`, provider fallback, dan motion
-- Catat perbedaan provider selama masa evaluasi
+- Validasi PirateWeather dan BMKG terhadap kondisi lapangan
+- Validasi `sun.sun`, policy unavailable, dan motion
+- Catat perbedaan data selama evaluasi
 
 ### Fase 4: Outdoor dan common areas
 
@@ -832,19 +832,19 @@ Versi pertama diterima ketika:
 - Generate YAML
 - Backup dan deploy
 
-### Fase 7: Penghentian provider lama
+### Fase 7: Evaluasi provider operasional
 
-- Evaluasi hasil perbandingan provider
-- Tetapkan Open-Meteo sebagai sumber operasional utama jika hasil lapangan memadai
+- Evaluasi akurasi dan ketersediaan PirateWeather di lapangan
+- Pertahankan PirateWeather sebagai sumber operasional selama memenuhi kebutuhan produksi
 - Pertahankan BMKG sebagai sumber lokal dan peringatan
-- Hapus ketergantungan PirateWeather dari konfigurasi produksi
+- Ganti provider hanya melalui entity normalisasi jika keputusan operasional berubah
 - Pastikan automation area hanya membaca entity normalisasi
 
 ## 27. Keputusan peningkatan dari konsep awal
 
 PRD ini menambahkan beberapa proteksi terhadap konsep awal:
 
-1. Arsitektur target menggunakan Open-Meteo sebagai sumber operasional utama, BMKG sebagai sumber lokal dan peringatan, serta `sun.sun` sebagai sumber keputusan siang atau malam.
+1. Arsitektur menggunakan PirateWeather sebagai sumber operasional, BMKG sebagai sumber lokal dan peringatan, serta `sun.sun` sebagai sumber keputusan siang atau malam.
 2. Sunset dan sunrise memakai confirmation delay agar lampu tidak berubah terlalu cepat.
 3. Outdoor dan security lighting dipisahkan dari koridor indoor pada pagi hari.
 4. Gang lampu memiliki priority agar staged ON dan staged OFF konsisten.
@@ -852,7 +852,7 @@ PRD ini menambahkan beberapa proteksi terhadap konsep awal:
 6. Related area memakai reference count agar koridor tidak mati ketika masih mendukung overtime lain.
 7. Sensor failure memiliki fallback dan alert.
 8. Semua manual override memiliki expiry agar tidak tertinggal permanen.
-9. PirateWeather hanya dipertahankan selama masa perbandingan dan dapat dihentikan tanpa mengubah area policy.
+9. Provider cuaca dapat diganti tanpa mengubah area policy karena automation membaca entity normalisasi.
 10. BMKG wajib ditampilkan dengan atribusi sumber sesuai ketentuan API resminya.
 
 ## 28. Hal yang perlu dikonfirmasi sebelum implementasi
