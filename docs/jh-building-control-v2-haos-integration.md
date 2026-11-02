@@ -31,7 +31,7 @@ npm ci
 npm run build:haos
 ```
 
-Hasil deployment berada di `frontend/dist-haos/` dan mencakup frontend React, konfigurasi panel, panduan ini, serta delapan package berikut. Edit backend hanya di `packages/`; file pada `dist-haos/config/packages/` adalah salinan otomatis:
+Hasil deployment berada di `frontend/dist-haos/` dan mencakup frontend React, konfigurasi panel, panduan ini, serta sembilan package berikut. Edit backend hanya di `packages/`; file pada `dist-haos/config/packages/` adalah salinan otomatis:
 
 - `mws_environment.yaml`
 - `it_room_smart_control.yaml`
@@ -41,6 +41,16 @@ Hasil deployment berada di `frontend/dist-haos/` dan mencakup frontend React, ko
 - `room_user_actions_v2.yaml`
 - `noc_actions_v2.yaml`
 - `school_schedule_global.yaml`
+- `special_schedule_v1.yaml`
+
+## Persistensi dan reset setting room
+
+- Deploy `it_room_smart_control.yaml`, `makerspace_smart_lamp.yaml`, dan `room_timer_controls_v2.yaml` bersama-sama. Penghapusan `initial` membuat helper menyimpan nilai terakhir saat restart.
+- Pada pemasangan pertama, setting operasional diinisialisasi ke default. Setelah itu reset berjalan pukul **00.05 waktu lokal Home Assistant**, atau saat startup jika waktu reset terlewat selama offline.
+- Default: Smart Control IT Room/Makerspace dan Makerspace lamp auto-off ON; Observer Mode dan IT Manual Hold OFF. Threshold cahaya kembali 25/8/80; timer IT idle/vacancy/overtime/manual lock/confirmation kembali 15/60/30/60/3 menit; Makerspace lamp auto-off 120 menit.
+- Force Close, Vacation Mode, jadwal, allowlist, approval policy, proteksi AC, dan overtime/Special Schedule aktif tidak direset. Ini bukan factory reset seluruh instalasi.
+- Gunakan toggle Smart Control di dashboard untuk pause. Disable automation langsung di HA bukan setting harian yang didukung; automation safety/recovery tetap aktif setelah restart.
+- Uji saat maintenance: ubah Smart Control ke OFF dan timer ke nilai lain, restart pada hari yang sama, pastikan nilainya bertahan. Lewati 00.05 dan pastikan default pulih. Uji juga HA offline melewati 00.05 lalu startup, dan restart kedua setelah catch-up untuk memastikan reset tidak terulang.
 
 ## 2. Backup HAOS
 
@@ -99,6 +109,7 @@ Routing dashboard:
 - HA Admin/Owner masuk ke dashboard NOC/Admin.
 - User dalam allowlist NOC masuk ke dashboard NOC/Admin.
 - User dalam tepat satu allowlist room masuk ke dashboard room tersebut.
+- Kontrol AC Room User tidak memanggil `mqtt.publish` langsung karena action itu khusus Admin. `script.mws_room_user_it_ac` memvalidasi user lalu mengirim request internal; automation executor memverifikasi ulang originating `context.user_id`, allowlist, jam sekolah, Force Close, holiday, dan cooldown sebelum menjalankan script IR dalam system context.
 - User tanpa assignment atau dengan assignment ambigu mendapatkan `Dashboard not assigned`.
 
 Frontend hanya menentukan tampilan. Script backend tetap wajib memeriksa authorization sebelum menjalankan physical action.
@@ -134,6 +145,24 @@ Setelah memperbarui panel:
 3. Hard refresh browser dengan `Ctrl + Shift + R`.
 4. Tutup dan buka kembali panel pada Companion App. Gunakan reload frontend jika bundle lama masih tampil.
 
+### Prototype dashboard launcher Lovelace
+
+Custom panel tidak muncul sebagai pilihan default pada **Settings > Dashboards** karena `panel_custom` bukan dashboard Lovelace. Prototype opsional ini membuat dashboard Lovelace native dengan satu tombol menuju `/mws-building`.
+
+1. Salin:
+
+   ```text
+   frontend/dist-haos/config/dashboards/mws_launcher.yaml
+   -> /config/dashboards/mws_launcher.yaml
+   ```
+
+2. Merge isi `frontend/dist-haos/lovelace_launcher.yaml` ke `/config/configuration.yaml`. Jika sudah ada blok `lovelace:`, tambahkan hanya entry `mws-launcher` di bawah `dashboards:`. Jangan membuat key `lovelace:` kedua.
+3. Jalankan **Check configuration**, lalu restart jika valid.
+4. Buka **Settings > Dashboards**. Dashboard **MWS Smart Building** sekarang dapat dipilih sebagai default global atau per-user.
+5. Uji tombol **Open room operations**. Tombol harus membuka `/mws-building` dalam sesi Home Assistant yang sama.
+
+Launcher tidak melakukan auto-redirect. Satu tap dipertahankan agar pengguna tetap dapat kembali ke dashboard dan Settings Home Assistant jika custom panel sedang bermasalah. Hapus entry `mws-launcher` dan file `/config/dashboards/mws_launcher.yaml` untuk rollback.
+
 ## 6. Verifikasi pertama
 
 Mulai dengan pemeriksaan read-only:
@@ -155,7 +184,78 @@ Setelah read-only pass, uji write secara berurutan:
 5. Pastikan hasil keputusan tampil pada dashboard room user.
 6. Uji Force Close dan Resume hanya pada maintenance window.
 
-Lanjutkan dengan [`V2_TEST_CHECKLIST.md`](V2_TEST_CHECKLIST.md), termasuk desktop, mobile, Companion App, keyboard, failure state, dan authorization.
+Lanjutkan dengan [`V2_TEST_CHECKLIST.md`](V2_TEST_CHECKLIST.md), termasuk desktop, mobile, Companion App, keyboard, failure state, authorization, dan Special Schedule.
+
+## 7. Operasikan Special Schedule
+
+Special Schedule saat ini menggunakan satu slot global untuk IT Room dan Makerspace. Membuat schedule baru mengganti schedule yang sedang aktif dan menjalankan hard shutdown pada area lama sebelum konfigurasi baru diterapkan.
+
+Jalankan `script.mws_set_special_schedule` dari **Developer Tools -> Actions** menggunakan user yang ID-nya tercantum dalam `input_text.mws_noc_user_ids`.
+
+Contoh Saturday Duty manual-first:
+
+```yaml
+action: script.mws_set_special_schedule
+data:
+  kind: SATURDAY_DUTY
+  start_at: "2026-10-24 07:00:00"
+  end_at: "2026-10-24 12:00:00"
+  it_room: true
+  makerspace: true
+```
+
+Contoh Saturday Event:
+
+```yaml
+action: script.mws_set_special_schedule
+data:
+  kind: SATURDAY_EVENT
+  start_at: "2026-10-31 08:00:00"
+  end_at: "2026-10-31 15:00:00"
+  it_room: false
+  makerspace: true
+```
+
+Contoh Overnight Camp lintas tanggal:
+
+```yaml
+action: script.mws_set_special_schedule
+data:
+  kind: OVERNIGHT_CAMP
+  start_at: "2026-11-07 16:00:00"
+  end_at: "2026-11-08 08:00:00"
+  it_room: true
+  makerspace: true
+```
+
+Perilaku yang harus diverifikasi:
+
+- `SATURDAY_DUTY` membuka kontrol manual area terpilih tanpa auto-on perangkat ruangan.
+- `SATURDAY_EVENT` dan `OVERNIGHT_CAMP` menjalankan policy otomatis area terpilih ketika `start_at` tercapai.
+- Holiday boleh dioverride hanya untuk area yang tercantum dalam schedule aktif.
+- `input_boolean.school_force_closed` selalu menang dan menjalankan hard shutdown.
+- Saat `end_at`, semua area terpilih menjalankan hard shutdown, jenis schedule kembali ke `None`, dan target area dihapus.
+- Restart Home Assistant mempertahankan schedule yang masih valid. Schedule kedaluwarsa dibersihkan dan area target dimatikan saat recovery.
+- Schedule tidak berulang karena `start_at` dan `end_at` menyimpan tanggal lengkap.
+
+Untuk membatalkan lebih awal, jalankan:
+
+```yaml
+action: script.mws_clear_special_schedule
+```
+
+Pembatalan hanya dapat dijalankan user NOC yang diizinkan dan selalu mematikan area target sebelum membersihkan schedule.
+
+Entity utama untuk verifikasi:
+
+- `binary_sensor.school_special_active`
+- `input_select.mws_special_kind`
+- `input_datetime.mws_special_start`
+- `input_datetime.mws_special_end`
+- `input_boolean.mws_special_it_room`
+- `input_boolean.mws_special_makerspace`
+- `sensor.it_room_operating_mode`
+- `sensor.makerspace_operating_mode`
 
 ## Rollback
 

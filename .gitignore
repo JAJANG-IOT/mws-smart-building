@@ -29,6 +29,15 @@ Thumbs.db
 *~
 .vscode/
 .idea/
+.zed/
+
+# Local review material and Windows reserved-name artifacts
+screenshoot/
+NUL
+
+# Generated document exports; the Markdown in docs/ is the source
+docs/*.pdf
+docs/*.docx
 
 # Python/cache artifacts
 __pycache__/

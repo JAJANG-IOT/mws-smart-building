@@ -14,7 +14,7 @@ V2 RC1 is the frozen UI baseline intended for real HAOS use while final function
 Recommended HAOS cache key:
 
 ```yaml
-module_url: /local/mws-building/mws-building-panel.js?v=20261016-reactfull
+module_url: /local/mws-building/mws-building-panel.js?v=20261031-mobile-nav1
 ```
 
 ## What V2 includes

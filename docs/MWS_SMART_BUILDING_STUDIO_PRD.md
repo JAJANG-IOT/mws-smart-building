@@ -2,11 +2,11 @@
 
 ## MWS Smart Building Studio
 
-**Status:** Draft untuk validasi operasional  
-**Versi:** 0.3  
-**Tanggal:** 6 Oktober 2026  
-**Cakupan awal:** Gedung TK, SD, dan SMP  
-**Platform otomasi:** Home Assistant OS  
+**Status:** Validasi operasional aktif
+**Versi:** 0.5
+**Tanggal:** 30 Oktober 2026
+**Cakupan awal:** Gedung TK, SD, dan SMP
+**Platform otomasi:** Home Assistant OS
 **Aplikasi:** Webapp lokal untuk dashboard operasional dan configuration builder
 
 ## 1. Ringkasan
@@ -26,8 +26,8 @@ Sistem mencakup:
 - Perangkat lampu dan AC
 - Human presence sensor
 - Informasi matahari, cuaca, dan intensitas cahaya jika sensor tersedia
-- Jadwal sekolah dan hari libur
-- Pengajuan serta persetujuan overtime
+- Jadwal sekolah, hari libur, piket, acara Sabtu, dan camp menginap
+- Overtime dengan approval policy yang dapat ditentukan per area
 
 ## 2. Tujuan produk
 
@@ -37,7 +37,7 @@ Sistem mencakup:
 4. Menyalakan lampu berdasarkan kebutuhan cahaya, cuaca, presence, kategori area, dan jadwal.
 5. Menjalankan AC sebelum sekolah dimulai agar ruangan siap digunakan.
 6. Menjaga lampu koridor dan outdoor tetap aman pada malam hari, termasuk setelah jam kerja dan pada hari libur.
-7. Mematikan perangkat ruangan di luar jam operasional kecuali terdapat overtime yang disetujui.
+7. Mematikan perangkat ruangan di luar jam operasional kecuali terdapat overtime atau Special Schedule yang valid.
 8. Menyediakan logic bertahap untuk area yang memiliki lebih dari satu gang atau kelompok lampu.
 
 ## 3. Bukan tujuan versi pertama
@@ -66,9 +66,14 @@ Versi pertama tidak mencakup:
 | Gang | Kelompok lampu independen dalam satu area |
 | Presence | Indikasi keberadaan manusia, bukan sekadar gerakan |
 | School Hours | Jam sekolah reguler, pukul 07.00 sampai 16.00 pada hari operasional |
-| AC Pre-cooling | Periode AC menyala 30 menit sebelum sekolah, mulai pukul 06.30 |
-| Overtime | Perpanjangan akses area setelah jam reguler yang telah disetujui Admin |
-| Related Area | Area pendukung yang dibutuhkan oleh area lain, misalnya koridor dan pintu masuk saat overtime |
+| Dawn Access | Fase sejak fajar ketika staf berizin dapat mengontrol perangkat secara manual sebelum School Hours |
+| AC Pre-cooling | Periode AC menyala 30 menit sebelum sekolah atau acara otomatis dimulai |
+| Overtime | Perpanjangan akses area setelah jam reguler berdasarkan approval policy area |
+| Special Schedule | Jadwal bertanggal dan sekali pakai untuk piket, acara Sabtu, camp, atau Early Close |
+| Saturday Duty | Piket Sabtu dengan kontrol manual, proteksi keselamatan, dan auto-off |
+| Saturday Event | Acara Sabtu dengan automation yang hanya berlaku pada area dan waktu terpilih |
+| Overnight Camp | Acara menginap yang dapat melintasi tengah malam dan memakai overnight policy |
+| Related Area | Area pendukung yang dibutuhkan oleh area lain, misalnya koridor dan pintu masuk saat overtime atau acara |
 | Security Lighting | Lampu yang tetap aktif untuk keamanan walaupun gedung tutup |
 
 ## 5. Struktur lokasi
@@ -136,8 +141,10 @@ Area User dapat:
 - Melihat status area yang ditugaskan
 - Melihat status lampu, AC, presence, automation, timer, dan overtime
 - Mengontrol perangkat yang terdapat dalam allowlist area
-- Mengajukan overtime
-- Melihat status pengajuan overtime
+- Mengirim perintah AC ON/OFF untuk assigned IT Room hanya selama jam sekolah reguler, setelah backend memvalidasi user, schedule, Force Close, holiday, dan proteksi kompresor
+- Melihat countdown Minimum ON atau Minimum OFF saat kontrol AC masih dikunci
+- Mengajukan overtime atau mengaktifkannya langsung jika area memakai policy `auto_approve`
+- Melihat status dan waktu selesai overtime
 
 Area User tidak dapat:
 
@@ -158,8 +165,8 @@ Admin dapat:
 - Mengakses dashboard semua gedung dan area
 - Membuka tampilan area yang sama seperti Area User
 - Mengontrol semua perangkat yang dikelola sistem
-- Menyetujui atau menolak overtime
-- Mengubah jadwal dan hari operasional
+- Menyetujui atau menolak overtime pada area yang memerlukan approval
+- Mengubah jadwal, hari operasional, dan Special Schedule
 - Mengubah timer dan parameter automation
 - Menentukan policy area
 - Memetakan sensor dan perangkat
@@ -170,6 +177,8 @@ Admin dapat:
 
 Semua izin harus diperiksa di backend. Menyembunyikan tombol pada frontend tidak dianggap sebagai pengamanan.
 
+Action perangkat yang menggunakan service khusus Admin, seperti `mqtt.publish`, tidak boleh diberikan langsung kepada Area User. Script Area User harus memvalidasi caller dan menerbitkan request internal dengan action tetap. Automation executor wajib memverifikasi ulang `context.user_id`, claimed requester ID, assigned-area allowlist, jam sekolah reguler, Force Close, holiday, dan guard perangkat sebelum menjalankan action khusus Admin dalam system context. Event tanpa originating user context atau dengan requester ID yang tidak cocok harus ditolak. Implementasi IT Room menggunakan event internal `mws_room_user_it_ac_requested` dan automation executor khusus; topic serta payload MQTT tetap ditentukan backend dan tidak diterima dari browser.
+
 ## 7. Jadwal dasar
 
 Konfigurasi awal:
@@ -179,7 +188,7 @@ Konfigurasi awal:
 | School start | 07.00 |
 | School end | 16.00 |
 | AC pre-cooling start | 06.30 |
-| Regular AC end | 16.00, atau akhir overtime jika disetujui |
+| Regular AC end | 16.00, atau akhir overtime yang valid |
 
 Semua gedung menggunakan jadwal dasar yang sama. Jadwal harus dapat diubah oleh Admin tanpa mengubah source code.
 
@@ -188,11 +197,58 @@ Sistem harus mendukung:
 - Jadwal bersama untuk TK, SD, dan SMP
 - Override per gedung bila kebutuhan operasional berubah di masa depan
 - Hari sekolah reguler
-- Saturday School
+- Dawn Access sejak fajar
 - Holiday calendar
-- Early Close
+- Saturday Duty sekali pakai
+- Saturday Event sekali pakai
+- Overnight Camp yang dapat melintasi tengah malam
+- Early Close sekali pakai
 - Force Close
 - Overtime per area
+
+### 7.1 Fase hari sekolah reguler
+
+| Fase | Pemicu awal | Perilaku |
+|---|---|---|
+| Night policy | Senja | Outdoor dan security lighting aktif sesuai mapping, koridor memakai grup malam |
+| Dawn Access | Fajar dari `sun.sun` | Lampu outdoor malam dilepas sesuai sunrise policy dan staf berizin dapat kontrol manual |
+| Pre-cooling | 06.30 | AC area terjadwal mulai pre-cooling |
+| School Hours | 07.00 | Automation sekolah reguler aktif |
+| Regular Close | 16.00 | Area tanpa overtime menjalankan staged shutdown |
+| Overtime | Setelah 16.00 jika valid | Area dan related area tetap aktif sampai request terakhir selesai |
+
+Dawn Access bukan School Hours. Fase ini tidak membuka automation penuh, tetapi mengizinkan kontrol manual yang aman bagi staf berizin. Pre-cooling juga tidak mengubah status gedung menjadi School Hours.
+
+### 7.2 Special Schedule
+
+Special Schedule menggunakan `start_at` dan `end_at` bertanggal lengkap. Schedule otomatis kedaluwarsa setelah `end_at`, tidak berulang pada minggu berikutnya, dan harus dipulihkan jika Home Assistant restart saat schedule masih valid.
+
+| Jenis | Auto-on | Manual control | Auto-off | Dapat lintas tengah malam |
+|---|---|---|---|---|
+| `SATURDAY_DUTY` | Tidak untuk perangkat ruangan | Ya, untuk pengguna berizin | Wajib | Tidak secara default |
+| `SATURDAY_EVENT` | Ya, sesuai area policy | Ya, untuk pengguna berizin | Wajib | Opsional |
+| `OVERNIGHT_CAMP` | Ya, sesuai overnight policy | Ya, untuk pengguna berizin | Wajib | Ya |
+| `EARLY_CLOSE` | Tidak relevan | Mengikuti jadwal reguler | Wajib pada waktu tutup | Tidak |
+
+`SATURDAY_DUTY` bersifat manual-first, bukan automation-off. Authorization, vacancy confirmation, maximum runtime, security lighting, recovery setelah restart, dan shutdown pada waktu selesai tetap berjalan.
+
+`SATURDAY_EVENT` mengaktifkan automation hanya untuk activity area dan related area yang dipilih. Pre-cooling dapat dimulai sebelum acara berdasarkan parameter schedule.
+
+`OVERNIGHT_CAMP` membedakan activity area, sleeping area, dan related area. Koridor, toilet, entrance, serta outdoor menggunakan night atau safety policy. Lampu utama area tidur tidak boleh diasumsikan menyala sepanjang malam.
+
+### 7.3 Prioritas schedule efektif
+
+Urutan evaluasi schedule:
+
+1. Proteksi keselamatan dan emergency rule.
+2. Force Close.
+3. Special Schedule aktif, termasuk Overnight Camp.
+4. Overtime yang valid.
+5. Early Close.
+6. Jadwal reguler.
+7. Holiday atau Closed.
+
+Force Close mengalahkan kegiatan biasa, tetapi tidak mematikan perangkat emergency atau security essential. Special Schedule dapat membuka area pada hari libur hanya untuk area dan related area yang tercantum.
 
 ## 8. Sumber keputusan pencahayaan
 
@@ -321,20 +377,31 @@ Ketika kondisi CLOUDY terkonfirmasi:
 
 Ketika kondisi BRIGHT:
 
-- Lampu non-security dimatikan jika tidak dibutuhkan
-- Presence dapat menyalakan gang minimum jika policy area mengizinkan
+- Lampu non-security yang dinyalakan automation dimatikan setelah BRIGHT terkonfirmasi
+- Presence tidak menyalakan lampu pada BRIGHT kecuali policy area secara eksplisit mengizinkan gang minimum
+- Lampu yang dinyalakan manual tidak langsung dibatalkan hanya karena kondisi menjadi BRIGHT
 - Ketika presence hilang melewati vacancy timeout, gang dimatikan bertahap
+- Security lighting tetap mengikuti safety dan night policy
 
-### 10.5 Pagi sebelum cukup terang
+### 10.5 Dawn Access dan pagi sebelum cukup terang
+
+Saat fajar terdeteksi:
+
+- Sistem memasuki Dawn Access, bukan School Hours
+- Staf berizin dapat menjalankan kontrol manual yang aman
+- Outdoor night lighting dimatikan setelah sunrise release terpenuhi
+- Indoor dan koridor yang dipetakan dapat tetap menyala otomatis selama kondisi DARK atau CLOUDY sesuai policy
+- Ketika BRIGHT terkonfirmasi, lampu yang dinyalakan automation dimatikan
+- Lampu manual dipertahankan selama masih diperlukan, kemudian dimatikan oleh vacancy atau schedule end
 
 Untuk koridor indoor pada pagi hari:
 
 - Lampu tidak harus menyala penuh hanya karena matahari belum terang
-- Jika tidak ada presence, lampu non-security tetap mati
+- Jika tidak ada presence, lampu non-security tetap mati kecuali policy area tidak membutuhkan presence
 - Jika presence terdeteksi, nyalakan gang minimum atau jumlah gang sesuai tingkat kegelapan
 - Outdoor dan security lighting tetap mengikuti night policy sampai sunrise release terpenuhi
 
-Pemisahan ini mencegah seluruh koridor menyala tanpa kebutuhan pada pagi hari, tetapi tidak mengurangi pencahayaan keamanan outdoor.
+Pemisahan ini memungkinkan aktivitas staf sejak fajar tanpa menganggap sekolah sudah buka dan tanpa menyalakan seluruh koridor.
 
 ## 11. Policy lampu ruangan
 
@@ -344,8 +411,9 @@ Policy ini berlaku untuk Staff Room dan Class Room.
 
 - NIGHT atau DARK dengan presence: semua gang yang diperlukan menyala
 - CLOUDY dengan presence: satu gang atau setengah gang menyala
-- BRIGHT dengan presence: lampu tetap mati kecuali lux berada di bawah ambang kenyamanan
-- Tidak ada presence: lampu dimatikan setelah vacancy timeout
+- BRIGHT dengan presence: automation tidak menyalakan lampu kecuali lux berada di bawah ambang kenyamanan
+- Manual ON pada BRIGHT dapat dipertahankan selama presence aktif atau manual lock belum kedaluwarsa
+- Tidak ada presence: lampu dimatikan setelah vacancy timeout dan pemeriksaan ulang
 
 **Pengecualian commissioning Makerspace:** selama sensor presence dan illuminance lokal belum tersedia, `BRIGHT` dan `CLOUDY` mematikan kedua lampu otomatis. `DARK` terkonfirmasi menyalakan kedua lampu selama School Hours atau Overtime. Manual ON pada `BRIGHT` atau `CLOUDY` berlaku 60 menit. Prediksi hujan satu jam ke depan hanya menjadi informasi dan tidak menyalakan lampu secara langsung.
 
@@ -355,17 +423,31 @@ Policy ini berlaku untuk Staff Room dan Class Room.
 
 - Lampu ruangan tetap mati
 - Presence saja tidak boleh membuka akses automation reguler
-- Manual control Area User ditolak, kecuali terdapat overtime yang disetujui
+- Manual control Area User ditolak, kecuali terdapat overtime atau Special Schedule yang valid
 - Admin tetap dapat menjalankan kontrol manual dengan konfirmasi
 
 ### 11.3 Overtime
 
-Jika overtime disetujui:
+Jika overtime aktif berdasarkan approval policy area:
 
 - Area kembali menggunakan presence dan lighting policy sampai waktu overtime berakhir
 - Related area masuk support mode sesuai kebutuhan
 - Lampu ruangan tidak harus menyala jika tidak ada presence
 - Ketika overtime berakhir, perangkat kembali mengikuti schedule
+
+### 11.4 Saturday Duty
+
+- Automation tidak menyalakan lampu ruangan secara otomatis
+- Pengguna berizin dapat menyalakan lampu secara manual
+- Vacancy confirmation dapat mematikan perangkat lebih awal ketika area kosong
+- Schedule end wajib mematikan semua lampu non-security
+
+### 11.5 Saturday Event dan Overnight Camp
+
+- Saturday Event menggunakan policy ruangan normal pada activity area yang dipilih
+- Overnight Camp menggunakan activity, sleeping, dan related-area policy
+- Sleeping area tidak menyalakan seluruh lampu utama sepanjang malam
+- Schedule end menjalankan staged shutdown dan mengembalikan area ke policy waktu aktual
 
 ## 12. Gang lampu dan staged control
 
@@ -415,8 +497,13 @@ Jika presence kembali saat proses berlangsung, proses mati dibatalkan dan policy
 
 ### 13.2 Hari libur dan hari non-operasional
 
-- AC tidak menjalankan pre-cooling
-- AC tetap mati kecuali Admin memberikan override atau overtime aktif
+- AC tidak menjalankan pre-cooling reguler
+- AC tetap mati kecuali Admin memberikan override, overtime aktif, atau Special Schedule otomatis yang mencantumkan area tersebut
+- Saturday Duty tidak menyalakan AC otomatis; kontrol manual di luar jam sekolah reguler hanya tersedia bagi Admin
+- Room User hanya dapat mengirim perintah AC ON maupun OFF selama `binary_sensor.school_regular_hours_open` aktif, tetap mengikuti assigned area, Force Close, holiday guard, dan proteksi kompresor. Overtime dan Special Schedule tidak membuka kontrol manual Room User; automation AC tetap mengikuti policy masing-masing
+- Admin dapat mengirim perintah AC di luar jam sekolah selama guard penutupan dan proteksi kompresor mengizinkan
+- Perintah AC menggunakan IR satu arah. `input_boolean.it_room_ac_expected_state` mencatat command state terakhir, bukan konfirmasi bahwa AC fisik benar-benar berubah
+- Saturday Event dan Overnight Camp dapat menjalankan pre-cooling berdasarkan `start_at` dan `precool_minutes`
 
 ### 13.3 Overtime
 
@@ -431,8 +518,10 @@ Jika overtime disetujui:
 
 Policy AC harus mendukung:
 
-- Minimum ON duration
-- Minimum OFF duration
+- Minimum ON duration sebelum perintah OFF normal diizinkan
+- Minimum OFF duration sebelum perintah ON diizinkan
+- Countdown waktu tunggu pada kontrol Room User, dibaca dari timer Home Assistant dan diperbarui setiap detik saat timer aktif
+- Tombol AC dikunci selama timer terkait aktif dan kembali tersedia setelah timer selesai
 - Batas maksimum runtime
 - Status unavailable
 - Manual override dengan expiry
@@ -485,11 +574,19 @@ Area User mengirim:
 - Waktu selesai yang diminta
 - Alasan
 
-User tidak dapat mengirim area ID atau entity ID bebas.
+User tidak dapat mengirim area ID atau entity ID bebas. Backend memetakan assignment pengguna ke area dan protected action yang diizinkan.
 
-### 15.2 Persetujuan
+### 15.2 Approval policy
 
-Admin melihat:
+Setiap area memilih salah satu policy:
+
+- `auto_approve`: request valid langsung aktif tanpa konfirmasi Admin
+- `admin_approval`: request menunggu keputusan Admin
+- `disabled`: area tidak menerima overtime
+
+`auto_approve` wajib memiliki batas durasi, batas waktu selesai, authorization backend, dan audit trail. Area berisiko tinggi dapat menggunakan `admin_approval`.
+
+Untuk request yang menunggu approval, Admin melihat:
 
 - Gedung
 - Lantai
@@ -501,9 +598,9 @@ Admin melihat:
 
 Admin dapat approve atau reject.
 
-### 15.3 Dampak approval
+### 15.3 Dampak aktivasi
 
-Ketika disetujui:
+Ketika request aktif melalui auto-approve atau persetujuan Admin:
 
 - Policy ruangan tetap aktif sampai overtime selesai
 - AC dapat mengikuti overtime policy
@@ -519,13 +616,14 @@ Urutan prioritas global:
 1. Proteksi keselamatan dan emergency rule
 2. Force Close
 3. Perangkat yang ditandai sebagai security lighting
-4. Holiday dan operational calendar
-5. Jadwal gedung
-6. Overtime yang valid
-7. Admin override yang belum kedaluwarsa
-8. Area policy
-9. Presence dan vacancy timer
-10. Preferensi Area User yang diizinkan
+4. Special Schedule aktif
+5. Holiday dan operational calendar
+6. Jadwal gedung
+7. Overtime yang valid
+8. Admin override yang belum kedaluwarsa
+9. Area policy
+10. Presence dan vacancy timer
+11. Preferensi Area User yang diizinkan
 
 Force Close tidak boleh mematikan perangkat yang diklasifikasikan sebagai emergency atau security essential kecuali konfigurasi area secara eksplisit mengizinkannya.
 
@@ -540,8 +638,10 @@ Dashboard menampilkan:
 - Kondisi cahaya
 - Status cuaca yang relevan
 - Lampu per gang
-- Status AC
+- Status AC sebagai command state terakhir, dengan label yang menjelaskan bahwa tidak tersedia physical feedback
 - Timer aktif
+- Countdown AC dengan bahasa sederhana, misalnya `Wait 2:35 before turning AC off.`
+- Alasan kontrol AC dikunci saat Force Close, holiday, di luar jam sekolah, request sedang dikirim, atau cooldown aktif
 - Status automation
 - Status overtime
 - Tombol kontrol yang diizinkan
@@ -635,7 +735,10 @@ sensors:
 policies:
   lighting: staff-room-presence-schedule
   air_conditioning: room-ac-precooling-overtime
-  overtime: true
+  overtime:
+    mode: auto_approve
+    maximum_duration_minutes: 240
+    latest_end_time: "22:00"
 
 schedule:
   school_start: "07:00"
@@ -652,6 +755,76 @@ related_areas:
   - smp-main-entrance
 ```
 
+### 20.1 Model Special Schedule
+
+```yaml
+id: smp-camp-2026-10-24
+kind: OVERNIGHT_CAMP
+title: Camp Siswa SMP
+start_at: "2026-10-24T16:00:00+07:00"
+end_at: "2026-10-25T08:00:00+07:00"
+
+activity_areas:
+  - smp-hall
+
+sleeping_areas:
+  - smp-classroom-01
+  - smp-classroom-02
+
+related_areas:
+  - smp-floor-1-corridor
+  - smp-toilet-floor-1
+  - smp-main-entrance
+  - smp-outdoor
+
+precool_minutes: 30
+auto_shutdown: true
+```
+
+`auto_shutdown` wajib untuk semua Special Schedule dan tidak dapat dinonaktifkan oleh Area User. `start_at` dan `end_at` disimpan sebagai timestamp agar schedule dapat direkonstruksi setelah restart dan dapat melintasi tengah malam.
+
+### 20.2 Flow schedule dan pencahayaan pagi
+
+```mermaid
+flowchart TD
+    Night[Night policy] --> Dawn{Fajar dari sun.sun}
+    Dawn --> Access[Dawn Access]
+    Access --> Manual[Kontrol manual staf berizin]
+    Access --> Light{Light environment}
+    Light -->|DARK| On[Nyalakan grup yang dipetakan]
+    Light -->|CLOUDY| Partial[Nyalakan grup sesuai cloudy policy]
+    Light -->|BRIGHT terkonfirmasi| Off[Matikan lampu milik automation]
+    Light -->|UNKNOWN| Hold[Pertahankan state aman dan buat alert]
+    Access --> Precool{06.30 dan hari valid?}
+    Precool -->|Ya| AC[Mulai pre-cooling]
+    Precool -->|Tidak| Wait[Tunggu School Hours]
+    AC --> School[School Hours 07.00]
+    Wait --> School
+```
+
+### 20.3 Flow Special Schedule
+
+```mermaid
+flowchart TD
+    Create[Admin membuat schedule] --> Validate{Validasi waktu, area, dan policy}
+    Validate -->|Gagal| Reject[Tolak dengan alasan]
+    Validate -->|Lulus| Persist[Simpan timestamp dan audit]
+    Persist --> Start{start_at tercapai?}
+    Start -->|Belum| Wait[Tunggu]
+    Wait --> Start
+    Start -->|Ya| Type{Jenis schedule}
+    Type -->|Saturday Duty| ManualOnly[Manual-first dan proteksi auto-off]
+    Type -->|Saturday Event| Event[Automation activity dan related area]
+    Type -->|Overnight Camp| Camp[Activity, sleeping, dan night safety policy]
+    ManualOnly --> End{end_at tercapai?}
+    Event --> End
+    Camp --> End
+    End -->|Belum| Recover[Pulihkan dari timestamp setelah restart]
+    Recover --> End
+    End -->|Ya| Shutdown[Staged shutdown]
+    Shutdown --> Expire[Expire dan kembali ke policy waktu aktual]
+```
+
 ## 21. Validasi konfigurasi
 
 Builder harus menolak atau memperingatkan kondisi berikut:
@@ -663,7 +836,12 @@ Builder harus menolak atau memperingatkan kondisi berikut:
 - Gang tidak memiliki priority unik
 - Vacancy timeout nol atau negatif
 - AC start lebih lambat daripada AC end tanpa overnight flag
-- Overtime aktif tanpa approval workflow
+- Overtime `auto_approve` tanpa maximum duration atau latest end time
+- Overtime menggunakan mode selain `auto_approve`, `admin_approval`, atau `disabled`
+- Special Schedule tidak memiliki `start_at`, `end_at`, jenis, atau area yang valid
+- `end_at` tidak berada setelah `start_at`
+- Saturday Duty mencoba mengaktifkan auto-on perangkat ruangan
+- Overnight Camp tidak memetakan related area keselamatan yang diperlukan
 - Related area mengarah ke area yang tidak ada
 - Area User mendapat action di luar allowlist
 - Security lighting tidak memiliki fallback saat sensor gagal
@@ -708,7 +886,12 @@ Builder harus menolak atau memperingatkan kondisi berikut:
 
 - Automation harus menghitung ulang state setelah startup
 - Timer penting harus dipulihkan atau dihitung dari timestamp
+- Dashboard membaca atribut `finishes_at` atau `remaining` dari timer Home Assistant untuk menampilkan countdown. React tidak menentukan keputusan izin dan tidak menjadi sumber kebenaran timer
+- Overtime dan Special Schedule yang belum berakhir harus tetap aktif
+- Schedule yang sudah melewati `end_at` harus di-expire dan menjalankan recovery shutdown
 - Perangkat tidak boleh bergantung pada state React
+- Setting operasional room (Smart Control, Observer Mode, Manual Hold, threshold cahaya, dan durasi timer konfigurabel) dipulihkan saat restart di hari yang sama. Setiap pukul 00.05 waktu lokal HA, Smart Control dan lamp auto-off kembali ON, Observer Mode dan Manual Hold kembali OFF, serta angka konfigurasi kembali ke default package. Startup menjalankan catch-up jika batas reset terlewat saat HA offline. Instalasi pertama menginisialisasi default tersebut.
+- Reset setting harian tidak mengubah Force Close, Vacation Mode, assigned-area allowlist, jadwal, approval policy, proteksi kompresor, state AC, atau overtime/Special Schedule yang masih valid. Automation HA internal tetap menggunakan `initial_state: true` untuk menjaga safety dan recovery; pause operasional dilakukan melalui helper Smart Control, bukan menonaktifkan automation safety.
 
 ### Network atau webapp offline
 
@@ -728,11 +911,15 @@ Sistem mencatat minimal:
 - Outlook BMKG
 - Status ketersediaan provider
 - Presence
-- Jadwal atau overtime
+- Jadwal, Special Schedule, atau overtime
+- ID, jenis, waktu mulai, dan waktu selesai Special Schedule
+- Approval mode dan status overtime
 - Action yang dijalankan
 - Alasan keputusan
 - Sumber manual action
 - User yang melakukan action sensitif
+- Requested action dan hasil revalidasi executor untuk kontrol yang memakai service khusus Admin
+- Waktu command AC terakhir dan expected state; catatan audit tidak boleh menyatakan keberhasilan fisik tanpa feedback perangkat
 - Hasil deployment
 
 Contoh alasan:
@@ -767,23 +954,39 @@ Versi pertama diterima ketika:
 4. Area User tidak dapat mengubah timer, policy, mapping, atau jadwal.
 5. Lampu Building Area menjalankan night policy setelah sunset dan pada hari libur.
 6. Security lighting tidak mati hanya karena jam sekolah berakhir.
-7. Lampu ruangan mati di luar jam operasional tanpa overtime.
-8. AC menyala pukul 06.30 dan berhenti pukul 16.00 pada hari operasional tanpa overtime.
-9. AC tidak menjalankan pre-cooling pada hari libur.
-10. Overtime yang disetujui memperpanjang policy hanya untuk area dan related area yang relevan, serta mempertahankan AC area sampai overtime berakhir.
-11. CLOUDY menyalakan gang secara parsial sesuai policy.
-12. DARK atau hujan menyalakan gang yang diperlukan.
-13. Vacancy mematikan beberapa gang secara bertahap.
-14. Presence yang kembali membatalkan staged shutdown.
-15. Sensor unavailable menghasilkan fallback dan alert.
-16. Admin dapat membuat area baru melalui builder tanpa menulis halaman dashboard baru.
-17. Generated configuration lulus Home Assistant config check sebelum deployment.
-18. Automation tetap berjalan ketika webapp tidak dibuka.
-19. `sun.sun` menentukan NIGHT tanpa bergantung pada provider cuaca.
-20. PirateWeather dinormalisasi melalui entity logis sebelum dipakai area policy.
-21. PirateWeather unavailable tidak menghentikan keputusan NIGHT atau policy keselamatan.
-22. BMKG ditampilkan dengan atribusi `Sumber data: BMKG`.
-23. Automation area tidak membaca entity provider cuaca secara langsung.
+7. Lampu ruangan mati di luar jam operasional tanpa overtime atau Special Schedule aktif.
+8. Dawn Access mengizinkan kontrol manual staf sejak fajar tanpa membuka School Hours.
+9. Lampu pagi yang dinyalakan automation mati setelah BRIGHT terkonfirmasi.
+10. Lampu manual tidak langsung dibatalkan ketika kondisi menjadi BRIGHT dan tetap memiliki expiry atau vacancy shutdown.
+11. AC menyala pukul 06.30 dan berhenti pukul 16.00 pada hari operasional tanpa overtime.
+12. AC tidak menjalankan pre-cooling pada hari libur tanpa Special Schedule otomatis.
+13. Overtime aktif memperpanjang policy hanya untuk area dan related area yang relevan, serta mempertahankan AC area sampai overtime berakhir.
+14. Area dengan `auto_approve` dapat mengaktifkan overtime tanpa konfirmasi Admin setelah lolos validasi backend.
+15. Saturday Duty tidak melakukan auto-on perangkat ruangan dan tetap melakukan auto-off.
+16. Saturday Event menjalankan automation hanya pada area dan related area terpilih.
+17. Overnight Camp bertahan melewati tengah malam, mempertahankan safety lighting, dan berakhir otomatis.
+18. Special Schedule tidak berulang pada minggu berikutnya.
+19. CLOUDY menyalakan gang secara parsial sesuai policy.
+20. DARK atau hujan menyalakan gang yang diperlukan.
+21. Vacancy mematikan beberapa gang secara bertahap.
+22. Presence yang kembali membatalkan staged shutdown.
+23. Sensor unavailable menghasilkan fallback dan alert.
+24. Home Assistant restart tidak menghapus overtime atau Special Schedule yang masih valid.
+25. Admin dapat membuat area baru melalui builder tanpa menulis halaman dashboard baru.
+26. Generated configuration lulus Home Assistant config check sebelum deployment.
+27. Automation tetap berjalan ketika webapp tidak dibuka.
+28. `sun.sun` menentukan NIGHT tanpa bergantung pada provider cuaca.
+29. PirateWeather dinormalisasi melalui entity logis sebelum dipakai area policy.
+30. PirateWeather unavailable tidak menghentikan keputusan NIGHT atau policy keselamatan.
+31. BMKG ditampilkan dengan atribusi `Sumber data: BMKG`.
+32. Automation area tidak membaca entity provider cuaca secara langsung.
+33. Room User IT Room dapat mengirim perintah AC ON/OFF selama jam sekolah reguler tanpa memperoleh akses langsung ke `mqtt.publish`.
+34. Executor AC menolak request tanpa originating user context, requester ID yang tidak cocok, user di luar allowlist IT Room, Force Close, holiday, jam sekolah tertutup, atau compressor timer aktif.
+35. Room User tidak dapat menggunakan overtime atau Special Schedule untuk membuka kontrol manual AC di luar jam sekolah reguler.
+36. Dashboard menampilkan Minimum ON/OFF countdown dari state timer Home Assistant dan menonaktifkan tombol AC selama countdown aktif.
+37. Status AC dijelaskan sebagai command state terakhir dan tidak dianggap sebagai physical feedback.
+38. Setting operasional room bertahan saat restart pada hari yang sama, kembali ke default pukul 00.05, dan melakukan catch-up saat startup jika reset terlewat.
+39. Reset setting harian tidak mengubah Force Close, Vacation Mode, allowlist, jadwal, proteksi AC, expected state AC, atau overtime/Special Schedule yang masih valid.
 
 ## 26. Rencana implementasi
 
@@ -822,9 +1025,24 @@ Versi pertama diterima ketika:
 
 - Terapkan Staff Room policy
 - Terapkan Class Room policy
+- Pisahkan Dawn Access, pre-cooling, dan School Hours
 - Terapkan AC pre-cooling dan overtime
+- Terapkan protected Room User AC request executor untuk MQTT admin-only
+- Tampilkan Minimum ON/OFF countdown dan command-state copy pada dashboard Room User
+- Pertahankan setting room saat restart dan pulihkan default operasional setiap hari pukul 00.05
+- Status implementasi pilot IT Room: deployed dan berjalan pada HAOS; perlu observasi operasional berkelanjutan untuk respons IR fisik dan timing perangkat
 
-### Fase 6: Builder dan deployment
+### Fase 6: Overtime dan Special Schedule
+
+- Terapkan approval policy per area
+- Dukung beberapa overtime aktif dan reference count related area
+- Terapkan Saturday Duty manual-first
+- Terapkan Saturday Event
+- Terapkan Overnight Camp lintas tanggal
+- Persist schedule menggunakan timestamp dan pulihkan setelah restart
+- Jalankan auto-off dan staged shutdown pada `end_at`
+
+### Fase 7: Builder dan deployment
 
 - Form konfigurasi
 - Preview logic
@@ -832,7 +1050,7 @@ Versi pertama diterima ketika:
 - Generate YAML
 - Backup dan deploy
 
-### Fase 7: Evaluasi provider operasional
+### Fase 8: Evaluasi provider operasional
 
 - Evaluasi akurasi dan ketersediaan PirateWeather di lapangan
 - Pertahankan PirateWeather sebagai sumber operasional selama memenuhi kebutuhan produksi
@@ -848,12 +1066,17 @@ PRD ini menambahkan beberapa proteksi terhadap konsep awal:
 2. Sunset dan sunrise memakai confirmation delay agar lampu tidak berubah terlalu cepat.
 3. Outdoor dan security lighting dipisahkan dari koridor indoor pada pagi hari.
 4. Gang lampu memiliki priority agar staged ON dan staged OFF konsisten.
-5. AC overtime tetap menyala sampai waktu yang disetujui berakhir, sesuai keputusan operasional pemilik sistem.
-6. Related area memakai reference count agar koridor tidak mati ketika masih mendukung overtime lain.
-7. Sensor failure memiliki fallback dan alert.
-8. Semua manual override memiliki expiry agar tidak tertinggal permanen.
-9. Provider cuaca dapat diganti tanpa mengubah area policy karena automation membaca entity normalisasi.
-10. BMKG wajib ditampilkan dengan atribusi sumber sesuai ketentuan API resminya.
+5. Dawn Access dipisahkan dari School Hours agar staf dapat kontrol manual sejak fajar tanpa membuka automation sekolah penuh.
+6. AC overtime tetap menyala sampai waktu overtime berakhir, sesuai keputusan operasional pemilik sistem.
+7. Overtime memakai approval policy per area, dengan `auto_approve` yang tetap dibatasi dan diaudit.
+8. Saturday Duty bersifat manual-first, sedangkan Saturday Event menjalankan automation pada area terpilih.
+9. Overnight Camp memakai timestamp lintas tanggal dan membedakan activity, sleeping, serta related area.
+10. Semua Special Schedule bersifat sekali pakai dan memiliki auto-off wajib.
+11. Related area memakai reference count agar koridor tidak mati ketika masih mendukung overtime atau kegiatan lain.
+12. Sensor failure memiliki fallback dan alert.
+13. Semua manual override memiliki expiry agar tidak tertinggal permanen.
+14. Provider cuaca dapat diganti tanpa mengubah area policy karena automation membaca entity normalisasi.
+15. BMKG wajib ditampilkan dengan atribusi sumber sesuai ketentuan API resminya.
 
 ## 28. Hal yang perlu dikonfirmasi sebelum implementasi
 
@@ -864,6 +1087,9 @@ PRD ini menambahkan beberapa proteksi terhadap konsep awal:
 5. Jumlah gang lampu dan urutan prioritas setiap area.
 6. Lampu mana yang termasuk security atau emergency essential.
 7. Daftar ruangan yang memiliki AC dan harus menjalankan pre-cooling pukul 06.30.
-8. Batas maksimum overtime.
-9. Vacancy timeout dan stage-off delay awal untuk motion sensor.
-10. Rencana lokasi illuminance sensor jika perangkat tersebut ditambahkan kemudian.
+8. Batas maksimum overtime dan latest end time per kategori area.
+9. Area yang memakai `auto_approve`, `admin_approval`, atau `disabled` untuk overtime.
+10. Area yang dapat dipakai untuk piket, acara Sabtu, activity camp, dan sleeping camp.
+11. Lampu minimum untuk koridor, toilet, entrance, dan outdoor selama camp.
+12. Vacancy timeout dan stage-off delay awal untuk motion sensor.
+13. Rencana lokasi illuminance sensor jika perangkat tersebut ditambahkan kemudian.

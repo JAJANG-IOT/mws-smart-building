@@ -125,6 +125,49 @@ Legacy alert preview tetap tersedia melalui `?alerts=warning` dan `?alerts=criti
 - [ ] Resume Normal Schedule memulihkan protected schedule behavior
 - [ ] Holiday policy memblokir overtime approval
 
+## Special Schedule
+
+Jalankan skenario ini pada maintenance window dengan waktu mulai dan selesai yang singkat. Gunakan `script.mws_set_special_schedule` dan user dalam `input_text.mws_noc_user_ids`.
+
+### Validasi dan authorization
+
+- [ ] User non-NOC tidak dapat membuat atau membersihkan Special Schedule
+- [ ] Jenis selain `SATURDAY_DUTY`, `SATURDAY_EVENT`, dan `OVERNIGHT_CAMP` ditolak
+- [ ] `end_at` yang sama atau sebelum `start_at` ditolak
+- [ ] Schedule tanpa IT Room maupun Makerspace ditolak
+- [ ] Schedule bertanggal masa depan tersimpan tetapi belum aktif
+- [ ] `binary_sensor.school_special_active` hanya ON di antara `start_at` dan `end_at`
+- [ ] Schedule baru mengganti single slot lama dan mematikan area target lama
+
+### Saturday Duty
+
+- [ ] Saturday Duty membuka kontrol manual hanya pada area terpilih
+- [ ] Saturday Duty tidak menyalakan lampu atau AC secara otomatis
+- [ ] Area yang tidak dipilih tetap Closed
+- [ ] Holiday dapat dioverride hanya pada area terpilih
+- [ ] Lampu manual tetap mengikuti vacancy atau maximum-runtime protection
+- [ ] `end_at` mematikan area dan menghapus schedule
+
+### Saturday Event
+
+- [ ] Saturday Event menjalankan automation hanya pada area terpilih
+- [ ] IT Room AC dapat menyala melalui policy acara
+- [ ] IT Room lampu otomatis tetap memerlukan kondisi Dark dan presence
+- [ ] Makerspace menerapkan policy Bright, Dim, atau Dark saat acara mulai
+- [ ] Area yang tidak dipilih tidak menerima auto-on
+- [ ] `end_at` menjalankan hard shutdown dan menghapus schedule
+
+### Overnight Camp dan recovery
+
+- [ ] Overnight Camp tetap aktif setelah melewati tengah malam
+- [ ] Perubahan global operating day ke Closed tidak mematikan area camp yang masih valid
+- [ ] Force Close tetap mematikan semua area target camp
+- [ ] Melepas Force Close mengaktifkan kembali schedule hanya jika timestamp masih valid
+- [ ] Restart HA saat schedule aktif mempertahankan schedule dan state manual yang aman
+- [ ] Restart HA setelah `end_at` membersihkan schedule dan mematikan area target
+- [ ] Schedule yang selesai tidak aktif lagi pada minggu berikutnya
+- [ ] `script.mws_clear_special_schedule` mematikan target sebelum membersihkan helper
+
 ## Overtime workflow
 
 - [ ] Room User dapat memilih end time yang valid
@@ -169,12 +212,14 @@ Legacy alert preview tetap tersedia melalui `?alerts=warning` dan `?alerts=criti
 - [ ] `npm run lint` pass
 - [ ] `npm run build` pass
 - [ ] `npm run build:haos` pass
-- [ ] Delapan staged package terpasang dan Check configuration pass
+- [ ] Sembilan staged package terpasang dan Check configuration pass
 - [ ] NOC dan room-user allowlist sudah diisi
 - [ ] Desktop test terhadap real HA entities pass
 - [ ] Companion App portrait dan landscape pass
 - [ ] Force Close dan Resume diuji pada maintenance window
 - [ ] Overtime request sampai hasil keputusan diuji end-to-end
+- [ ] Saturday Duty, Saturday Event, expiry, dan restart recovery diuji
+- [ ] Overnight Camp lintas tengah malam diuji sebelum production enablement
 - [ ] Previous known-good bundle tersedia untuk rollback
 - [ ] Tidak ada blocker tersisa
 - [ ] Known non-blocking issues terdokumentasi

@@ -27,6 +27,7 @@ config/packages/overtime_request_v2.yaml
 config/packages/room_user_actions_v2.yaml
 config/packages/noc_actions_v2.yaml
 config/packages/school_schedule_global.yaml
+config/packages/special_schedule_v1.yaml
 config/www/mws-building/mws-building-panel.js
 panel_custom.yaml
 ```
@@ -42,19 +43,20 @@ Tujuan package dan bundle:
 /config/packages/room_user_actions_v2.yaml
 /config/packages/noc_actions_v2.yaml
 /config/packages/school_schedule_global.yaml
+/config/packages/special_schedule_v1.yaml
 /config/www/mws-building/mws-building-panel.js
 ```
 
 Gunakan cache key berikut pada konfigurasi panel:
 
 ```yaml
-module_url: /local/mws-building/mws-building-panel.js?v=20261016-reactfull
+module_url: /local/mws-building/mws-building-panel.js?v=20261031-mobile-nav1
 ```
 
 ## Urutan deployment
 
 1. Buat backup Home Assistant dan salinan file aktif.
-2. Salin semua delapan package dari staging ke `/config/packages/`.
+2. Salin semua sembilan package dari staging ke `/config/packages/`.
 3. Jalankan **Developer Tools > YAML > Check configuration**.
 4. Jangan restart jika pemeriksaan gagal.
 5. Restart Home Assistant jika konfigurasi valid.
