@@ -1,0 +1,370 @@
+# MWS Smart Building - Special Schedule V1
+# =============================================================================
+# One-time, dated schedules for Junior High (SMP), Floor 1.
+#
+# Policy:
+# - Force Close always wins.
+# - SATURDAY_DUTY is manual-first.
+# - SATURDAY_EVENT and OVERNIGHT_CAMP enable the selected room automation.
+# - Every schedule expires and hard-shuts down its selected rooms at end_at.
+# - Full timestamps and helpers are restored by Home Assistant after restart.
+# =============================================================================
+
+input_select:
+  mws_special_kind:
+    name: MWS Special Schedule Type
+    icon: mdi:calendar-star
+    options:
+      - None
+      - SATURDAY_DUTY
+      - SATURDAY_EVENT
+      - OVERNIGHT_CAMP
+
+input_datetime:
+  mws_special_start:
+    name: MWS Special Schedule Start
+    icon: mdi:calendar-start
+    has_date: true
+    has_time: true
+
+  mws_special_end:
+    name: MWS Special Schedule End
+    icon: mdi:calendar-end
+    has_date: true
+    has_time: true
+
+input_boolean:
+  mws_special_it_room:
+    name: MWS Special Schedule - IT Room
+    icon: mdi:server
+
+  mws_special_makerspace:
+    name: MWS Special Schedule - Makerspace
+    icon: mdi:tools
+
+template:
+  - binary_sensor:
+      - name: School Special Active
+        default_entity_id: binary_sensor.school_special_active
+        unique_id: school_special_active
+        icon: mdi:calendar-check
+        state: >-
+          {% set kind = states('input_select.mws_special_kind') %}
+          {% set start_ts = as_timestamp(states('input_datetime.mws_special_start'), 0) %}
+          {% set end_ts = as_timestamp(states('input_datetime.mws_special_end'), 0) %}
+          {% set now_ts = as_timestamp(now()) %}
+          {{
+            kind in ['SATURDAY_DUTY', 'SATURDAY_EVENT', 'OVERNIGHT_CAMP']
+            and start_ts > 0
+            and end_ts > start_ts
+            and start_ts <= now_ts < end_ts
+            and is_state('input_boolean.school_force_closed', 'off')
+            and (
+              is_state('input_boolean.mws_special_it_room', 'on')
+              or is_state('input_boolean.mws_special_makerspace', 'on')
+            )
+          }}
+        attributes:
+          kind: "{{ states('input_select.mws_special_kind') }}"
+          start_at: "{{ states('input_datetime.mws_special_start') }}"
+          end_at: "{{ states('input_datetime.mws_special_end') }}"
+          it_room: "{{ is_state('input_boolean.mws_special_it_room', 'on') }}"
+          makerspace: "{{ is_state('input_boolean.mws_special_makerspace', 'on') }}"
+          targets: >-
+            {% set ns = namespace(items=[]) %}
+            {% if is_state('input_boolean.mws_special_it_room', 'on') %}
+              {% set ns.items = ns.items + ['it_room'] %}
+            {% endif %}
+            {% if is_state('input_boolean.mws_special_makerspace', 'on') %}
+              {% set ns.items = ns.items + ['makerspace'] %}
+            {% endif %}
+            {{ ns.items | join(',') }}
+          holiday_override: "{{ is_state('calendar.school_holidays', 'on') }}"
+          auto_off_required: true
+
+script:
+  mws_set_special_schedule:
+    alias: "Special Schedule V1 - Set schedule"
+    description: "NOC-only service for a dated, one-time special schedule."
+    mode: single
+    fields:
+      kind:
+        name: Schedule type
+        required: true
+        selector:
+          select:
+            options:
+              - SATURDAY_DUTY
+              - SATURDAY_EVENT
+              - OVERNIGHT_CAMP
+      start_at:
+        name: Start
+        required: true
+        selector:
+          datetime:
+      end_at:
+        name: End
+        required: true
+        selector:
+          datetime:
+      it_room:
+        name: Include IT Room
+        required: true
+        selector:
+          boolean:
+      makerspace:
+        name: Include Makerspace
+        required: true
+        selector:
+          boolean:
+    sequence:
+      - variables:
+          caller_id: "{{ context.user_id | default('', true) }}"
+          allowlist: "{{ states('input_text.mws_noc_user_ids') | replace(' ', '') }}"
+          requested_kind: "{{ kind | default('') }}"
+          requested_start: "{{ start_at | default('') }}"
+          requested_end: "{{ end_at | default('') }}"
+          requested_start_ts: "{{ as_timestamp(start_at | default(''), 0) }}"
+          requested_end_ts: "{{ as_timestamp(end_at | default(''), 0) }}"
+          include_it_room: "{{ it_room | default(false) | bool }}"
+          include_makerspace: "{{ makerspace | default(false) | bool }}"
+          replacing_active: "{{ is_state('binary_sensor.school_special_active', 'on') }}"
+          previous_it_room: "{{ is_state('input_boolean.mws_special_it_room', 'on') }}"
+          previous_makerspace: "{{ is_state('input_boolean.mws_special_makerspace', 'on') }}"
+      - condition: template
+        value_template: "{{ caller_id != '' and caller_id in allowlist.split(',') }}"
+      - condition: template
+        value_template: >-
+          {{ requested_kind in ['SATURDAY_DUTY', 'SATURDAY_EVENT', 'OVERNIGHT_CAMP'] }}
+      - condition: template
+        value_template: >-
+          {{ requested_start_ts > 0 and requested_end_ts > requested_start_ts }}
+      - condition: template
+        value_template: "{{ include_it_room or include_makerspace }}"
+      - if: "{{ replacing_active and previous_it_room }}"
+        then:
+          - action: script.it_room_hard_shutdown
+      - if: "{{ replacing_active and previous_makerspace }}"
+        then:
+          - action: script.makerspace_v4_hard_shutdown
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.mws_special_kind
+        data:
+          option: None
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.mws_special_start
+        data:
+          datetime: "{{ requested_start }}"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.mws_special_end
+        data:
+          datetime: "{{ requested_end }}"
+      - choose:
+          - conditions: "{{ include_it_room }}"
+            sequence:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.mws_special_it_room
+        default:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.mws_special_it_room
+      - choose:
+          - conditions: "{{ include_makerspace }}"
+            sequence:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.mws_special_makerspace
+        default:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.mws_special_makerspace
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.mws_special_kind
+        data:
+          option: "{{ requested_kind }}"
+
+  mws_clear_special_schedule:
+    alias: "Special Schedule V1 - Clear schedule"
+    description: "NOC-only cancellation with mandatory shutdown of selected rooms."
+    mode: single
+    sequence:
+      - variables:
+          caller_id: "{{ context.user_id | default('', true) }}"
+          allowlist: "{{ states('input_text.mws_noc_user_ids') | replace(' ', '') }}"
+          shutdown_it_room: "{{ is_state('input_boolean.mws_special_it_room', 'on') }}"
+          shutdown_makerspace: "{{ is_state('input_boolean.mws_special_makerspace', 'on') }}"
+      - condition: template
+        value_template: "{{ caller_id != '' and caller_id in allowlist.split(',') }}"
+      - if: "{{ shutdown_it_room }}"
+        then:
+          - action: script.it_room_hard_shutdown
+      - if: "{{ shutdown_makerspace }}"
+        then:
+          - action: script.makerspace_v4_hard_shutdown
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.mws_special_kind
+        data:
+          option: None
+      - action: input_boolean.turn_off
+        target:
+          entity_id:
+            - input_boolean.mws_special_it_room
+            - input_boolean.mws_special_makerspace
+
+automation:
+  - id: mws_special_schedule_started
+    alias: "Special Schedule V1 - Start selected room policy"
+    description: "Starts automatic room policy only for Saturday Event and Overnight Camp."
+    initial_state: true
+    mode: restart
+    trace:
+      stored_traces: 30
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.school_special_active
+        to: "on"
+      - trigger: time
+        at: input_datetime.mws_special_start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.school_force_closed
+        state: "off"
+      - condition: template
+        value_template: >-
+          {% set start_ts = as_timestamp(states('input_datetime.mws_special_start'), 0) %}
+          {% set end_ts = as_timestamp(states('input_datetime.mws_special_end'), 0) %}
+          {{
+            states('input_select.mws_special_kind') in ['SATURDAY_EVENT', 'OVERNIGHT_CAMP']
+            and start_ts <= as_timestamp(now()) < end_ts
+          }}
+    actions:
+      - delay: "00:00:01"
+      - if:
+          - condition: state
+            entity_id: input_boolean.mws_special_it_room
+            state: "on"
+        then:
+          - action: script.it_room_send_ac_on
+          - if:
+              - condition: state
+                entity_id: binary_sensor.smp_it_room_presence
+                state: "on"
+              - condition: state
+                entity_id: sensor.it_room_light_condition
+                state: "Dark"
+            then:
+              - action: script.it_room_auto_turn_on_lamp
+                data:
+                  lamp_source: Weather
+      - if:
+          - condition: state
+            entity_id: input_boolean.mws_special_makerspace
+            state: "on"
+        then:
+          - action: script.makerspace_v4_apply_weather
+            data:
+              source: Special Schedule start
+
+  - id: mws_special_schedule_ended
+    alias: "Special Schedule V1 - Expire and shutdown"
+    description: "Hard-shuts down selected rooms and clears the one-time schedule at end_at."
+    initial_state: true
+    mode: single
+    trace:
+      stored_traces: 30
+    triggers:
+      - trigger: time
+        at: input_datetime.mws_special_end
+    conditions:
+      - condition: template
+        value_template: "{{ states('input_select.mws_special_kind') != 'None' }}"
+    actions:
+      - variables:
+          shutdown_it_room: "{{ is_state('input_boolean.mws_special_it_room', 'on') }}"
+          shutdown_makerspace: "{{ is_state('input_boolean.mws_special_makerspace', 'on') }}"
+      - if: "{{ shutdown_it_room }}"
+        then:
+          - action: script.it_room_hard_shutdown
+      - if: "{{ shutdown_makerspace }}"
+        then:
+          - action: script.makerspace_v4_hard_shutdown
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.mws_special_kind
+        data:
+          option: None
+      - action: input_boolean.turn_off
+        target:
+          entity_id:
+            - input_boolean.mws_special_it_room
+            - input_boolean.mws_special_makerspace
+
+  - id: mws_special_schedule_force_closed
+    alias: "Special Schedule V1 - Enforce Force Close"
+    description: "Pauses a valid schedule and hard-shuts down its rooms while Force Close is active."
+    initial_state: true
+    mode: restart
+    trace:
+      stored_traces: 20
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.school_force_closed
+        to: "on"
+    actions:
+      - if:
+          - condition: state
+            entity_id: input_boolean.mws_special_it_room
+            state: "on"
+        then:
+          - action: script.it_room_hard_shutdown
+      - if:
+          - condition: state
+            entity_id: input_boolean.mws_special_makerspace
+            state: "on"
+        then:
+          - action: script.makerspace_v4_hard_shutdown
+
+  - id: mws_special_schedule_recovery
+    alias: "Special Schedule V1 - Restart recovery"
+    description: "Preserves active schedules and expires stale schedules after Home Assistant restarts."
+    initial_state: true
+    mode: single
+    trace:
+      stored_traces: 30
+    triggers:
+      - trigger: homeassistant
+        event: start
+    actions:
+      - delay: "00:00:08"
+      - variables:
+          configured: "{{ states('input_select.mws_special_kind') != 'None' }}"
+          start_ts: "{{ as_timestamp(states('input_datetime.mws_special_start'), 0) }}"
+          end_ts: "{{ as_timestamp(states('input_datetime.mws_special_end'), 0) }}"
+          expired: >-
+            {{ configured and (start_ts <= 0 or end_ts <= start_ts or as_timestamp(now()) >= end_ts) }}
+          shutdown_it_room: "{{ is_state('input_boolean.mws_special_it_room', 'on') }}"
+          shutdown_makerspace: "{{ is_state('input_boolean.mws_special_makerspace', 'on') }}"
+      - if: "{{ expired }}"
+        then:
+          - if: "{{ shutdown_it_room }}"
+            then:
+              - action: script.it_room_hard_shutdown
+          - if: "{{ shutdown_makerspace }}"
+            then:
+              - action: script.makerspace_v4_hard_shutdown
+          - action: input_select.select_option
+            target:
+              entity_id: input_select.mws_special_kind
+            data:
+              option: None
+          - action: input_boolean.turn_off
+            target:
+              entity_id:
+                - input_boolean.mws_special_it_room
+                - input_boolean.mws_special_makerspace

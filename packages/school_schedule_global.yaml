@@ -1,12 +1,13 @@
-# MWS Smart Building - V1.16
+# MWS Smart Building - V1.17
 # =============================================================================
 # GLOBAL SCHOOL SCHEDULE
 #
 # Requires Local Calendar entity:
 #   calendar.school_holidays
 #
-# V1.16 behavior:
-# - Regular opening time is fixed at 06:00.
+# V1.17 behavior:
+# - Dawn Access starts at civil dawn for authorized manual controls only.
+# - Regular opening time is fixed at 07:00.
 # - Monday-Friday close time is configurable.
 # - Saturday can be enabled/disabled globally and has its own close time.
 # - Early Close Today can move today's close time earlier without changing the
@@ -112,10 +113,10 @@ template:
           {{
             is_state('binary_sensor.school_operating_day', 'on')
             and close not in ['Closed', 'unknown', 'unavailable', '']
-            and '06:00:00' <= t < close_full
+            and '07:00:00' <= t < close_full
           }}
         attributes:
-          open_time: "06:00"
+          open_time: "07:00"
           close_time: "{{ states('sensor.school_today_close_time') }}"
           operating_day: "{{ is_state('binary_sensor.school_operating_day', 'on') }}"
           current_time: "{{ now().strftime('%H:%M:%S') }}"
@@ -124,10 +125,40 @@ template:
               {{ state_attr('binary_sensor.school_operating_day', 'reason') | default('School is not operating today', true) }}
             {% elif is_state('binary_sensor.school_regular_hours_open', 'on') %}
               Current time is inside regular school hours
-            {% elif now().strftime('%H:%M:%S') < '06:00:00' %}
+            {% elif now().strftime('%H:%M:%S') < '07:00:00' %}
               Regular school hours have not started yet
             {% else %}
               Today's regular school hours have ended
+            {% endif %}
+
+      - name: School Dawn Access
+        default_entity_id: binary_sensor.school_dawn_access
+        unique_id: school_dawn_access
+        icon: mdi:weather-sunset-up
+        availability: "{{ states('sun.sun') not in ['unknown', 'unavailable'] }}"
+        state: >-
+          {% set elevation = state_attr('sun.sun', 'elevation') | float(-90) %}
+          {% set rising = state_attr('sun.sun', 'rising') | default(false, true) %}
+          {{
+            is_state('binary_sensor.school_operating_day', 'on')
+            and rising
+            and elevation >= -6
+            and now().strftime('%H:%M:%S') < '07:00:00'
+          }}
+        attributes:
+          start_basis: "Civil dawn (sun elevation -6 degrees while rising)"
+          end_time: "07:00"
+          manual_controls_only: true
+          sun_elevation: "{{ state_attr('sun.sun', 'elevation') }}"
+          reason: >-
+            {% if not is_state('binary_sensor.school_operating_day', 'on') %}
+              School is not operating today
+            {% elif is_state('binary_sensor.school_dawn_access', 'on') %}
+              Civil dawn reached; authorized manual controls are available until 07:00
+            {% elif now().strftime('%H:%M:%S') >= '07:00:00' %}
+              School Hours have started or the morning access window has ended
+            {% else %}
+              Civil dawn has not been reached
             {% endif %}
 
   - sensor:
@@ -147,11 +178,11 @@ template:
             Closed
           {% else %}
             {% set base = saturday_close if weekday == 5 else weekday_close %}
-            {% set early_valid = is_state('input_boolean.school_early_close_enabled', 'on') and '06:00:00' < early < base %}
+            {% set early_valid = is_state('input_boolean.school_early_close_enabled', 'on') and '07:00:00' < early < base %}
             {{ (early if early_valid else base)[:5] }}
           {% endif %}
         attributes:
-          regular_open_time: "06:00"
+          regular_open_time: "07:00"
           weekday_close_time: >-
             {% set v = states('input_datetime.school_weekday_close_time') %}
             {{ ('16:00:00' if v in ['00:00:00', 'unknown', 'unavailable', ''] else v)[:5] }}
@@ -178,7 +209,7 @@ template:
             {% set sat = '13:00:00' if sat in ['00:00:00', 'unknown', 'unavailable', ''] else sat %}
             {% set early = '13:00:00' if early in ['00:00:00', 'unknown', 'unavailable', ''] else early %}
             {% set base = sat if weekday == 5 else wd %}
-            {{ is_state('binary_sensor.school_operating_day', 'on') and is_state('input_boolean.school_early_close_enabled', 'on') and '06:00:00' < early < base }}
+            {{ is_state('binary_sensor.school_operating_day', 'on') and is_state('input_boolean.school_early_close_enabled', 'on') and '07:00:00' < early < base }}
           source: >-
             {% set weekday = now().weekday() %}
             {% set wd = states('input_datetime.school_weekday_close_time') %}
@@ -190,7 +221,7 @@ template:
             {% set base = sat if weekday == 5 else wd %}
             {% if not is_state('binary_sensor.school_operating_day', 'on') %}
               Closed
-            {% elif is_state('input_boolean.school_early_close_enabled', 'on') and '06:00:00' < early < base %}
+            {% elif is_state('input_boolean.school_early_close_enabled', 'on') and '07:00:00' < early < base %}
               Early Close Today
             {% elif weekday == 5 %}
               Saturday Schedule
@@ -223,6 +254,7 @@ template:
         attributes:
           operating_day: "{{ is_state('binary_sensor.school_operating_day', 'on') }}"
           regular_hours_open: "{{ is_state('binary_sensor.school_regular_hours_open', 'on') }}"
+          dawn_access: "{{ is_state('binary_sensor.school_dawn_access', 'on') }}"
           today_close_time: "{{ states('sensor.school_today_close_time') }}"
           saturday_open: "{{ is_state('input_boolean.school_saturday_open', 'on') }}"
           early_close_enabled: "{{ is_state('input_boolean.school_early_close_enabled', 'on') }}"
@@ -265,7 +297,7 @@ script:
 
 automation:
   - id: school_schedule_v1_16_initialize_defaults
-    alias: "School Schedule V1.16 - Initialize default close times"
+    alias: "School Schedule V1.17 - Initialize default close times"
     description: "Sets safe first-run defaults only when time helpers are still 00:00:00. Later user choices restore normally."
     initial_state: true
     mode: single
@@ -306,7 +338,7 @@ automation:
               time: "13:00:00"
 
   - id: school_schedule_v1_16_daily_early_close_reset
-    alias: "School Schedule V1.16 - Reset Early Close Today"
+    alias: "School Schedule V1.17 - Reset Early Close Today"
     description: "Early Close Today is a one-day override and resets shortly after midnight. Force Closed is intentionally not auto-reset."
     initial_state: true
     mode: single

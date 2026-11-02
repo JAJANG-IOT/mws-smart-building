@@ -1,6 +1,15 @@
-# MWS Smart Building - V1.17
+# MWS Smart Building - V1.19
 # =============================================================================
 # IT ROOM SMART CONTROL
+#
+# Area metadata: Junior High (SMP), Floor 1
+#
+# V1.19 schedule policy:
+# - School Hours start at 07:00; AC pre-cooling remains at 06:30.
+# - Pre-cooling controls AC only and does not open automatic lighting early.
+# - Special Schedule can open this area without changing the global school day.
+# - Saturday Duty is manual-only; Event/Camp use existing automatic policy.
+# - Overtime approval mode is configurable per area.
 #
 # V1.17 daylight policy:
 # - Bright and Dim do not turn the lamp ON automatically.
@@ -32,7 +41,6 @@ input_boolean:
   it_room_smart_control_enabled:
     name: IT Room Smart Control
     icon: mdi:robot
-    initial: true
 
   it_room_observer_mode:
     name: IT Room Observer Mode
@@ -103,6 +111,14 @@ input_select:
       - "Until 20:00"
       - "Custom"
 
+  it_room_overtime_mode:
+    name: IT Room Overtime Approval Mode
+    icon: mdi:shield-clock-outline
+    options:
+      - "admin_approval"
+      - "auto_approve"
+      - "disabled"
+
 input_datetime:
   it_room_overtime_end:
     name: IT Room Overtime End Time
@@ -119,7 +135,7 @@ input_number:
     step: 1
     unit_of_measurement: "\u00B0"
     mode: box
-    initial: 25
+
 
   it_room_dark_elevation:
     name: IT Room Dark Sun Elevation
@@ -129,7 +145,7 @@ input_number:
     step: 1
     unit_of_measurement: "\u00B0"
     mode: box
-    initial: 8
+
 
   it_room_cloud_threshold:
     name: IT Room Cloud Threshold
@@ -139,7 +155,7 @@ input_number:
     step: 5
     unit_of_measurement: "%"
     mode: box
-    initial: 80
+
 
   it_room_room_idle_minutes:
     name: IT Room Room Idle Minutes
@@ -149,7 +165,7 @@ input_number:
     step: 5
     unit_of_measurement: "min"
     mode: box
-    initial: 15
+
 
   it_room_school_vacancy_minutes:
     name: IT Room School Hours Lamp Vacancy Minutes
@@ -159,7 +175,6 @@ input_number:
     step: 5
     unit_of_measurement: "min"
     mode: box
-    initial: 60
 
   it_room_overtime_vacancy_minutes:
     name: IT Room Overtime Lamp Vacancy Minutes
@@ -169,7 +184,7 @@ input_number:
     step: 5
     unit_of_measurement: "min"
     mode: box
-    initial: 30
+
 
   it_room_manual_lock_minutes:
     name: IT Room Manual Lock Reset Minutes
@@ -179,7 +194,6 @@ input_number:
     step: 15
     unit_of_measurement: "min"
     mode: box
-    initial: 60
 
   it_room_overtime_confirmation_minutes:
     name: IT Room Overtime Motion Confirmation Minutes
@@ -189,7 +203,7 @@ input_number:
     step: 1
     unit_of_measurement: "min"
     mode: box
-    initial: 3
+
 
 input_text:
   it_room_last_decision:
@@ -300,9 +314,16 @@ template:
               and overtime_end not in ['unknown', 'unavailable', '00:00:00', '']
               and close not in ['Closed', 'unknown', 'unavailable', '']
               and t >= close_full and t < overtime_end %}
+          {% set special_active = is_state('binary_sensor.school_special_active', 'on')
+              and state_attr('binary_sensor.school_special_active', 'it_room') | bool(false) %}
+          {% set special_kind = state_attr('binary_sensor.school_special_active', 'kind') %}
 
           {% if is_state('input_boolean.it_room_vacation_mode', 'on') %}
             Vacation
+          {% elif special_active and special_kind == 'SATURDAY_DUTY' %}
+            Special Duty
+          {% elif special_active %}
+            Special Event
           {% elif not is_state('binary_sensor.school_operating_day', 'on') %}
             Closed
           {% elif is_state('binary_sensor.school_regular_hours_open', 'on') %}
@@ -315,9 +336,12 @@ template:
         attributes:
           weekday: "{{ now().strftime('%A') }}"
           local_time: "{{ now().strftime('%H:%M:%S') }}"
-          school_open_time: "06:00"
+          school_open_time: "07:00"
           school_close_time: "{{ states('sensor.school_today_close_time') }}"
           regular_hours_open: "{{ is_state('binary_sensor.school_regular_hours_open', 'on') }}"
+          special_schedule_active: >-
+            {{ is_state('binary_sensor.school_special_active', 'on') and state_attr('binary_sensor.school_special_active', 'it_room') | bool(false) }}
+          special_schedule_kind: "{{ state_attr('binary_sensor.school_special_active', 'kind') | default('None', true) }}"
           overtime_enabled: "{{ is_state('input_boolean.it_room_overtime_enabled', 'on') }}"
           overtime_end: >-
             {% set v = states('input_datetime.it_room_overtime_end') %}
@@ -473,7 +497,8 @@ script:
         state: "on"
       - condition: template
         value_template: >-
-          {{ states('sensor.it_room_operating_mode') in ['School Hours', 'Overtime'] }}
+          {{ states('sensor.it_room_operating_mode') in ['School Hours', 'Overtime', 'Special Duty', 'Special Event']
+             or is_state('binary_sensor.school_dawn_access', 'on') }}
       - choose:
           - conditions:
               - condition: template
@@ -519,9 +544,9 @@ script:
                 target:
                   entity_id: timer.it_room_ac_max_runtime
           - conditions:
-              - condition: state
-                entity_id: sensor.it_room_operating_mode
-                state: "Overtime"
+              - condition: template
+                value_template: >-
+                  {{ states('sensor.it_room_operating_mode') in ['Overtime', 'Special Duty', 'Special Event'] }}
             sequence:
               - action: timer.cancel
                 target:
@@ -606,7 +631,7 @@ script:
         state: "off"
       - condition: template
         value_template: >-
-          {{ states('sensor.it_room_operating_mode') in ['School Hours', 'Overtime'] }}
+          {{ states('sensor.it_room_operating_mode') in ['School Hours', 'Overtime', 'Special Event'] }}
       - variables:
           lamp_was_off: "{{ is_state('switch.it_lamp_switch_zigbee_left', 'off') }}"
       - if:
@@ -937,8 +962,8 @@ automation:
           source: "06:00 daily reset"
 
   - id: it_room_v1_school_start
-    alias: "IT Room V1.16 - AC pre-cooling start"
-    description: "At 06:30 on an open regular school day, sends AC ON and starts normal smart-light behavior."
+    alias: "IT Room V1.18 - AC pre-cooling start"
+    description: "At 06:30 on an operating school day, sends AC ON without opening automatic room lighting."
     initial_state: true
     mode: single
     trace:
@@ -948,7 +973,7 @@ automation:
         at: "06:30:00"
     conditions:
       - condition: state
-        entity_id: binary_sensor.school_regular_hours_open
+        entity_id: binary_sensor.school_operating_day
         state: "on"
       - condition: state
         entity_id: input_boolean.it_room_vacation_mode
@@ -959,38 +984,10 @@ automation:
     actions:
       - action: script.it_room_set_diagnostic
         data:
-          decision: "AC pre-cooling recommends ON; smart lamp monitoring is active"
-          reason: "The 06:30 pre-cooling time was reached on an open school day"
+          decision: "AC pre-cooling recommends ON"
+          reason: "The 06:30 pre-cooling time was reached on an operating school day; automatic lighting remains closed until 07:00"
           source: "06:30 AC pre-cooling"
       - action: script.it_room_send_ac_on
-      - if:
-          - condition: state
-            entity_id: binary_sensor.smp_it_room_presence
-            state: "on"
-          - condition: state
-            entity_id: sensor.it_room_light_condition
-            state: "Dark"
-        then:
-          - action: script.it_room_set_diagnostic
-            data:
-              decision: "Pre-cooling start + occupied + confirmed Dark recommends lamp ON"
-              reason: "{{ state_attr('sensor.it_room_light_condition', 'reason') }}"
-              source: "06:30 AC pre-cooling"
-          - action: script.it_room_auto_turn_on_lamp
-            data:
-              lamp_source: "Weather"
-      - if:
-          - condition: state
-            entity_id: binary_sensor.smp_it_room_presence
-            state: "off"
-        then:
-          - action: timer.start
-            target:
-              entity_id: timer.it_room_room_idle
-            data:
-              duration: >-
-                {% set m = states('input_number.it_room_room_idle_minutes') | int(15) %}
-                {{ '%02d:%02d:00' | format(m // 60, m % 60) }}
 
   - id: it_room_v1_overtime_selection_changed
     alias: "IT Room V1.16 - Overtime settings changed"
@@ -1373,7 +1370,7 @@ automation:
                 value_template: >-
                   {{
                     light_condition == 'Dark'
-                    and operating_mode == 'School Hours'
+                    and operating_mode in ['School Hours', 'Special Event']
                     and is_state('binary_sensor.smp_it_room_presence', 'on')
                   }}
             sequence:
@@ -1391,7 +1388,7 @@ automation:
                 value_template: >-
                   {{
                     light_condition == 'Dark'
-                    and operating_mode == 'School Hours'
+                    and operating_mode in ['School Hours', 'Special Event']
                     and not is_state('binary_sensor.smp_it_room_presence', 'on')
                   }}
             sequence:
@@ -1989,6 +1986,12 @@ automation:
       - trigger: state
         entity_id: binary_sensor.school_operating_day
         to: "off"
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ is_state('input_boolean.school_force_closed', 'on')
+             or not (is_state('binary_sensor.school_special_active', 'on')
+                     and state_attr('binary_sensor.school_special_active', 'it_room') | bool(false)) }}
     actions:
       - action: input_boolean.turn_on
         target:

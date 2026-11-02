@@ -15,7 +15,6 @@ input_boolean:
   makerspace_lamp_auto_off_enabled:
     name: Makerspace Lamp Auto-Off Timer
     icon: mdi:timer-check-outline
-    initial: true
 
 input_number:
   makerspace_lamp_auto_off_minutes:
@@ -26,7 +25,13 @@ input_number:
     step: 15
     unit_of_measurement: "min"
     mode: box
-    initial: 120
+
+
+input_datetime:
+  mws_room_settings_last_reset:
+    name: MWS Room Settings Last Daily Reset
+    has_date: true
+    has_time: true
 
 timer:
   makerspace_left_lamp_auto_off:
@@ -42,6 +47,76 @@ timer:
     restore: true
 
 automation:
+  - id: mws_room_settings_daily_defaults
+    alias: "MWS V2 - Restore daily room settings defaults"
+    description: "Preserves same-day settings across restarts; restores operational defaults at 00:05 or catches up after downtime. Safety closures, access, schedules and active overtime are not reset."
+    initial_state: true
+    mode: single
+    triggers:
+      - trigger: time
+        at: "00:05:00"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - delay: "00:00:03"
+      - variables:
+          reset_boundary: >-
+            {{ (today_at('00:05') if now() >= today_at('00:05')
+                else today_at('00:05') - timedelta(days=1)).timestamp() }}
+      - condition: template
+        value_template: >-
+          {{ as_timestamp(states('input_datetime.mws_room_settings_last_reset'), 0)
+             < reset_boundary | float }}
+      - action: input_boolean.turn_off
+        target:
+          entity_id:
+            - input_boolean.it_room_observer_mode
+            - input_boolean.it_room_manual_hold
+            - input_boolean.makerspace_observer_mode
+      - repeat:
+          for_each:
+            - entity: input_number.it_room_bright_elevation
+              value: 25
+            - entity: input_number.it_room_dark_elevation
+              value: 8
+            - entity: input_number.it_room_cloud_threshold
+              value: 80
+            - entity: input_number.it_room_room_idle_minutes
+              value: 15
+            - entity: input_number.it_room_school_vacancy_minutes
+              value: 60
+            - entity: input_number.it_room_overtime_vacancy_minutes
+              value: 30
+            - entity: input_number.it_room_manual_lock_minutes
+              value: 60
+            - entity: input_number.it_room_overtime_confirmation_minutes
+              value: 3
+            - entity: input_number.makerspace_bright_elevation
+              value: 25
+            - entity: input_number.makerspace_dark_elevation
+              value: 8
+            - entity: input_number.makerspace_cloud_threshold
+              value: 80
+            - entity: input_number.makerspace_lamp_auto_off_minutes
+              value: 120
+          sequence:
+            - action: input_number.set_value
+              target:
+                entity_id: "{{ repeat.item.entity }}"
+              data:
+                value: "{{ repeat.item.value }}"
+      - action: input_boolean.turn_on
+        target:
+          entity_id:
+            - input_boolean.it_room_smart_control_enabled
+            - input_boolean.makerspace_smart_lamp_enabled
+            - input_boolean.makerspace_lamp_auto_off_enabled
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.mws_room_settings_last_reset
+        data:
+          timestamp: "{{ now().timestamp() }}"
+
   - id: makerspace_v2_lamp_runtime_timer_sync
     alias: "Makerspace V2 - Sync universal lamp runtime timers"
     description: "Keeps a configurable maximum ON-time timer attached to each Makerspace lamp, whether the lamp was turned on manually or by automation."

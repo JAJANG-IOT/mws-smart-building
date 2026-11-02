@@ -1,6 +1,15 @@
-# MWS Smart Building - V1.17
+# MWS Smart Building - V1.19
 # =============================================================================
 # MAKERSPACE SMART LAMP - WEATHER ONLY
+#
+# Area metadata: Junior High (SMP), Floor 1
+#
+# V1.19 schedule policy:
+# - School Hours and automatic room lighting start at 07:00.
+# - Dawn Access remains manual-only.
+# - Special Schedule can open this area without changing the global school day.
+# - Saturday Duty is manual-only; Event/Camp use existing automatic policy.
+# - Overtime approval mode is configurable per area.
 #
 # V1.17 daylight policy:
 # - Bright and Dim keep both lamps OFF automatically.
@@ -22,7 +31,6 @@ input_boolean:
   makerspace_smart_lamp_enabled:
     name: Makerspace Smart Lamp
     icon: mdi:ceiling-light-multiple
-    initial: true
 
   makerspace_observer_mode:
     name: Makerspace Observer Mode
@@ -60,6 +68,14 @@ input_select:
       - "Until 20:00"
       - "Custom"
 
+  makerspace_overtime_mode:
+    name: Makerspace Overtime Approval Mode
+    icon: mdi:shield-clock-outline
+    options:
+      - "admin_approval"
+      - "auto_approve"
+      - "disabled"
+
 input_datetime:
   makerspace_overtime_end:
     name: Makerspace Overtime End Time
@@ -76,7 +92,7 @@ input_number:
     step: 1
     unit_of_measurement: "°"
     mode: box
-    initial: 25
+
 
   makerspace_dark_elevation:
     name: Makerspace Dark Sun Elevation
@@ -86,7 +102,7 @@ input_number:
     step: 1
     unit_of_measurement: "°"
     mode: box
-    initial: 8
+
 
   makerspace_cloud_threshold:
     name: Makerspace Cloud Threshold
@@ -96,7 +112,7 @@ input_number:
     step: 5
     unit_of_measurement: "%"
     mode: box
-    initial: 80
+
 
 input_text:
   makerspace_last_decision:
@@ -152,9 +168,16 @@ template:
               and overtime_end not in ['unknown', 'unavailable', '00:00:00', '']
               and close not in ['Closed', 'unknown', 'unavailable', '']
               and t >= close_full and t < overtime_end %}
+          {% set special_active = is_state('binary_sensor.school_special_active', 'on')
+              and state_attr('binary_sensor.school_special_active', 'makerspace') | bool(false) %}
+          {% set special_kind = state_attr('binary_sensor.school_special_active', 'kind') %}
 
           {% if is_state('input_boolean.makerspace_vacation_mode', 'on') %}
             Vacation
+          {% elif special_active and special_kind == 'SATURDAY_DUTY' %}
+            Special Duty
+          {% elif special_active %}
+            Special Event
           {% elif not is_state('binary_sensor.school_operating_day', 'on') %}
             Closed
           {% elif is_state('binary_sensor.school_regular_hours_open', 'on') %}
@@ -167,9 +190,12 @@ template:
         attributes:
           weekday: "{{ now().strftime('%A') }}"
           local_time: "{{ now().strftime('%H:%M:%S') }}"
-          school_open_time: "06:00"
+          school_open_time: "07:00"
           school_close_time: "{{ states('sensor.school_today_close_time') }}"
           regular_hours_open: "{{ is_state('binary_sensor.school_regular_hours_open', 'on') }}"
+          special_schedule_active: >-
+            {{ is_state('binary_sensor.school_special_active', 'on') and state_attr('binary_sensor.school_special_active', 'makerspace') | bool(false) }}
+          special_schedule_kind: "{{ state_attr('binary_sensor.school_special_active', 'kind') | default('None', true) }}"
           overtime_enabled: "{{ is_state('input_boolean.makerspace_overtime_enabled', 'on') }}"
           overtime_end: >-
             {% set v = states('input_datetime.makerspace_overtime_end') %}
@@ -298,7 +324,7 @@ script:
         state: "on"
       - condition: template
         value_template: >-
-          {{ states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime'] }}
+          {{ states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime', 'Special Event'] }}
       - variables:
           light_condition: "{{ states('sensor.makerspace_light_condition') }}"
           reason: "{{ state_attr('sensor.makerspace_light_condition', 'reason') | default('Current weather and sun condition', true) }}"
@@ -628,6 +654,16 @@ automation:
                   reason: "Home Assistant started while Makerspace is Closed or in Vacation mode"
                   source: "Home Assistant start"
               - action: script.makerspace_v4_hard_shutdown
+          - conditions:
+              - condition: state
+                entity_id: sensor.makerspace_operating_mode
+                state: "Special Duty"
+            sequence:
+              - action: script.makerspace_set_diagnostic
+                data:
+                  decision: "Makerspace initialized; Saturday Duty manual state preserved"
+                  reason: "Saturday Duty is manual-first and does not run weather automation"
+                  source: "Home Assistant start"
         default:
           - choose:
               - conditions:
@@ -683,15 +719,15 @@ automation:
           source: "06:00 daily reset"
 
   - id: makerspace_v4_school_start
-    alias: "Makerspace V1.16 - School start"
-    description: "At 06:00 on an open regular school day, evaluates weather and applies the Makerspace lighting policy."
+    alias: "Makerspace V1.18 - School start"
+    description: "At 07:00 on an open regular school day, evaluates weather and applies the Makerspace lighting policy."
     initial_state: true
     mode: restart
     trace:
       stored_traces: 30
     triggers:
       - trigger: time
-        at: "06:00:05"
+        at: "07:00:05"
     conditions:
       - condition: state
         entity_id: binary_sensor.school_regular_hours_open
@@ -706,11 +742,11 @@ automation:
       - action: script.makerspace_set_diagnostic
         data:
           decision: "School Hours started; evaluating weather lighting"
-          reason: "Global regular school hours opened at 06:00"
-          source: "06:00 school start"
+          reason: "Global regular school hours opened at 07:00"
+          source: "07:00 school start"
       - action: script.makerspace_v4_apply_weather
         data:
-          source: "06:00 school start"
+          source: "07:00 school start"
 
   - id: makerspace_v4_light_condition_changed
     alias: "Makerspace V4 - Light condition changed"
@@ -738,7 +774,7 @@ automation:
           - conditions:
               - condition: template
                 value_template: >-
-                  {{ states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime'] }}
+                  {{ states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime', 'Special Event'] }}
             sequence:
               - action: script.makerspace_v4_apply_weather
                 data:
@@ -797,7 +833,7 @@ automation:
           - conditions:
               - condition: template
                 value_template: >-
-                  {{ operating_mode in ['School Hours', 'Overtime']
+                  {{ operating_mode in ['School Hours', 'Overtime', 'Special Duty', 'Special Event']
                      and is_state('input_boolean.makerspace_smart_lamp_enabled', 'on') }}
             sequence:
               - action: input_select.select_option
@@ -861,7 +897,7 @@ automation:
         value_template: "{{ states('sensor.makerspace_light_condition') in ['Bright', 'Dim'] }}"
       - condition: template
         value_template: >-
-          {{ states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime'] }}
+          {{ states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime', 'Special Duty', 'Special Event'] }}
       - condition: state
         entity_id: input_boolean.makerspace_smart_lamp_enabled
         state: "on"
@@ -888,7 +924,7 @@ automation:
         value_template: "{{ states('sensor.makerspace_light_condition') in ['Bright', 'Dim'] }}"
       - condition: template
         value_template: >-
-          {{ states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime'] }}
+          {{ states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime', 'Special Duty', 'Special Event'] }}
       - condition: state
         entity_id: input_boolean.makerspace_smart_lamp_enabled
         state: "on"
@@ -1216,6 +1252,12 @@ automation:
       - trigger: state
         entity_id: binary_sensor.school_operating_day
         to: "off"
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ is_state('input_boolean.school_force_closed', 'on')
+             or not (is_state('binary_sensor.school_special_active', 'on')
+                     and state_attr('binary_sensor.school_special_active', 'makerspace') | bool(false)) }}
     actions:
       - action: input_boolean.turn_on
         target:
@@ -1334,7 +1376,7 @@ automation:
                 state: "on"
               - condition: template
                 value_template: >-
-                  {{ states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime'] }}
+                  {{ states('sensor.makerspace_operating_mode') in ['School Hours', 'Overtime', 'Special Event'] }}
             sequence:
               - action: script.makerspace_set_diagnostic
                 data:

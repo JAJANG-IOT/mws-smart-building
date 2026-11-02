@@ -1,9 +1,10 @@
-# MWS Smart Building - Overtime Request Workflow V2
+# MWS Smart Building - Overtime Request Workflow V2.1
 # =============================================================================
 # Single pending-request queue for the current two managed rooms.
-# Room users submit a request; NOC/Admin approves or rejects it.
-# Approval writes the existing room overtime end helper and enables overtime.
-# Force Close / holiday conditions always block approval.
+# Each room selects auto_approve, admin_approval, or disabled.
+# Auto-approved requests are limited to four hours after regular close and 22:00.
+# Admin approval writes the existing room overtime end helper and enables overtime.
+# Force Close / holiday conditions always block activation.
 #
 # Authorization is checked from the Home Assistant service-call context:
 # - IT Room submissions must come from input_text.mws_it_room_user_ids
@@ -64,8 +65,8 @@ input_text:
 
 script:
   mws_submit_overtime_request:
-    alias: "MWS V2 - Submit overtime request"
-    description: "Authorized room-user entry point. Stores one pending overtime request for NOC/Admin review."
+    alias: "MWS V2.1 - Submit overtime request"
+    description: "Authorized room-user entry point. Applies valid auto-approved overtime or stores one request for NOC/Admin review."
     mode: queued
     max: 10
     fields:
@@ -105,6 +106,19 @@ script:
           caller_id: "{{ context.user_id | default('', true) }}"
           it_allowlist: "{{ states('input_text.mws_it_room_user_ids') | replace(' ', '') }}"
           makerspace_allowlist: "{{ states('input_text.mws_makerspace_user_ids') | replace(' ', '') }}"
+          approval_mode: >-
+            {{ states('input_select.it_room_overtime_mode')
+               if room_value == 'IT Room'
+               else states('input_select.makerspace_overtime_mode') }}
+          requested_time: "{{ end_time | string }}"
+          close_time: "{{ states('sensor.school_today_close_time') }}"
+          requested_seconds: >-
+            {% set parts = (end_time | string).split(':') %}
+            {{ (parts[0] | int(0)) * 3600 + (parts[1] | int(0)) * 60 + (parts[2] | int(0) if parts | length > 2 else 0) }}
+          close_seconds: >-
+            {% set parts = states('sensor.school_today_close_time').split(':') %}
+            {{ (parts[0] | int(0)) * 3600 + (parts[1] | int(0)) * 60 }}
+          now_seconds: "{{ now().hour * 3600 + now().minute * 60 + now().second }}"
       - condition: template
         value_template: "{{ room_value in ['IT Room', 'Makerspace'] }}"
       - condition: template
@@ -115,44 +129,100 @@ script:
       - condition: state
         entity_id: input_boolean.school_force_closed
         state: "off"
+      - condition: state
+        entity_id: binary_sensor.school_operating_day
+        state: "on"
       - condition: template
         value_template: "{{ not is_state('calendar.school_holidays', 'on') }}"
-      - condition: state
-        entity_id: input_boolean.mws_overtime_request_pending
-        state: "off"
-      - action: input_select.select_option
-        target:
-          entity_id: input_select.mws_overtime_request_room
-        data:
-          option: "{{ room_value }}"
-      - action: input_datetime.set_datetime
-        target:
-          entity_id: input_datetime.mws_overtime_request_end
-        data:
-          time: "{{ end_time }}"
-      - action: input_text.set_value
-        target:
-          entity_id: input_text.mws_overtime_request_reason
-        data:
-          value: "{{ reason_value[:120] }}"
-      - action: input_text.set_value
-        target:
-          entity_id: input_text.mws_overtime_request_user_name
-        data:
-          value: "{{ name_value[:100] }}"
-      - action: input_text.set_value
-        target:
-          entity_id: input_text.mws_overtime_request_user_id
-        data:
-          value: "{{ caller_id[:100] }}"
-      - action: input_text.set_value
-        target:
-          entity_id: input_text.mws_overtime_request_status
-        data:
-          value: pending
-      - action: input_boolean.turn_on
-        target:
-          entity_id: input_boolean.mws_overtime_request_pending
+      - condition: template
+        value_template: "{{ approval_mode in ['auto_approve', 'admin_approval'] }}"
+      - condition: template
+        value_template: >-
+          {{ close_time not in ['Closed', 'unknown', 'unavailable', '']
+             and requested_seconds | int > close_seconds | int
+             and requested_seconds | int > now_seconds | int
+             and requested_seconds | int <= 79200
+             and requested_seconds | int <= close_seconds | int + 14400 }}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ approval_mode == 'auto_approve' }}"
+            sequence:
+              - choose:
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ room_value == 'IT Room' }}"
+                    sequence:
+                      - action: input_datetime.set_datetime
+                        target:
+                          entity_id: input_datetime.it_room_overtime_end
+                        data:
+                          time: "{{ requested_time }}"
+                      - action: input_boolean.turn_on
+                        target:
+                          entity_id: input_boolean.it_room_overtime_enabled
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ room_value == 'Makerspace' }}"
+                    sequence:
+                      - action: input_datetime.set_datetime
+                        target:
+                          entity_id: input_datetime.makerspace_overtime_end
+                        data:
+                          time: "{{ requested_time }}"
+                      - action: input_boolean.turn_on
+                        target:
+                          entity_id: input_boolean.makerspace_overtime_enabled
+                default:
+                  - stop: "Unsupported overtime request room"
+                    error: true
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.mws_overtime_request_status
+                data:
+                  value: approved
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.mws_overtime_request_last_decision
+                data:
+                  value: "Auto-approved {{ room_value }} until {{ requested_time }} for {{ name_value[:80] }}"
+        default:
+          - condition: state
+            entity_id: input_boolean.mws_overtime_request_pending
+            state: "off"
+          - action: input_select.select_option
+            target:
+              entity_id: input_select.mws_overtime_request_room
+            data:
+              option: "{{ room_value }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.mws_overtime_request_end
+            data:
+              time: "{{ requested_time }}"
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.mws_overtime_request_reason
+            data:
+              value: "{{ reason_value[:120] }}"
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.mws_overtime_request_user_name
+            data:
+              value: "{{ name_value[:100] }}"
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.mws_overtime_request_user_id
+            data:
+              value: "{{ caller_id[:100] }}"
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.mws_overtime_request_status
+            data:
+              value: pending
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.mws_overtime_request_pending
 
   mws_approve_overtime_request:
     alias: "MWS V2 - Approve overtime request"

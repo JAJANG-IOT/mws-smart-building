@@ -1,4 +1,4 @@
-# MWS Smart Building - Room User Actions V2
+# MWS Smart Building - Room User Actions V2.1
 # =============================================================================
 # Protected service layer for Teacher / Staff room controls.
 #
@@ -6,9 +6,12 @@
 # - React Room User dashboards should call these scripts instead of controlling
 #   physical switches directly.
 # - Each script checks the Home Assistant user context against a room allowlist.
-# - Force Close / holiday policy always wins.
-# - Turning a light ON is only allowed while the building is in regular hours
-#   or approved room overtime is active.
+# - Force Close always wins. Holiday blocks access unless a valid Special
+#   Schedule explicitly includes the room.
+# - Room User AC ON/OFF is restricted to regular school hours.
+# - Turning lighting ON is allowed during Dawn Access, regular hours,
+#   approved room overtime, or a valid Special Schedule for that room.
+#   Dawn Access and Saturday Duty remain manual-only.
 # - NOC/Admin approval actions use the NOC allowlist below.
 #
 # Store comma-separated Home Assistant user IDs in the helpers after install.
@@ -59,13 +62,19 @@ script:
         entity_id: input_boolean.school_force_closed
         state: "off"
       - condition: template
-        value_template: "{{ not is_state('calendar.school_holidays', 'on') }}"
+        value_template: >-
+          {{ not is_state('calendar.school_holidays', 'on')
+             or (is_state('binary_sensor.school_special_active', 'on')
+                 and state_attr('binary_sensor.school_special_active', 'it_room') | bool(false)) }}
       - condition: template
         value_template: >-
           {{ requested_action == 'off'
              or (requested_action == 'toggle' and is_state('switch.it_lamp_switch_zigbee_left', 'on'))
+             or is_state('binary_sensor.school_dawn_access', 'on')
              or is_state('binary_sensor.school_regular_hours_open', 'on')
-             or is_state('input_boolean.it_room_overtime_enabled', 'on') }}
+             or is_state('input_boolean.it_room_overtime_enabled', 'on')
+             or (is_state('binary_sensor.school_special_active', 'on')
+                 and state_attr('binary_sensor.school_special_active', 'it_room') | bool(false)) }}
       - choose:
           - conditions:
               - condition: template
@@ -136,31 +145,38 @@ script:
         entity_id: input_boolean.school_force_closed
         state: "off"
       - condition: template
-        value_template: "{{ not is_state('calendar.school_holidays', 'on') }}"
-      - condition: template
         value_template: >-
-          {{ requested_action == 'off'
-             or (requested_action == 'toggle' and is_state('input_boolean.it_room_ac_expected_state', 'on'))
-             or is_state('binary_sensor.school_regular_hours_open', 'on')
-             or is_state('input_boolean.it_room_overtime_enabled', 'on') }}
-      - choose:
-          - conditions:
-              - condition: template
-                value_template: >-
-                  {{ requested_action == 'on'
-                     or (requested_action == 'toggle' and is_state('input_boolean.it_room_ac_expected_state', 'off')) }}
-            sequence:
-              - action: script.it_room_send_ac_on
-          - conditions:
-              - condition: template
-                value_template: >-
-                  {{ requested_action == 'off'
-                     or (requested_action == 'toggle' and is_state('input_boolean.it_room_ac_expected_state', 'on')) }}
-            sequence:
-              - action: script.it_room_send_ac_off
-        default:
+          {{ not is_state('calendar.school_holidays', 'on')
+             or (is_state('binary_sensor.school_special_active', 'on')
+                 and state_attr('binary_sensor.school_special_active', 'it_room') | bool(false)) }}
+      - if: "{{ not is_state('binary_sensor.school_regular_hours_open', 'on') }}"
+        then:
+          - stop: "AC command denied: Room User control is available during school hours only"
+            error: true
+      - if: >-
+          {{ (requested_action == 'on' and is_state('timer.it_room_ac_min_off', 'active'))
+             or (requested_action == 'off' and is_state('timer.it_room_ac_min_on', 'active'))
+             or (requested_action == 'toggle'
+                 and ((is_state('input_boolean.it_room_ac_expected_state', 'off') and is_state('timer.it_room_ac_min_off', 'active'))
+                      or (is_state('input_boolean.it_room_ac_expected_state', 'on') and is_state('timer.it_room_ac_min_on', 'active')))) }}
+        then:
+          - stop: "AC command denied: compressor protection timer is active"
+            error: true
+      - variables:
+          resolved_action: >-
+            {% if requested_action == 'toggle' %}
+              {{ 'off' if is_state('input_boolean.it_room_ac_expected_state', 'on') else 'on' }}
+            {% else %}
+              {{ requested_action }}
+            {% endif %}
+      - if: "{{ resolved_action not in ['on', 'off'] }}"
+        then:
           - stop: "Unsupported IT Room AC action"
             error: true
+      - event: mws_room_user_it_ac_requested
+        event_data:
+          action: "{{ resolved_action }}"
+          requester_id: "{{ caller_id }}"
 
   mws_room_user_makerspace_left_lighting:
     alias: "MWS V2 - Room User Makerspace Left Lighting"
@@ -188,13 +204,19 @@ script:
         entity_id: input_boolean.school_force_closed
         state: "off"
       - condition: template
-        value_template: "{{ not is_state('calendar.school_holidays', 'on') }}"
+        value_template: >-
+          {{ not is_state('calendar.school_holidays', 'on')
+             or (is_state('binary_sensor.school_special_active', 'on')
+                 and state_attr('binary_sensor.school_special_active', 'makerspace') | bool(false)) }}
       - condition: template
         value_template: >-
           {{ requested_action == 'off'
              or (requested_action == 'toggle' and is_state('switch.jh_mkrspace_lamp_sw_left', 'on'))
+             or is_state('binary_sensor.school_dawn_access', 'on')
              or is_state('binary_sensor.school_regular_hours_open', 'on')
-             or is_state('input_boolean.makerspace_overtime_enabled', 'on') }}
+             or is_state('input_boolean.makerspace_overtime_enabled', 'on')
+             or (is_state('binary_sensor.school_special_active', 'on')
+                 and state_attr('binary_sensor.school_special_active', 'makerspace') | bool(false)) }}
       - choose:
           - conditions:
               - condition: template
@@ -265,13 +287,19 @@ script:
         entity_id: input_boolean.school_force_closed
         state: "off"
       - condition: template
-        value_template: "{{ not is_state('calendar.school_holidays', 'on') }}"
+        value_template: >-
+          {{ not is_state('calendar.school_holidays', 'on')
+             or (is_state('binary_sensor.school_special_active', 'on')
+                 and state_attr('binary_sensor.school_special_active', 'makerspace') | bool(false)) }}
       - condition: template
         value_template: >-
           {{ requested_action == 'off'
              or (requested_action == 'toggle' and is_state('switch.jh_mkrspace_lamp_sw_right', 'on'))
+             or is_state('binary_sensor.school_dawn_access', 'on')
              or is_state('binary_sensor.school_regular_hours_open', 'on')
-             or is_state('input_boolean.makerspace_overtime_enabled', 'on') }}
+             or is_state('input_boolean.makerspace_overtime_enabled', 'on')
+             or (is_state('binary_sensor.school_special_active', 'on')
+                 and state_attr('binary_sensor.school_special_active', 'makerspace') | bool(false)) }}
       - choose:
           - conditions:
               - condition: template
@@ -315,3 +343,50 @@ script:
         default:
           - stop: "Unsupported Makerspace right-lighting action"
             error: true
+
+automation:
+  - id: mws_room_user_it_ac_request_executor
+    alias: "MWS V2 - Execute authorized Room User IT AC request"
+    description: "Revalidates the originating Room User and safety guards, then executes the admin-only MQTT-backed AC command from automation context."
+    initial_state: true
+    mode: queued
+    max: 10
+    trace:
+      stored_traces: 30
+    triggers:
+      - trigger: event
+        event_type: mws_room_user_it_ac_requested
+    actions:
+      - variables:
+          requester_id: "{{ trigger.event.context.user_id | default('', true) }}"
+          claimed_requester_id: "{{ trigger.event.data.requester_id | default('', true) }}"
+          requested_action: "{{ trigger.event.data.action | default('') | lower }}"
+          allowlist: "{{ states('input_text.mws_it_room_user_ids') | replace(' ', '') }}"
+      - if: >-
+          {{ requester_id == ''
+             or claimed_requester_id != requester_id
+             or requester_id not in allowlist.split(',') }}
+        then:
+          - stop: "AC request denied: originating user is not assigned to IT Room"
+            error: true
+      - if: >-
+          {{ requested_action not in ['on', 'off']
+             or not is_state('input_boolean.school_force_closed', 'off')
+             or is_state('calendar.school_holidays', 'on')
+             or not is_state('binary_sensor.school_regular_hours_open', 'on') }}
+        then:
+          - stop: "AC request denied: Room User control is available during open regular school hours only"
+            error: true
+      - if: >-
+          {{ (requested_action == 'on' and is_state('timer.it_room_ac_min_off', 'active'))
+             or (requested_action == 'off' and is_state('timer.it_room_ac_min_on', 'active')) }}
+        then:
+          - stop: "AC command denied: compressor protection timer is active"
+            error: true
+      - choose:
+          - conditions: "{{ requested_action == 'on' }}"
+            sequence:
+              - action: script.it_room_send_ac_on
+          - conditions: "{{ requested_action == 'off' }}"
+            sequence:
+              - action: script.it_room_send_ac_off

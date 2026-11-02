@@ -96,6 +96,8 @@ script:
               - light_on
               - light_off
               - light_toggle
+              - ac_on
+              - ac_off
               - overtime_on
               - overtime_off
               - overtime_end
@@ -117,18 +119,32 @@ script:
             {{ requested_action == 'light_on'
                or (requested_action == 'light_toggle' and is_state('switch.it_lamp_switch_zigbee_left', 'off')) }}
           requests_overtime_on: "{{ requested_action == 'overtime_on' }}"
+          requests_ac_on: "{{ requested_action == 'ac_on' }}"
       - if: "{{ caller_id == '' or caller_id not in allowlist.split(',') }}"
         then:
           - stop: "NOC access denied: caller is not in the allowlist"
             error: true
       - if: >-
-          {{ (requests_light_on or requests_overtime_on)
+          {{ (requests_light_on or requests_overtime_on or requests_ac_on)
              and (not is_state('input_boolean.school_force_closed', 'off')
                   or is_state('calendar.school_holidays', 'on')) }}
         then:
           - stop: "IT Room action denied: Force Close is active or unavailable, or a holiday is active"
             error: true
+      - if: >-
+          {{ requested_action in ['ac_on', 'ac_off']
+             and ((requested_action == 'ac_on' and is_state('timer.it_room_ac_min_off', 'active'))
+                  or (requested_action == 'ac_off' and is_state('timer.it_room_ac_min_on', 'active'))) }}
+        then:
+          - stop: "AC command denied: compressor protection timer is active"
+            error: true
       - choose:
+          - conditions: "{{ requested_action == 'ac_on' }}"
+            sequence:
+              - action: script.it_room_send_ac_on
+          - conditions: "{{ requested_action == 'ac_off' }}"
+            sequence:
+              - action: script.it_room_send_ac_off
           - conditions:
               - condition: template
                 value_template: "{{ requested_action == 'light_on' }}"
