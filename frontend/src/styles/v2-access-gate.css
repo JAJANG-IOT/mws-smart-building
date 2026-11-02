@@ -40,7 +40,7 @@
 .acv2-copy { max-width: 470px; }
 .acv2-copy > span {
   color: #6da8c8;
-  font-size: 8px;
+  font-size: var(--mws-text-xs);
   font-weight: 900;
   letter-spacing: .14em;
 }
@@ -53,7 +53,7 @@
 .acv2-copy p {
   margin: 0;
   color: #849aa8;
-  font-size: 10px;
+  font-size: var(--mws-text-xs);
   line-height: 1.55;
 }
 
@@ -77,9 +77,9 @@
   gap: 5px;
   background: rgba(255, 255, 255, .014);
 }
-.acv2-account span { color: #738b99; font-size: 8px; }
+.acv2-account span { color: #738b99; font-size: var(--mws-text-xs); }
 .acv2-account strong,
-.acv2-account code { overflow-wrap: anywhere; color: #dce7ed; font-size: 10px; }
+.acv2-account code { overflow-wrap: anywhere; color: #dce7ed; font-size: var(--mws-text-xs); }
 .acv2-account code { color: #8dc7e6; }
 
 .acv2-note,
@@ -95,10 +95,10 @@
   align-items: center;
   justify-content: center;
   gap: 9px;
-  font-size: 9px;
+  font-size: var(--mws-text-xs);
   line-height: 1.45;
 }
-.acv2-preview { display: grid; gap: 5px; font-size: 8px; line-height: 1.45; }
+.acv2-preview { display: grid; gap: 5px; font-size: var(--mws-text-xs); line-height: 1.45; }
 .acv2-preview strong { color: #a9c5d4; }
 .acv2-preview code { color: #91cae9; }
 

@@ -56,7 +56,7 @@
   display: block;
   margin-bottom: 4px;
   color: #6fa8c9;
-  font: 800 8px/1.2 var(--mws-font-body, system-ui, sans-serif);
+  font: 800 var(--mws-text-xs)/1.2 var(--mws-font-body, system-ui, sans-serif);
   letter-spacing: .14em;
 }
 
@@ -88,7 +88,7 @@
   align-items: center;
   color: #91cae9;
   background: rgba(39, 101, 137, .12);
-  font-size: 8px;
+  font-size: var(--mws-text-xs);
   font-weight: 800;
 }
 
@@ -158,7 +158,7 @@
 .ruv2-hero-status small {
   display: block;
   margin-bottom: 5px;
-  font-size: 8px;
+  font-size: var(--mws-text-xs);
   font-weight: 900;
   letter-spacing: .12em;
 }
@@ -173,7 +173,7 @@
 .ruv2-hero-status p {
   margin: 8px 0 0;
   color: #91a7b5;
-  font-size: 10px;
+  font-size: var(--mws-text-xs);
   line-height: 1.45;
 }
 
@@ -187,7 +187,7 @@
   background: rgba(255, 255, 255, .018);
 }
 
-.ruv2-availability span { font-size: 8px; }
+.ruv2-availability span { font-size: var(--mws-text-xs); }
 .ruv2-availability strong { color: #e5eef3; font-size: 13px; }
 
 .ruv2-status-grid {
@@ -228,7 +228,7 @@
   gap: 3px;
 }
 
-.ruv2-status-pill small { font-size: 8px; }
+.ruv2-status-pill small { font-size: var(--mws-text-xs); }
 .ruv2-status-pill strong { overflow: hidden; color: #e8f0f4; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
 
 .ruv2-main-grid {
@@ -252,8 +252,8 @@
 }
 
 .ruv2-panel-head > div { display: grid; gap: 3px; }
-.ruv2-panel-head span { color: #e2ecf1; font-size: 10px; font-weight: 900; }
-.ruv2-panel-head small { font-size: 8px; }
+.ruv2-panel-head span { color: #e2ecf1; font-size: var(--mws-text-xs); font-weight: 900; }
+.ruv2-panel-head small { font-size: var(--mws-text-xs); }
 
 .ruv2-control-list { display: grid; gap: 8px; }
 
@@ -306,9 +306,9 @@
 }
 
 .ruv2-control-copy strong,
-.ruv2-overtime-button strong { color: #e6eef2; font-size: 10px; }
+.ruv2-overtime-button strong { color: #e6eef2; font-size: var(--mws-text-xs); }
 .ruv2-control-copy small,
-.ruv2-overtime-button small { color: #758b99; font-size: 8px; line-height: 1.35; }
+.ruv2-overtime-button small { color: #758b99; font-size: var(--mws-text-xs); line-height: 1.35; }
 
 .ruv2-switch {
   width: 44px;
@@ -350,8 +350,8 @@
   gap: 12px;
 }
 
-.ruv2-schedule-card span { font-size: 8px; }
-.ruv2-schedule-card strong { color: #e5edf2; font-size: 10px; text-align: right; }
+.ruv2-schedule-card span { font-size: var(--mws-text-xs); }
+.ruv2-schedule-card strong { color: #e5edf2; font-size: var(--mws-text-xs); text-align: right; }
 
 .ruv2-overtime-button {
   margin-top: 12px;
@@ -385,8 +385,8 @@
 }
 
 .ruv2-policy-note > div { display: grid; gap: 4px; }
-.ruv2-policy-note strong { color: #b9cbd5; font-size: 9px; }
-.ruv2-policy-note span { color: #708795; font-size: 8px; line-height: 1.4; }
+.ruv2-policy-note strong { color: #b9cbd5; font-size: var(--mws-text-xs); }
+.ruv2-policy-note span { color: #708795; font-size: var(--mws-text-xs); line-height: 1.4; }
 
 .ruv2-toast {
   position: fixed;
@@ -401,7 +401,7 @@
   color: #d8e8f0;
   background: #102a39;
   box-shadow: 0 16px 48px rgba(0, 0, 0, .38);
-  font-size: 9px;
+  font-size: var(--mws-text-xs);
 }
 
 .ruv2-dialog-backdrop {
@@ -437,8 +437,8 @@
 
 .ruv2-dialog-icon,
 .ruv2-dialog header > button {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border: 1px solid rgba(103, 169, 207, .15);
   border-radius: 14px;
   display: grid;
@@ -449,9 +449,9 @@
 
 .ruv2-dialog header > button { padding: 0; cursor: pointer; color: #8ea1ae; background: rgba(255, 255, 255, .025); }
 .ruv2-dialog header > div { min-width: 0; }
-.ruv2-dialog header span { color: #6fa8c8; font-size: 8px; font-weight: 900; letter-spacing: .13em; }
+.ruv2-dialog header span { color: #6fa8c8; font-size: var(--mws-text-xs); font-weight: 900; letter-spacing: .13em; }
 .ruv2-dialog h2 { margin: 3px 0 0; color: #eef4f7; font: 800 20px/1.1 var(--mws-font-heading, system-ui, sans-serif); letter-spacing: -.035em; }
-.ruv2-dialog header small { display: block; margin-top: 3px; color: #7b91a0; font-size: 8px; }
+.ruv2-dialog header small { display: block; margin-top: 3px; color: #7b91a0; font-size: var(--mws-text-xs); }
 
 .ruv2-dialog-body { padding: 13px; display: grid; gap: 10px; }
 
@@ -463,22 +463,22 @@
   border-radius: 14px;
   background: rgba(255, 255, 255, .014);
 }
-.ruv2-field > span { color: #758c9b; font-size: 8px; }
+.ruv2-field > span { color: #758c9b; font-size: var(--mws-text-xs); }
 
 .ruv2-field { display: grid; align-content: center; gap: 7px; }
 .ruv2-field input,
 .ruv2-field select {
-  min-height: 39px;
+  min-height: 44px;
   padding: 0 10px;
   border: 1px solid rgba(107, 172, 209, .13);
   border-radius: 10px;
   color: #e7eff3;
   background: #0a202d;
-  font: 700 10px/1 var(--mws-font-body, system-ui, sans-serif);
+  font: 700 var(--mws-text-xs)/1 var(--mws-font-body, system-ui, sans-serif);
 }
 
 .ruv2-request-note { display: flex; align-items: center; gap: 9px; color: #7ea7b9; }
-.ruv2-request-note span { color: #7d93a1; font-size: 8px; line-height: 1.4; }
+.ruv2-request-note span { color: #7d93a1; font-size: var(--mws-text-xs); line-height: 1.4; }
 
 .ruv2-dialog footer {
   padding: 0 13px 13px;
@@ -497,7 +497,7 @@
   gap: 8px;
   color: #adbec8;
   background: rgba(255, 255, 255, .025);
-  font: 800 9px/1.2 var(--mws-font-body, system-ui, sans-serif);
+  font: 800 var(--mws-text-xs)/1.2 var(--mws-font-body, system-ui, sans-serif);
   cursor: pointer;
 }
 
@@ -526,9 +526,9 @@
 
   .ruv2-room-icon { width: 40px; height: 40px; flex-basis: 40px; border-radius: 13px; }
   .ruv2-title { gap: 9px; }
-  .ruv2-title > div > span { font-size: 6.5px; letter-spacing: .11em; }
+  .ruv2-title > div > span { font-size: var(--mws-text-xs); letter-spacing: .11em; }
   .ruv2-title h1 { font-size: 21px; }
-  .ruv2-preview-chip { min-height: 28px; padding: 0 9px; font-size: 7px; }
+  .ruv2-preview-chip { min-height: 28px; padding: 0 9px; font-size: var(--mws-text-xs); }
 
   .ruv2-hero {
     min-height: 190px;
@@ -542,7 +542,7 @@
   .ruv2-hero-status { align-items: flex-start; }
   .ruv2-hero-icon { width: 52px; height: 52px; flex-basis: 52px; border-radius: 17px; }
   .ruv2-hero-status h2 { font-size: 23px; }
-  .ruv2-hero-status p { max-width: 275px; font-size: 9px; }
+  .ruv2-hero-status p { max-width: 275px; font-size: var(--mws-text-xs); }
 
   .ruv2-availability { min-width: 0; width: 100%; padding: 12px 13px; border-radius: 14px; }
 

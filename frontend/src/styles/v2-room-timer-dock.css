@@ -44,12 +44,12 @@
 
 .mws-room-timer-summary strong {
   color: #e7eef3;
-  font: 800 10px/1.2 var(--mws-font-heading, "Plus Jakarta Sans", system-ui, sans-serif);
+  font: 800 var(--mws-text-xs)/1.2 var(--mws-font-heading, "Plus Jakarta Sans", system-ui, sans-serif);
 }
 
 .mws-room-timer-summary small {
   color: #718798;
-  font-size: 8px;
+  font-size: var(--mws-text-xs);
 }
 
 .mws-room-timer-summary > svg { color: #718b9c; }
@@ -118,7 +118,7 @@
 .mws-room-timer-copy strong {
   overflow: hidden;
   color: #dce7ed;
-  font-size: 9px;
+  font-size: var(--mws-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -126,7 +126,7 @@
 .mws-room-timer-copy small {
   overflow: hidden;
   color: #718697;
-  font-size: 7.8px;
+  font-size: var(--mws-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -165,7 +165,7 @@
 
 .mws-room-timer-value span {
   color: #67b878;
-  font-size: 6.5px;
+  font-size: var(--mws-text-xs);
   font-weight: 850;
   letter-spacing: .11em;
 }

@@ -1,0 +1,513 @@
+.cbv1-app {
+  min-height: 100vh;
+  color: var(--mws-color-text-primary);
+  background: var(--mws-color-surface-base);
+  font-family: var(--mws-font-body);
+}
+
+.cbv1-app *,
+.cbv1-app *::before,
+.cbv1-app *::after {
+  box-sizing: border-box;
+}
+
+.cbv1-shell {
+  width: min(1200px, 100%);
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 48px);
+}
+
+.cbv1-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 28px;
+}
+
+.cbv1-heading {
+  min-width: 0;
+}
+
+.cbv1-back {
+  min-height: 44px;
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mws-color-brand-sky-text);
+  background: transparent;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.cbv1-back svg {
+  transform: rotate(180deg);
+}
+
+.cbv1-heading > p,
+.cbv1-review-title span,
+.cbv1-validation-head span,
+.cbv1-yaml-card > div > span {
+  margin: 0;
+  color: var(--mws-color-brand-sky-text);
+  font-family: var(--mws-font-label);
+  font-size: var(--mws-text-xs);
+  font-weight: 800;
+}
+
+.cbv1-heading h1 {
+  margin: 5px 0 8px;
+  font: 800 clamp(30px, 5vw, 44px)/1.05 var(--mws-font-heading);
+  letter-spacing: -0.04em;
+}
+
+.cbv1-heading > span {
+  display: block;
+  max-width: 680px;
+  color: var(--mws-color-text-secondary);
+  font-size: var(--mws-text-md);
+  line-height: 1.55;
+}
+
+.cbv1-safety-note {
+  width: min(340px, 100%);
+  padding: 15px 16px;
+  border: 1px solid var(--mws-color-border-default);
+  border-radius: var(--mws-radius-md);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--mws-color-status-info-text);
+  background: var(--mws-color-status-info-bg);
+}
+
+.cbv1-safety-note svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.cbv1-safety-note div {
+  display: grid;
+  gap: 4px;
+}
+
+.cbv1-safety-note strong {
+  font-size: var(--mws-text-sm);
+}
+
+.cbv1-safety-note span {
+  color: var(--mws-color-text-secondary);
+  font-size: var(--mws-text-xs);
+  line-height: 1.45;
+}
+
+.cbv1-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.85fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.cbv1-form,
+.cbv1-review {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.cbv1-review {
+  position: sticky;
+  top: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The YAML <pre> has long lines; let every review card shrink so the pre scrolls instead of widening the column. */
+.cbv1-review > * {
+  min-width: 0;
+}
+
+.cbv1-section,
+.cbv1-review-card {
+  border: 1px solid var(--mws-color-border-subtle);
+  border-radius: var(--mws-radius-lg);
+  background: var(--mws-color-surface-card);
+}
+
+.cbv1-section {
+  padding: clamp(18px, 3vw, 26px);
+}
+
+.cbv1-section-head {
+  margin-bottom: 20px;
+}
+
+.cbv1-section-head > div {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.cbv1-section-head > div > span {
+  min-height: 34px;
+  border: 1px solid var(--mws-color-border-default);
+  border-radius: var(--mws-radius-sm);
+  display: grid;
+  place-items: center;
+  color: var(--mws-color-brand-sky-text);
+  background: var(--mws-color-surface-elevated);
+  font: 800 var(--mws-text-xs)/1 var(--mws-font-label);
+}
+
+.cbv1-section h2,
+.cbv1-review-card h2 {
+  margin: 0;
+  color: var(--mws-color-text-primary);
+  font: 800 var(--mws-text-lg)/1.25 var(--mws-font-heading);
+}
+
+.cbv1-section-head p {
+  margin: 4px 0 0;
+  color: var(--mws-color-text-tertiary);
+  font-size: var(--mws-text-sm);
+  line-height: 1.5;
+}
+
+.cbv1-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.cbv1-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cbv1-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cbv1-stack {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.cbv1-field {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  color: var(--mws-color-text-secondary);
+  font-size: var(--mws-text-sm);
+  font-weight: 750;
+}
+
+.cbv1-field + .cbv1-field {
+  margin-top: 16px;
+}
+
+.cbv1-grid .cbv1-field + .cbv1-field,
+.cbv1-stack .cbv1-field + .cbv1-field {
+  margin-top: 0;
+}
+
+.cbv1-field small {
+  color: var(--mws-color-text-tertiary);
+  font-size: var(--mws-text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.cbv1-field input,
+.cbv1-field select,
+.cbv1-field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #60788c;
+  border-radius: var(--mws-radius-sm);
+  color: var(--mws-color-text-primary);
+  background: var(--mws-color-surface-sunken);
+  font: 650 var(--mws-text-sm)/1.4 var(--mws-font-body);
+}
+
+.cbv1-field textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
+.cbv1-field input::placeholder,
+.cbv1-field textarea::placeholder {
+  color: var(--mws-color-text-placeholder);
+  opacity: 1;
+}
+
+.cbv1-field input:disabled,
+.cbv1-field select:disabled {
+  color: var(--mws-color-text-tertiary);
+  cursor: not-allowed;
+  opacity: 0.68;
+}
+
+.cbv1-back:focus-visible,
+.cbv1-field input:focus-visible,
+.cbv1-field select:focus-visible,
+.cbv1-field textarea:focus-visible,
+.cbv1-validation-head button:focus-visible,
+.cbv1-actions button:focus-visible,
+.cbv1-yaml-card pre:focus-visible {
+  outline: 3px solid var(--mws-color-border-focus);
+  outline-offset: 2px;
+}
+
+.cbv1-review-card {
+  padding: 18px;
+}
+
+.cbv1-review-card.cbv1-focal {
+  border-color: var(--mws-color-border-strong);
+  background: var(--mws-color-surface-elevated);
+  box-shadow: var(--mws-shadow-sm);
+}
+
+.cbv1-review-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.cbv1-review-title > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--mws-color-brand-sky);
+}
+
+.cbv1-review-title h2,
+.cbv1-validation-head h2,
+.cbv1-yaml-card h2 {
+  margin-top: 3px;
+}
+
+.cbv1-focal ol {
+  margin: 18px 0 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 11px;
+  color: var(--mws-color-text-secondary);
+  font-size: var(--mws-text-sm);
+  line-height: 1.5;
+}
+
+.cbv1-focal li::marker {
+  color: var(--mws-color-brand-sky);
+  font-weight: 800;
+}
+
+.cbv1-validation-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cbv1-validation-head button,
+.cbv1-actions button {
+  min-height: 44px;
+  border-radius: var(--mws-radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cbv1-validation-head button {
+  padding: 0 14px;
+  border: 1px solid var(--mws-color-border-default);
+  color: var(--mws-color-brand-sky-text);
+  background: var(--mws-color-surface-sunken);
+}
+
+.cbv1-issues {
+  margin-top: 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.cbv1-issues p {
+  margin: 0;
+  padding: 10px 11px;
+  border-radius: var(--mws-radius-sm);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--mws-text-xs);
+  line-height: 1.45;
+}
+
+.cbv1-issues svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.cbv1-issues .is-success {
+  color: var(--mws-color-status-success-text);
+  background: var(--mws-color-status-success-bg);
+}
+
+.cbv1-issues .is-error {
+  color: var(--mws-color-status-danger-text);
+  background: var(--mws-color-status-danger-bg);
+}
+
+.cbv1-issues .is-warning {
+  color: var(--mws-color-status-warning-text);
+  background: var(--mws-color-status-warning-bg);
+}
+
+.cbv1-yaml-card pre {
+  max-height: 430px;
+  margin: 14px 0 0;
+  padding: 14px;
+  border: 1px solid var(--mws-color-border-subtle);
+  border-radius: var(--mws-radius-sm);
+  overflow: auto;
+  color: var(--mws-color-text-secondary);
+  background: var(--mws-color-surface-sunken);
+  font: 600 12px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace;
+  white-space: pre;
+  scrollbar-color: var(--mws-color-border-strong) var(--mws-color-surface-sunken);
+}
+
+.cbv1-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 10px;
+}
+
+.cbv1-actions button {
+  padding: 0 16px;
+  border: 1px solid var(--mws-color-border-default);
+}
+
+.cbv1-secondary {
+  color: var(--mws-color-text-secondary);
+  background: var(--mws-color-surface-card);
+}
+
+.cbv1-primary {
+  color: var(--mws-color-text-primary);
+  border-color: var(--mws-color-brand-burgundy) !important;
+  background: var(--mws-color-brand-burgundy);
+}
+
+.cbv1-back:hover,
+.cbv1-validation-head button:hover,
+.cbv1-secondary:hover {
+  color: var(--mws-color-text-primary);
+}
+
+.cbv1-primary:hover {
+  filter: brightness(1.12);
+}
+
+.cbv1-notice {
+  margin: -4px 0 0;
+  padding: 11px 13px;
+  border: 1px solid var(--mws-color-border-default);
+  border-radius: var(--mws-radius-sm);
+  color: var(--mws-color-text-secondary);
+  background: var(--mws-color-surface-card);
+  font-size: var(--mws-text-xs);
+  line-height: 1.45;
+}
+
+@media (max-width: 1000px) {
+  .cbv1-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cbv1-review {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cbv1-review .cbv1-focal,
+  .cbv1-review .cbv1-yaml-card,
+  .cbv1-review .cbv1-actions,
+  .cbv1-review .cbv1-notice {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .cbv1-shell {
+    padding: 16px 14px 28px;
+  }
+
+  .cbv1-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .cbv1-back {
+    margin-bottom: 14px;
+  }
+
+  .cbv1-safety-note {
+    width: 100%;
+  }
+
+  .cbv1-grid-2,
+  .cbv1-grid-3,
+  .cbv1-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cbv1-review > * {
+    grid-column: auto !important;
+  }
+
+  .cbv1-section,
+  .cbv1-review-card {
+    border-radius: var(--mws-radius-md);
+  }
+}
+
+@media (max-width: 420px) {
+  .cbv1-section {
+    padding: 16px 14px;
+  }
+
+  .cbv1-section-head > div {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .cbv1-section-head > div > span {
+    min-height: 30px;
+  }
+
+  .cbv1-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .cbv1-yaml-card pre {
+    max-height: 340px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cbv1-app * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,14 @@
+# Merge this block into /config/configuration.yaml.
+# If a top-level lovelace: block already exists, add only the mws-launcher entry
+# under its dashboards: section. Do not create a second lovelace: key.
+
+lovelace:
+  mode: storage
+  dashboards:
+    mws-launcher:
+      mode: yaml
+      filename: dashboards/mws_launcher.yaml
+      title: MWS Smart Building
+      icon: mdi:office-building-cog
+      show_in_sidebar: true
+      require_admin: false

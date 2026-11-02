@@ -5,7 +5,6 @@ import { openHaMoreInfo } from './areaDashboardUtils'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
 import { entityState, isOn, isUnavailableState } from '../ha/selectors'
-import '../styles/v2-alert-center.css'
 
 type AlertSeverity = 'warning' | 'danger'
 
@@ -232,8 +231,8 @@ export function AlertCenterLauncher() {
       if (cancelled) return
       const root = buildingRoot()
       const header = root.querySelector<HTMLElement>('.bcv2-header-right')
-        ?? root.querySelector<HTMLElement>('.rcv2-header-actions')
-        ?? root.querySelector<HTMLElement>('.rcv2-header')
+        ?? root.querySelector<HTMLElement>('.area-header-actions')
+        ?? root.querySelector<HTMLElement>('.area-header')
       if (!header) {
         frame = window.requestAnimationFrame(mount)
         return
@@ -241,7 +240,7 @@ export function AlertCenterLauncher() {
 
       host = document.createElement('div')
       host.className = 'mws-alert-bell-host'
-      const moreInfo = header.querySelector<HTMLElement>('.rcv2-more-info')
+      const moreInfo = header.querySelector<HTMLElement>('.area-more-info')
       header.insertBefore(host, moreInfo ?? header.firstChild)
       setBellMount(host)
     }

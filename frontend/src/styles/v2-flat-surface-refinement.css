@@ -113,9 +113,7 @@
 
   /* Inner rows use one neutral surface so the workspace reads as a system. */
   .bcv2-alert-item,
-  .rcv2-device-row,
-  .mws-auto-setting-row,
-  .mws-auto-toggle-row {
+  .rcv2-device-row {
     background: rgba(255, 255, 255, 0.012) !important;
     background-image: none !important;
   }
@@ -162,19 +160,5 @@
     text-align: center !important;
   }
 
-  /* Quick View and Settings share the same flat-surface language. */
-  .mws-auto-settings-dialog {
-    background: #0c1b26 !important;
-    background-image: none !important;
-  }
 
-  .mws-auto-room-section {
-    background: #0e2230 !important;
-    background-image: none !important;
-  }
-
-  .mws-settings-launcher {
-    background: #0e293a !important;
-    background-image: none !important;
-  }
 }

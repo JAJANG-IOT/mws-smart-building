@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { DialogHeader } from './DialogHeader'
 import { MwsIcon } from './MwsIcon'
 import { TimePickerDialog } from './TimePickerDialog'
-import '../styles/schedule-dialog-v2.css'
+import { useDialogFocus } from './useDialogFocus'
 
 type TimeKey = 'weekdayClose' | 'saturdayClose' | 'earlyCloseTime'
 type TimeTone = 'blue' | 'gold' | 'rose' | 'neutral'
@@ -60,6 +60,7 @@ export function ScheduleDialogV2({
   onOpenHoliday,
 }: ScheduleDialogV2Props) {
   const [picker, setPicker] = useState<PickerState>(null)
+  const dialogRef = useDialogFocus<HTMLElement>({ paused: Boolean(picker), onClose })
 
   const openPicker = (
     key: TimeKey,
@@ -80,7 +81,7 @@ export function ScheduleDialogV2({
   return (
     <>
       <div className="bcv2-schedule-backdrop" role="presentation" onMouseDown={onClose}>
-        <section className="bcv2-schedule-dialog" role="dialog" aria-modal="true" aria-label="School Schedule" onMouseDown={(event) => event.stopPropagation()}>
+        <section ref={dialogRef} className="bcv2-schedule-dialog" role="dialog" aria-modal="true" aria-label="School Schedule" onMouseDown={(event) => event.stopPropagation()}>
           <DialogHeader
             icon="schedule"
             title="School Schedule"

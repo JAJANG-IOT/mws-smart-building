@@ -11,6 +11,7 @@ export default defineConfig({
     'process.env.NODE_ENV': JSON.stringify('production'),
   },
   build: {
+    assetsInlineLimit: 100_000_000,
     lib: {
       entry: fileURLToPath(new URL('./src/panel.tsx', import.meta.url)),
       formats: ['es'],

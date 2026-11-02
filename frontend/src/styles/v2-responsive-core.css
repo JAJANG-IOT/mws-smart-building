@@ -247,7 +247,7 @@
 
   .bcv2-brand-subtitle {
     margin-top: 2px;
-    font-size: 8px !important;
+    font-size: var(--mws-text-xs) !important;
   }
 
   .bcv2-header-right {
@@ -270,7 +270,7 @@
   .bcv2-chip {
     min-height: 25px !important;
     padding-inline: 8px !important;
-    font-size: 8px !important;
+    font-size: var(--mws-text-xs) !important;
   }
 
   .bcv2-chip.is-info {
@@ -278,7 +278,7 @@
   }
 
   .mws-weather-pill {
-    min-height: 35px !important;
+    min-height: 44px !important;
     padding: 2px 7px 2px 4px !important;
   }
 
@@ -287,7 +287,7 @@
   }
 
   .mws-weather-pill-copy strong {
-    font-size: 11px !important;
+    font-size: var(--mws-text-xs) !important;
   }
 
   /* Keep two summary cards visible even if HAOS gives the iframe only ~340px. */
@@ -314,7 +314,7 @@
   }
 
   .bcv2-kpi-copy > span {
-    font-size: 8px !important;
+    font-size: var(--mws-text-xs) !important;
     font-weight: 600 !important;
   }
 
@@ -324,7 +324,7 @@
   }
 
   .bcv2-kpi-copy small {
-    font-size: 7.5px !important;
+    font-size: var(--mws-text-xs) !important;
     line-height: 1.3 !important;
     white-space: normal !important;
   }
@@ -369,7 +369,7 @@
   .bcv2-room-row > span:nth-child(3),
   .bcv2-room-row > span:nth-child(4) {
     color: #758492;
-    font-size: 8px !important;
+    font-size: var(--mws-text-xs) !important;
   }
 
   .bcv2-room-row > span:nth-child(3) {
@@ -457,7 +457,7 @@
 
   .rcv2-kicker {
     margin-bottom: 1px !important;
-    font-size: 7.5px !important;
+    font-size: var(--mws-text-xs) !important;
     letter-spacing: .10em !important;
   }
 
@@ -470,7 +470,7 @@
   .rcv2-status-line {
     gap: 3px 7px !important;
     margin-top: 3px !important;
-    font-size: 8px !important;
+    font-size: var(--mws-text-xs) !important;
     line-height: 1.25 !important;
   }
 
@@ -492,9 +492,9 @@
     border-radius: 10px !important;
   }
 
-  .rcv2-metric > div > span { font-size: 8px !important; }
+  .rcv2-metric > div > span { font-size: var(--mws-text-xs) !important; }
   .rcv2-metric strong { font-size: 14px !important; line-height: 1.15 !important; }
-  .rcv2-metric small { font-size: 7.5px !important; line-height: 1.25 !important; }
+  .rcv2-metric small { font-size: var(--mws-text-xs) !important; line-height: 1.25 !important; }
 
   .rcv2-content-grid {
     grid-template-columns: minmax(0, 1fr) !important;
@@ -518,8 +518,8 @@
     margin-bottom: 7px !important;
   }
 
-  .rcv2-panel-head span { font-size: 9.5px !important; line-height: 1.2 !important; }
-  .rcv2-panel-head small { font-size: 8px !important; line-height: 1.25 !important; }
+  .rcv2-panel-head span { font-size: var(--mws-text-xs) !important; line-height: 1.2 !important; }
+  .rcv2-panel-head small { font-size: var(--mws-text-xs) !important; line-height: 1.25 !important; }
 
   .rcv2-device-list,
   .rcv2-activity-list,
@@ -551,19 +551,19 @@
   .rcv2-device-copy strong,
   .rcv2-control-button strong,
   .rcv2-activity-row strong {
-    font-size: 9.5px !important;
+    font-size: var(--mws-text-xs) !important;
     line-height: 1.25 !important;
   }
 
   .rcv2-device-copy small,
   .rcv2-control-button small,
   .rcv2-activity-row small {
-    font-size: 8px !important;
+    font-size: var(--mws-text-xs) !important;
     line-height: 1.3 !important;
   }
 
   .rcv2-control-button b {
-    font-size: 9px !important;
+    font-size: var(--mws-text-xs) !important;
   }
 
   .rcv2-automation-summary > div,
@@ -571,10 +571,10 @@
     padding: 9px !important;
   }
 
-  .rcv2-automation-summary span { font-size: 8px !important; }
-  .rcv2-automation-summary strong { font-size: 10px !important; }
-  .rcv2-automation-summary p { font-size: 8.5px !important; line-height: 1.4 !important; }
-  .rcv2-activity-row time { font-size: 8px !important; white-space: nowrap !important; }
+  .rcv2-automation-summary span { font-size: var(--mws-text-xs) !important; }
+  .rcv2-automation-summary strong { font-size: var(--mws-text-xs) !important; }
+  .rcv2-automation-summary p { font-size: var(--mws-text-xs) !important; line-height: 1.4 !important; }
+  .rcv2-activity-row time { font-size: var(--mws-text-xs) !important; white-space: nowrap !important; }
 
   /* Room User dashboard: four status items are a stable 2x2 grid. */
   .ruv2-header {
@@ -590,7 +590,7 @@
     border-radius: 12px !important;
   }
 
-  .ruv2-title > div > span { font-size: 7.5px !important; }
+  .ruv2-title > div > span { font-size: var(--mws-text-xs) !important; }
   .ruv2-title h1 { font-size: 18px !important; font-weight: 650 !important; }
 
   .ruv2-header-actions {
@@ -623,7 +623,7 @@
   .ruv2-hero-status { gap: 11px !important; }
   .ruv2-hero-icon { width: 44px !important; height: 44px !important; flex-basis: 44px !important; border-radius: 14px !important; }
   .ruv2-hero-status h2 { font-size: 20px !important; font-weight: 650 !important; }
-  .ruv2-hero-status p { margin-top: 5px !important; font-size: 8.5px !important; }
+  .ruv2-hero-status p { margin-top: 5px !important; font-size: var(--mws-text-xs) !important; }
 
   .ruv2-hero-side {
     display: grid !important;
@@ -665,7 +665,7 @@
     border-radius: 10px !important;
   }
 
-  .ruv2-status-pill small { font-size: 7.5px !important; }
+  .ruv2-status-pill small { font-size: var(--mws-text-xs) !important; }
   .ruv2-status-pill strong { font-size: 13px !important; }
 
   .ruv2-main-grid {
@@ -758,8 +758,8 @@
 
   .mws-weather-pill {
     min-width: 86px !important;
-    min-height: 31px !important;
-    height: 31px !important;
+    min-height: 44px !important;
+    height: 44px !important;
     padding: 1px 8px 1px 4px !important;
     gap: 3px !important;
     justify-content: center !important;
@@ -786,7 +786,7 @@
   }
 
   .mws-weather-pill-copy strong {
-    font-size: 11.5px !important;
+    font-size: var(--mws-text-xs) !important;
     line-height: 1 !important;
     font-weight: 700 !important;
     letter-spacing: -.025em !important;
@@ -846,7 +846,7 @@
   .bcv2-health-item strong {
     max-width: 100% !important;
     overflow: hidden !important;
-    font-size: 8px !important;
+    font-size: var(--mws-text-xs) !important;
     line-height: 1.15 !important;
     font-weight: 650 !important;
     text-overflow: ellipsis !important;
@@ -856,7 +856,7 @@
   .bcv2-health-item span {
     max-width: 100% !important;
     overflow: hidden !important;
-    font-size: 7px !important;
+    font-size: var(--mws-text-xs) !important;
     line-height: 1.15 !important;
     text-overflow: ellipsis !important;
     white-space: nowrap !important;
@@ -984,55 +984,6 @@
     font-weight: 650 !important;
   }
 
-  /* Automation Timers belongs in document flow on room pages. Keep it compact
-   * but readable and let the real room shell width decide the mobile state. */
-  .mws-room-timer-host {
-    margin-top: 8px !important;
-  }
-
-  .mws-room-timer-host .mws-room-timer-dock,
-  .mws-room-timer-host .mws-room-timer-dock.is-collapsed,
-  .mws-room-timer-host .mws-room-timer-dock.is-expanded {
-    width: 100% !important;
-    border-radius: 14px !important;
-    background: #0b1d29 !important;
-    background-image: none !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.025) !important;
-  }
-
-  .mws-room-timer-summary {
-    min-height: 42px !important;
-    padding: 7px 10px !important;
-  }
-
-  .mws-room-timer-summary strong {
-    font-size: 9.5px !important;
-    font-weight: 650 !important;
-  }
-
-  .mws-room-timer-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-    padding: 0 7px 7px !important;
-  }
-
-  .mws-room-timer-item {
-    min-height: 60px !important;
-    grid-template-columns: 30px minmax(0, 1fr) !important;
-    gap: 7px !important;
-    padding: 8px !important;
-  }
-
-  .mws-room-timer-value {
-    grid-column: 1 / -1 !important;
-    grid-row: 2 !important;
-    justify-items: start !important;
-    padding-left: 37px !important;
-  }
-
-  .mws-room-timer-value b {
-    font-size: 12px !important;
-  }
 
   /* Controls are the first operational panel on mobile; device/automation
    * diagnostics follow below. Keep touch targets generous without oversized
@@ -1045,7 +996,7 @@
   }
 
   .rcv2-panel-head span {
-    font-size: 9px !important;
+    font-size: var(--mws-text-xs) !important;
     font-weight: 650 !important;
   }
 
@@ -1058,13 +1009,13 @@
   .rcv2-control-button strong,
   .rcv2-device-copy strong,
   .rcv2-activity-row strong {
-    font-size: 9.5px !important;
+    font-size: var(--mws-text-xs) !important;
     font-weight: 600 !important;
   }
 
   .rcv2-control-button small,
   .rcv2-device-copy small,
   .rcv2-activity-row small {
-    font-size: 8px !important;
+    font-size: var(--mws-text-xs) !important;
   }
 }

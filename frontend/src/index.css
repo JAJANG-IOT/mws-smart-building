@@ -13,7 +13,13 @@ body {
 button { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button:focus-visible { outline: 2px solid var(--mws-color-border-focus); outline-offset: 2px; }
-#root { min-height: 100vh; }
+#root,
+.mws-app-root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--mws-color-surface-base);
+  color: var(--mws-color-text-primary);
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

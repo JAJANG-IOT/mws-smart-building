@@ -1,6 +1,5 @@
+import type { ManagedRoom } from './areaManifest'
 import type { HassEntity, HassUser } from '../ha/types'
-
-export type ManagedRoom = 'it-room' | 'makerspace'
 
 export type DashboardAccess =
   | { role: 'noc-admin' }

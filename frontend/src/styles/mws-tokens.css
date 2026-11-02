@@ -1,4 +1,121 @@
 :root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --mws-color-surface-base: #fffaf4;
+  --mws-color-surface-card: #ffffff;
+  --mws-color-surface-elevated: #ffffff;
+  --mws-color-surface-sunken: #fbf2df;
+
+  --mws-color-text-primary: #241718;
+  --mws-color-text-secondary: #5d4b4c;
+  --mws-color-text-tertiary: #6f6061;
+  --mws-color-text-placeholder: #79696a;
+
+  --mws-color-brand-primary: #7e1518;
+  --mws-color-brand-primary-hover: #681114;
+  --mws-color-brand-primary-soft: #f5e7e8;
+  --mws-color-brand-burgundy: #7e1518;
+  --mws-color-brand-navy: #1f2a44;
+  --mws-color-brand-gold: #d6a13a;
+  --mws-color-brand-sage: #6f8b6a;
+  --mws-color-brand-sage-text: #486142;
+  --mws-color-brand-sky: #b8ddf8;
+  --mws-color-brand-sky-text: #25638e;
+  --mws-color-brand-rose: #b94a4e;
+
+  --mws-color-border-subtle: #eadfda;
+  --mws-color-border-default: #d8c9c3;
+  --mws-color-border-strong: #bfaea8;
+  --mws-color-border-focus: #7e1518;
+
+  --mws-color-status-success-bg: #edf3eb;
+  --mws-color-status-success-text: #486142;
+  --mws-color-status-warning-bg: #fbf2df;
+  --mws-color-status-warning-text: #7a5311;
+  --mws-color-status-danger-bg: #f8eaeb;
+  --mws-color-status-danger-text: #8f2f33;
+  --mws-color-status-info-bg: #eff8fe;
+  --mws-color-status-info-text: #25638e;
+
+  --mws-color-status-success-background: var(--mws-color-status-success-bg);
+  --mws-color-status-warning-background: var(--mws-color-status-warning-bg);
+  --mws-color-status-error-background: var(--mws-color-status-danger-bg);
+  --mws-color-status-info-background: var(--mws-color-status-info-bg);
+
+  --mws-surface-base: var(--mws-color-surface-base);
+  --mws-surface-card: var(--mws-color-surface-card);
+  --mws-surface-elevated: var(--mws-color-surface-elevated);
+  --mws-surface-sunken: var(--mws-color-surface-sunken);
+  --mws-text-primary: var(--mws-color-text-primary);
+  --mws-text-secondary: var(--mws-color-text-secondary);
+  --mws-text-tertiary: var(--mws-color-text-tertiary);
+  --mws-text-muted: var(--mws-color-text-placeholder);
+  --mws-border-subtle: var(--mws-color-border-subtle);
+  --mws-border-default: var(--mws-color-border-default);
+  --mws-border-strong: var(--mws-color-border-strong);
+  --mws-brand-primary: var(--mws-color-brand-primary);
+  --mws-brand-gold: var(--mws-color-brand-gold);
+  --mws-brand-sky: var(--mws-color-brand-sky);
+  --mws-brand-sage: var(--mws-color-brand-sage);
+  --mws-brand-rose: var(--mws-color-brand-rose);
+  --mws-status-success: #486142;
+  --mws-status-info: var(--mws-color-status-info-text);
+  --mws-status-warning: var(--mws-color-status-warning-text);
+  --mws-status-danger: var(--mws-color-status-danger-text);
+
+  --mws-gradient-surface-card: linear-gradient(180deg, #ffffff 0%, #fffaf4 100%);
+  --mws-gradient-surface-raised: linear-gradient(180deg, #ffffff 0%, #fbf2df 100%);
+  --mws-gradient-sky: linear-gradient(135deg, #eff8fe 0%, #dceefa 100%);
+  --mws-gradient-gold: linear-gradient(135deg, #fbf2df 0%, #f3e3bf 100%);
+  --mws-gradient-danger: linear-gradient(135deg, #f8eaeb 0%, #efd4d6 100%);
+
+  --sb-accent: var(--mws-color-brand-primary);
+  --sb-success: var(--mws-color-status-success-text);
+  --sb-warning: var(--mws-color-status-warning-text);
+  --sb-danger: var(--mws-color-status-danger-text);
+
+  --mws-font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --mws-font-heading: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --mws-font-body: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  --mws-font-label: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+
+  --mws-text-xs: 0.75rem;
+  --mws-text-sm: 0.875rem;
+  --mws-text-md: 1rem;
+  --mws-text-lg: 1.125rem;
+  --mws-text-xl: 1.25rem;
+  --mws-text-2xl: 1.5rem;
+  --mws-text-3xl: 1.875rem;
+  --mws-text-4xl: 2.25rem;
+
+  --mws-space-1: 0.25rem;
+  --mws-space-2: 0.5rem;
+  --mws-space-3: 0.75rem;
+  --mws-space-4: 1rem;
+  --mws-space-5: 1.25rem;
+  --mws-space-6: 1.5rem;
+  --mws-space-8: 2rem;
+  --mws-space-10: 2.5rem;
+
+  --mws-radius-xs: 0.25rem;
+  --mws-radius-sm: 0.5rem;
+  --mws-radius-md: 0.75rem;
+  --mws-radius-lg: 1rem;
+  --mws-radius-xl: 1.5rem;
+  --mws-radius-2xl: 1.625rem;
+  --mws-radius-full: 999px;
+
+  --mws-shadow-sm: 0 4px 12px rgb(36 23 24 / 6%);
+  --mws-shadow-md: 0 12px 30px rgb(36 23 24 / 8%);
+  --mws-shadow-lg: 0 18px 45px rgb(36 23 24 / 10%);
+  --mws-shadow-xl: 0 28px 70px rgb(36 23 24 / 14%);
+
+  --mws-motion-fast: 150ms;
+  --mws-motion-base: 200ms;
+  --mws-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 [data-theme="dark"] {
   color-scheme: dark;
 
@@ -39,6 +156,11 @@
   --mws-color-status-danger-text: #f1b3b7;
   --mws-color-status-info-bg: #10293c;
   --mws-color-status-info-text: #b6defa;
+
+  --mws-color-status-success-background: var(--mws-color-status-success-bg);
+  --mws-color-status-warning-background: var(--mws-color-status-warning-bg);
+  --mws-color-status-error-background: var(--mws-color-status-danger-bg);
+  --mws-color-status-info-background: var(--mws-color-status-info-bg);
 
   /* Framework-agnostic aliases used by the shared www/mws runtime. */
   --mws-surface-base: var(--mws-color-surface-base);

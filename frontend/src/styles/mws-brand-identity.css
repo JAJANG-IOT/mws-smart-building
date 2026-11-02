@@ -30,7 +30,7 @@
 .bcv2-manage-button,
 .mws-settings-launcher {
   border-color: rgb(255 178 182 / 34%);
-  color: var(--mws-color-text-primary);
+  color: #fff;
   background: var(--mws-color-brand-burgundy);
 }
 

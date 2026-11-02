@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AreaDashboard,
   type AreaActivity,
@@ -36,8 +36,10 @@ export default function MakerspaceControlV2({ onBack }: { onBack: () => void }) 
 
   const leftAvailable = Boolean(hass.states[entities.makerspace.lampLeft])
   const rightAvailable = Boolean(hass.states[entities.makerspace.lampRight])
-  const leftOn = previewLeft ?? isOn(hass, entities.makerspace.lampLeft)
-  const rightOn = previewRight ?? isOn(hass, entities.makerspace.lampRight)
+  const leftOnBase = isOn(hass, entities.makerspace.lampLeft)
+  const rightOnBase = isOn(hass, entities.makerspace.lampRight)
+  const leftOn = previewLeft ?? leftOnBase
+  const rightOn = previewRight ?? rightOnBase
   const lightCondition = entityState(hass, entities.makerspace.lightCondition, 'Bright')
   const lightConditionTone: AreaTone = lightCondition === 'Bright' ? 'success' : lightCondition === 'Dim' ? 'warning' : 'info'
   const overtime = previewOvertime ?? isOn(hass, entities.makerspace.overtimeEnabled)
@@ -87,6 +89,22 @@ export default function MakerspaceControlV2({ onBack }: { onBack: () => void }) 
     window.setTimeout(() => setNotice((current) => (current === message ? null : current)), 2600)
   }
 
+  useEffect(() => {
+    const previews: Array<[boolean | null, boolean, (value: boolean | null) => void]> = [
+      [previewLeft, leftOnBase, setPreviewLeft],
+      [previewRight, rightOnBase, setPreviewRight],
+    ]
+    const timeouts = previews.flatMap(([preview, actual, clear]) => {
+      if (preview === null) return []
+      if (preview === actual) {
+        clear(null)
+        return []
+      }
+      return [window.setTimeout(() => clear(null), 5000)]
+    })
+    return () => timeouts.forEach((timeout) => window.clearTimeout(timeout))
+  }, [leftOnBase, previewLeft, previewRight, rightOnBase])
+
   const toggleSwitch = async (
     side: 'leftLight' | 'rightLight',
     currentValue: boolean,
@@ -108,7 +126,6 @@ export default function MakerspaceControlV2({ onBack }: { onBack: () => void }) 
           ? nextValue ? 'left_on' : 'left_off'
           : nextValue ? 'right_on' : 'right_off',
       })
-      setPreview(null)
       notify(`${side === 'leftLight' ? 'Left' : 'Right'} lighting command sent`)
     } catch (error) {
       setPreview(null)

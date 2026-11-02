@@ -1,3 +1,5 @@
+import type { ManagedRoom } from '../config/areaManifest'
+
 export type PreviewFault =
   | 'weather'
   | 'it-sensor'
@@ -66,7 +68,7 @@ export function hasPreviewFault(fault: PreviewFault, search?: string) {
   return readPreviewFaults(search).has(fault)
 }
 
-export function hasRoomTimerFault(room: 'it-room' | 'makerspace', search?: string) {
+export function hasRoomTimerFault(room: ManagedRoom, search?: string) {
   const faults = readPreviewFaults(search)
   return faults.has('timer') || faults.has(room === 'it-room' ? 'it-timer' : 'maker-timer')
 }

@@ -12,7 +12,6 @@ import {
   updatePreviewOvertimeStatus,
   type PreviewOvertimeRequest,
 } from '../preview/overtimePreview'
-import '../styles/v2-overtime-approval.css'
 
 function buildingRoot(): Document | ShadowRoot {
   const panel = document.querySelector('mws-building-panel') as (HTMLElement & { shadowRoot: ShadowRoot | null }) | null
@@ -82,15 +81,15 @@ export function OvertimeRequestCenter() {
       if (cancelled) return
       const root = buildingRoot()
       const header = root.querySelector<HTMLElement>('.bcv2-header-right')
-        ?? root.querySelector<HTMLElement>('.rcv2-header-actions')
-        ?? root.querySelector<HTMLElement>('.rcv2-header')
+        ?? root.querySelector<HTMLElement>('.area-header-actions')
+        ?? root.querySelector<HTMLElement>('.area-header')
       if (!header) {
         frame = window.requestAnimationFrame(attach)
         return
       }
       host = document.createElement('div')
       host.className = 'mws-overtime-request-host'
-      const moreInfo = header.querySelector<HTMLElement>('.rcv2-more-info')
+      const moreInfo = header.querySelector<HTMLElement>('.area-more-info')
       header.insertBefore(host, moreInfo ?? header.firstChild)
       setMount(host)
     }

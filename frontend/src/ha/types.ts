@@ -25,6 +25,7 @@ export interface HomeAssistantLike {
   user?: HassUser | null
   config?: Record<string, unknown>
   locale?: { language?: string }
+  themes?: { darkMode?: boolean }
   connection?: HassConnectionLike
   callService: (
     domain: string,

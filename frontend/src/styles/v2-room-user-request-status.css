@@ -28,20 +28,20 @@
 
 .ruv2-request-status-copy small {
   color: #718a99;
-  font-size: 7.5px;
+  font-size: var(--mws-text-xs);
   font-weight: 750;
   letter-spacing: .045em;
 }
 
 .ruv2-request-status-copy strong {
   color: #e8f0f4;
-  font-size: 10px;
+  font-size: var(--mws-text-xs);
 }
 
 .ruv2-request-status-copy span {
   overflow: hidden;
   color: #78909f;
-  font-size: 8px;
+  font-size: var(--mws-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -52,7 +52,7 @@
   border-radius: 999px;
   color: #8fa1ad;
   background: rgba(255, 255, 255, .018);
-  font-size: 7.5px;
+  font-size: var(--mws-text-xs);
   white-space: nowrap;
 }
 

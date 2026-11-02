@@ -53,7 +53,7 @@
   }
 
   .mws-weather-pill {
-    min-height: 40px;
+    min-height: 44px;
     background: rgba(17, 36, 50, 0.9);
     box-shadow: none;
   }
@@ -97,7 +97,7 @@
   }
 
   .bcv2-kpi-copy > span {
-    font-size: 9.5px;
+    font-size: var(--mws-text-xs);
     font-weight: 500;
   }
 
@@ -107,7 +107,7 @@
   }
 
   .bcv2-kpi-copy small {
-    font-size: 8.7px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-main-grid {

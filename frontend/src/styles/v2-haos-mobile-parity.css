@@ -26,11 +26,11 @@
   }
 
   .bcv2-brand-subtitle {
-    font-size: 8.5px !important;
+    font-size: var(--mws-text-xs) !important;
   }
 
   .bcv2-chip {
-    font-size: 7.8px !important;
+    font-size: var(--mws-text-xs) !important;
   }
 
   /* Preserve the two-card summary rail on real HAOS phone widths. */
@@ -103,7 +103,7 @@
 
   .bcv2-chip {
     padding-inline: 6px !important;
-    font-size: 7.1px !important;
+    font-size: var(--mws-text-xs) !important;
   }
 
   .bcv2-kpi-copy small {

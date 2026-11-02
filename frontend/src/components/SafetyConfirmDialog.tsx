@@ -1,5 +1,6 @@
 import { DialogHeader } from './DialogHeader'
 import { MwsIcon } from './MwsIcon'
+import { useDialogFocus } from './useDialogFocus'
 
 type SafetyAction = 'force-close' | 'resume'
 
@@ -51,10 +52,12 @@ export function SafetyConfirmDialog({
 }: SafetyConfirmDialogProps) {
   const details = copy[action]
   const isDanger = action === 'force-close'
+  const dialogRef = useDialogFocus<HTMLElement>({ closeDisabled: busy, onClose: onCancel })
 
   return (
     <div className="bc-safety-confirm-backdrop" role="presentation" onMouseDown={busy ? undefined : onCancel}>
       <section
+        ref={dialogRef}
         className={`bc-safety-confirm-dialog ${isDanger ? 'danger' : 'resume'}`}
         role="alertdialog"
         aria-modal="true"

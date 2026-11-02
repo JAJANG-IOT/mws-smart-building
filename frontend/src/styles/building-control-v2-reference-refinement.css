@@ -35,7 +35,7 @@
 
   .bcv2-brand-subtitle {
     margin-top: 3px;
-    font-size: 11px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-header-center {
@@ -45,7 +45,7 @@
   .bcv2-chip {
     min-height: 32px;
     padding: 0 11px;
-    font-size: 10px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-header-right {
@@ -53,7 +53,7 @@
   }
 
   .bcv2-date {
-    font-size: 10px;
+    font-size: var(--mws-text-xs);
   }
 
   .mws-weather-pill {
@@ -72,7 +72,7 @@
 
   .mws-weather-pill-detail {
     max-width: 188px;
-    font-size: 9px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-kpi-grid {
@@ -99,7 +99,7 @@
   }
 
   .bcv2-kpi-copy > span {
-    font-size: 10px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-kpi-copy strong {
@@ -107,7 +107,7 @@
   }
 
   .bcv2-kpi-copy small {
-    font-size: 9px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-main-grid {
@@ -133,11 +133,11 @@
   }
 
   .bcv2-panel-head small {
-    font-size: 9px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-panel-eyebrow {
-    font-size: 10px;
+    font-size: var(--mws-text-xs);
     letter-spacing: 0.045em;
   }
 
@@ -150,13 +150,13 @@
   .bcv2-room-table-head {
     min-height: 34px;
     padding: 0 8px;
-    font-size: 9px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-room-row {
     min-height: 58px;
     padding: 0 8px;
-    font-size: 10px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-room-name {
@@ -164,7 +164,7 @@
   }
 
   .bcv2-room-name strong {
-    font-size: 11px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-room-status {
@@ -180,7 +180,7 @@
   .bcv2-room-foot {
     margin-top: 11px;
     padding-top: 11px;
-    font-size: 9px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-alert-list {
@@ -196,12 +196,12 @@
 
   .bcv2-alert-item strong,
   .bcv2-alert-empty strong {
-    font-size: 11px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-alert-item small,
   .bcv2-alert-empty small {
-    font-size: 9px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-alert-empty {
@@ -232,11 +232,11 @@
   }
 
   .bcv2-safety-button strong {
-    font-size: 11px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-safety-button small {
-    font-size: 9px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-bottom-grid {
@@ -260,11 +260,11 @@
   }
 
   .bcv2-health-item strong {
-    font-size: 10px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-health-item span {
-    font-size: 9px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-schedule-lines {
@@ -277,17 +277,17 @@
 
   .bcv2-schedule-lines strong {
     min-width: 52px;
-    font-size: 11px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-schedule-lines span {
-    font-size: 9px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-manage-button {
     min-height: 38px;
     padding: 0 13px;
-    font-size: 9px;
+    font-size: var(--mws-text-xs);
   }
 }
 
@@ -341,7 +341,7 @@
   }
 
   .bcv2-kpi-copy > span {
-    font-size: 9px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-kpi-copy strong {
@@ -349,7 +349,7 @@
   }
 
   .bcv2-kpi-copy small {
-    font-size: 8px;
+    font-size: var(--mws-text-xs);
   }
 
   .bcv2-main-grid,

@@ -6,30 +6,25 @@ import { OvertimeRequestCenter } from './components/OvertimeRequestCenter'
 import { RoomTimerDock } from './components/RoomTimerDock'
 import { RoomUserProtectedBoundary } from './components/RoomUserProtectedBoundary'
 import { resolveDashboardAccess } from './config/dashboardAccess'
+import { areaManifest, resolveAreaId } from './config/areaManifest'
+import type { AreaBuilding, AreaId } from './config/areaManifest'
 import { useHass } from './ha/HassContext'
+import { MWS_SPACE, useMwsTheme } from './theme'
 import AccessPendingV2 from './pages/AccessPendingV2'
-import BuildingControlV2 from './pages/BuildingControlV2'
+import BuildingOverviewV3 from './pages/BuildingOverviewV3'
+import ConfigurationBuilderV1 from './pages/ConfigurationBuilderV1'
 import ItRoomControlV2 from './pages/ItRoomControlV2'
 import MakerspaceControlV2 from './pages/MakerspaceControlV2'
 import RoomUserDashboardV2 from './pages/RoomUserDashboardV2'
-import './styles/building-control-v2-balance.css'
-import './styles/v2-soft-visual.css'
-import './styles/v2-ambient-refinement.css'
-import './styles/v2-legibility-icons.css'
-import './styles/v2-timepicker-refinement.css'
-import './styles/v2-room-user-refinement.css'
-import './styles/v2-access-gate.css'
-import './styles/v2-typography-balance.css'
-import './styles/v2-flat-surface-refinement.css'
-import './styles/v2-responsive-core.css'
-import './styles/v2-design-harmonization.css'
-import './styles/mws-brand-identity.css'
 
-type AdminView = 'building' | 'it-room' | 'makerspace'
+type AdminView = 'building' | 'builder' | AreaId
 
 function App() {
   const { hass, isMock } = useHass()
+  const { theme, toggleTheme } = useMwsTheme()
   const [adminView, setAdminView] = useState<AdminView>('building')
+  // Kept here so leaving a room returns to its building, not the home overview.
+  const [openBuilding, setOpenBuilding] = useState<AreaBuilding | null>(null)
   const access = resolveDashboardAccess({
     user: hass.user,
     states: hass.states,
@@ -42,22 +37,21 @@ function App() {
 
     const handleRoomNavigation = (event: Event) => {
       const roomEvent = event as CustomEvent<{ room?: string }>
-      const room = roomEvent.detail?.room
+      const areaId = resolveAreaId(roomEvent.detail?.room)
 
-      if (room === 'IT Room') {
-        roomEvent.preventDefault()
-        setAdminView('it-room')
-        return
-      }
-
-      if (room === 'Makerspace') {
-        roomEvent.preventDefault()
-        setAdminView('makerspace')
-      }
+      if (!areaId) return
+      roomEvent.preventDefault()
+      setOpenBuilding(areaManifest[areaId].building)
+      setAdminView(areaId)
     }
+    const handleBuilderNavigation = () => setAdminView('builder')
 
     window.addEventListener('mws-open-room-control', handleRoomNavigation)
-    return () => window.removeEventListener('mws-open-room-control', handleRoomNavigation)
+    window.addEventListener('mws-open-builder', handleBuilderNavigation)
+    return () => {
+      window.removeEventListener('mws-open-room-control', handleRoomNavigation)
+      window.removeEventListener('mws-open-builder', handleBuilderNavigation)
+    }
   }, [access.role])
 
   useEffect(() => {
@@ -66,37 +60,42 @@ function App() {
 
   if (access.role === 'room-user') {
     return (
-      <>
+      <div className="mws-app-root" data-theme={theme} data-space={MWS_SPACE}>
         <RoomUserProtectedBoundary>
-          <RoomUserDashboardV2 room={access.room} />
+          <RoomUserDashboardV2 room={access.room} theme={theme} onToggleTheme={toggleTheme} />
         </RoomUserProtectedBoundary>
         <OvertimeRequestBridge />
-      </>
+      </div>
     )
   }
 
   if (access.role === 'unassigned') {
-    return <AccessPendingV2 user={hass.user} isMock={isMock} />
+    return (
+      <div className="mws-app-root" data-theme={theme} data-space={MWS_SPACE}>
+        <AccessPendingV2 user={hass.user} isMock={isMock} />
+      </div>
+    )
   }
 
-  let page = <BuildingControlV2 />
+  let page = <BuildingOverviewV3 theme={theme} onToggleTheme={toggleTheme} openBuilding={openBuilding} onOpenBuildingChange={setOpenBuilding} />
 
-  if (adminView === 'it-room') {
+  if (adminView === 'builder') {
+    page = <ConfigurationBuilderV1 onBack={() => setAdminView('building')} />
+  } else if (adminView === 'smp-it-room') {
     page = <ItRoomControlV2 onBack={() => setAdminView('building')} />
-  } else if (adminView === 'makerspace') {
+  } else if (adminView === 'smp-makerspace') {
     page = <MakerspaceControlV2 onBack={() => setAdminView('building')} />
   }
 
   return (
-    <>
+    <div className="mws-app-root" data-theme={theme} data-space={MWS_SPACE}>
       {page}
       <OvertimeRequestBridge />
       <AlertCenterLauncher key={`alerts-${adminView}`} />
       <OvertimeRequestCenter key={`overtime-${adminView}`} />
-      {adminView === 'it-room' && <RoomTimerDock room="it-room" />}
-      {adminView === 'makerspace' && <RoomTimerDock room="makerspace" />}
+      {adminView !== 'building' && adminView !== 'builder' && <RoomTimerDock room={areaManifest[adminView].room} />}
       <AutomationSettingsLauncher />
-    </>
+    </div>
   )
 }
 

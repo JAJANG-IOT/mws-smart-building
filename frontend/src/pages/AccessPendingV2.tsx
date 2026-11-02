@@ -3,7 +3,7 @@ import type { HassUser } from '../ha/types'
 
 export default function AccessPendingV2({ user, isMock }: { user?: HassUser | null; isMock: boolean }) {
   return (
-    <div className="acv2-app" data-theme="dark" data-space="shield">
+    <div className="acv2-app">
       <main className="acv2-shell">
         <section className="acv2-card">
           <span className="acv2-icon"><MwsIcon name="shield" size={30} /></span>

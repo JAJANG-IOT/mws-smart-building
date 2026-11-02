@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useDialogFocus } from './useDialogFocus'
 import { MwsIcon } from './MwsIcon'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
 import { entityState, isOn } from '../ha/selectors'
 import { callScript } from '../ha/services'
-import '../styles/automation-settings-v2.css'
 
 type PreviewNumbers = Record<string, number>
 
@@ -74,15 +74,7 @@ export function AutomationSettingsLauncher() {
   const [previewNumbers, setPreviewNumbers] = useState<PreviewNumbers>({})
   const [previewMakerAutoOff, setPreviewMakerAutoOff] = useState<boolean | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open])
+  const dialogRef = useDialogFocus<HTMLElement>({ open, onClose: () => setOpen(false) })
 
   const numberValue = (entityId: string, fallback: number) => {
     if (previewNumbers[entityId] !== undefined) return previewNumbers[entityId]
@@ -154,6 +146,7 @@ export function AutomationSettingsLauncher() {
     }
   }
 
+
   const openHaSettings = () => {
     if (isMock) {
       flashNotice('Home Assistant Settings opens when this panel is running inside HAOS')
@@ -181,12 +174,12 @@ export function AutomationSettingsLauncher() {
 
       {open && (
         <div className="mws-auto-settings-backdrop" role="presentation" onMouseDown={() => setOpen(false)}>
-          <section className="mws-auto-settings-dialog" role="dialog" aria-modal="true" aria-label="Automation timer settings" onMouseDown={(event) => event.stopPropagation()}>
+          <section ref={dialogRef} className="mws-auto-settings-dialog" role="dialog" aria-modal="true" aria-label="Automation timer settings" onMouseDown={(event) => event.stopPropagation()}>
             <header className="mws-auto-settings-head">
               <div className="mws-auto-settings-title">
                 <span><MwsIcon name="settings" size={21} /></span>
                 <div>
-                  <small>AUTOMATION SETTINGS</small>
+                  <small>Automation settings</small>
                   <h2>Room timers</h2>
                   <p>Configure the automatic lamp timers for every managed room.</p>
                 </div>
@@ -302,11 +295,13 @@ export function AutomationSettingsLauncher() {
                 <strong>Need advanced configuration?</strong>
                 <small>Open the native Home Assistant Settings page for devices, entities, automations and system configuration.</small>
               </div>
-              <button className="mws-ha-settings-button" type="button" onClick={openHaSettings}>
-                <MwsIcon name="settings" size={17} />
-                Home Assistant Settings
-                <MwsIcon name="arrow" size={15} />
-              </button>
+              <div className="mws-auto-settings-actions">
+                <button className="mws-ha-settings-button" type="button" onClick={openHaSettings}>
+                  <MwsIcon name="settings" size={17} />
+                  Home Assistant Settings
+                  <MwsIcon name="arrow" size={15} />
+                </button>
+              </div>
             </footer>
           </section>
         </div>

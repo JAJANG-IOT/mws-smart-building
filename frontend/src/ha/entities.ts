@@ -5,6 +5,7 @@ export const entities = {
     forceClosed: 'input_boolean.school_force_closed',
     holiday: 'calendar.school_holidays',
     regularHoursOpen: 'binary_sensor.school_regular_hours_open',
+    dawnAccess: 'binary_sensor.school_dawn_access',
     operatingDay: 'binary_sensor.school_operating_day',
     weekdayClose: 'input_datetime.school_weekday_close_time',
     saturdayOpen: 'input_boolean.school_saturday_open',

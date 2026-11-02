@@ -12,6 +12,16 @@ const files = [
     target: resolve(outputRoot, 'config', 'www', 'mws-building', 'mws-building-panel.js'),
     label: 'React Home Assistant panel',
   },
+  {
+    source: resolve(frontendRoot, 'public', 'mws-building', 'brand', 'mws-logo-horizontal.png'),
+    target: resolve(outputRoot, 'config', 'www', 'mws-building', 'brand', 'mws-logo-horizontal.png'),
+    label: 'MWS horizontal logo',
+  },
+  {
+    source: resolve(frontendRoot, 'public', 'mws-building', 'brand', 'mws-logo-crest.png'),
+    target: resolve(outputRoot, 'config', 'www', 'mws-building', 'brand', 'mws-logo-crest.png'),
+    label: 'MWS crest logo',
+  },
 
   {
     source: resolve(repoRoot, 'packages', 'mws_environment.yaml'),
@@ -54,9 +64,24 @@ const files = [
     label: 'Protected school schedule package',
   },
   {
+    source: resolve(repoRoot, 'packages', 'special_schedule_v1.yaml'),
+    target: resolve(outputRoot, 'config', 'packages', 'special_schedule_v1.yaml'),
+    label: 'Protected one-time special schedule package',
+  },
+  {
     source: resolve(frontendRoot, 'haos', 'panel_custom.yaml'),
     target: resolve(outputRoot, 'panel_custom.yaml'),
     label: 'Home Assistant panel configuration reference',
+  },
+  {
+    source: resolve(frontendRoot, 'haos', 'lovelace_launcher.yaml'),
+    target: resolve(outputRoot, 'lovelace_launcher.yaml'),
+    label: 'Optional Lovelace launcher configuration reference',
+  },
+  {
+    source: resolve(repoRoot, 'dashboards', 'mws_launcher.yaml'),
+    target: resolve(outputRoot, 'config', 'dashboards', 'mws_launcher.yaml'),
+    label: 'Optional Lovelace launcher dashboard',
   },
   {
     source: resolve(repoRoot, 'docs', 'jh-building-control-v2-haos-integration.md'),
@@ -82,7 +107,7 @@ for (const file of files) {
   console.log(`[prepare-haos] ${file.label}: ${kb} kB`)
 }
 
-const manifest = `${RELEASE_NAME}\n\nMWS Smart Building - HAOS deployment staging\nGenerated: ${new Date().toISOString()}\n\nSOURCE AND OUTPUT\n- Edit Home Assistant logic only in the repository packages/ directory.\n- dist-haos/config/packages/ contains generated deployment copies. Do not edit them.\n\nDEPLOY BACKEND FIRST\nBack up HAOS and the current frontend bundle. Copy all eight files from dist-haos/config/packages/ to /config/packages/, configure the protected user ID helpers, run Check configuration, then restart only if it passes.\n\nSTAGED FILES\n- config/packages/: mws_environment.yaml, it_room_smart_control.yaml, makerspace_smart_lamp.yaml, room_timer_controls_v2.yaml, overtime_request_v2.yaml, room_user_actions_v2.yaml, noc_actions_v2.yaml, school_schedule_global.yaml\n- config/www/mws-building/mws-building-panel.js\n- panel_custom.yaml\n- HAOS-INTEGRATION.md\n\nAfter backend verification, copy config/www/, apply the module_url from panel_custom.yaml, run Check configuration, restart, and hard refresh Home Assistant.\n\nFull deployment and rollback guide: HAOS-INTEGRATION.md\nQA checklist: docs/V2_TEST_CHECKLIST.md in the repository\n`
+const manifest = `${RELEASE_NAME}\n\nMWS Smart Building - HAOS deployment staging\nGenerated: ${new Date().toISOString()}\n\nSOURCE AND OUTPUT\n- Edit Home Assistant logic only in the repository packages/ directory.\n- dist-haos/config/packages/ contains generated deployment copies. Do not edit them.\n\nDEPLOY BACKEND FIRST\nBack up HAOS and the current frontend bundle. Copy all nine files from dist-haos/config/packages/ to /config/packages/, configure the protected user ID helpers, run Check configuration, then restart only if it passes.\n\nSTAGED FILES\n- config/packages/: mws_environment.yaml, it_room_smart_control.yaml, makerspace_smart_lamp.yaml, room_timer_controls_v2.yaml, overtime_request_v2.yaml, room_user_actions_v2.yaml, noc_actions_v2.yaml, school_schedule_global.yaml, special_schedule_v1.yaml\n- config/www/mws-building/mws-building-panel.js\n- config/www/mws-building/brand/: mws-logo-horizontal.png, mws-logo-crest.png\n- panel_custom.yaml\n- lovelace_launcher.yaml\n- config/dashboards/mws_launcher.yaml\n- HAOS-INTEGRATION.md\n\nAfter backend verification, copy config/www/, apply the module_url from panel_custom.yaml, run Check configuration, restart, and hard refresh Home Assistant.\n\nFull deployment and rollback guide: HAOS-INTEGRATION.md\nQA checklist: docs/V2_TEST_CHECKLIST.md in the repository\n`
 
 writeFileSync(resolve(outputRoot, 'README.txt'), manifest, 'utf8')
 

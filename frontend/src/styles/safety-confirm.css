@@ -64,7 +64,7 @@
   display: block;
   margin-bottom: 7px;
   color: #7f8c97;
-  font: 800 9px/1 var(--mws-font-label);
+  font: 800 var(--mws-text-xs)/1 var(--mws-font-label);
   letter-spacing: .105em;
 }
 
@@ -86,7 +86,7 @@
   margin-top: 7px;
   max-width: 420px;
   color: #a2adb6;
-  font-size: 11px;
+  font-size: var(--mws-text-xs);
   line-height: 1.5;
 }
 
@@ -125,7 +125,7 @@
 .bc-safety-confirm-points p {
   margin: 0;
   color: #c7cfd5;
-  font-size: 10px;
+  font-size: var(--mws-text-xs);
   line-height: 1.45;
 }
 
@@ -138,7 +138,7 @@
   border-radius: 11px;
   color: #8f9ca6;
   background: rgb(11 17 22 / 54%);
-  font-size: 9px;
+  font-size: var(--mws-text-xs);
   line-height: 1.45;
 }
 
@@ -163,7 +163,7 @@
   justify-content: center;
   gap: 8px;
   padding: 0 15px;
-  font: 800 11px/1 var(--mws-font-heading);
+  font: 800 var(--mws-text-xs)/1 var(--mws-font-heading);
   cursor: pointer;
   transition: transform 120ms ease, filter 120ms ease, opacity 120ms ease;
 }

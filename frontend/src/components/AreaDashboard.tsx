@@ -1,33 +1,13 @@
 import type { ReactNode } from 'react'
+import { Button } from 'mws-ui-kit'
 import { MwsIcon } from './MwsIcon'
 import { TimePickerDialog } from './TimePickerDialog'
 import { openHaMoreInfo } from './areaDashboardUtils'
-import '../styles/it-room-control-v2.css'
 
 export type AreaTone = 'success' | 'info' | 'warning' | 'neutral'
-
-export type AreaMetric = {
-  icon: string
-  label: string
-  value: string
-  note: string
-  tone?: AreaTone
-}
-
-export type AreaDevice = {
-  icon: string
-  label: string
-  value: string
-  tone?: AreaTone
-  entityId?: string
-}
-
-export type AreaActivity = {
-  icon: string
-  title: string
-  detail: string
-  time: string
-}
+export type AreaMetric = { icon: string; label: string; value: string; note: string; tone?: AreaTone }
+export type AreaDevice = { icon: string; label: string; value: string; tone?: AreaTone; entityId?: string; onClick?: () => void; disabled?: boolean }
+export type AreaActivity = { icon: string; title: string; detail: string; time: string }
 
 type AreaDashboardProps = {
   title: string
@@ -56,144 +36,93 @@ type AreaDashboardProps = {
   onBack: () => void
 }
 
-
-function MetricCard({ icon, label, value, note, tone = 'neutral' }: AreaMetric) {
-  return (
-    <article className={`rcv2-metric is-${tone}`}>
-      <span className="rcv2-metric-icon"><MwsIcon name={icon} size={21} /></span>
-      <div>
-        <span>{label}</span>
-        <strong>{value}</strong>
-        <small>{note}</small>
-      </div>
-    </article>
-  )
-}
-
-function DeviceRow({ icon, label, value, tone = 'neutral', entityId }: AreaDevice) {
-  const content = (
-    <>
-      <span className={`rcv2-device-icon is-${tone}`}><MwsIcon name={icon} size={18} /></span>
-      <span className="rcv2-device-copy"><strong>{label}</strong><small>{value}</small></span>
-      {entityId && <MwsIcon name="chevronRight" size={15} />}
-    </>
-  )
-
-  if (entityId) {
-    return <button className="rcv2-device-row" type="button" onClick={() => openHaMoreInfo(entityId)}>{content}</button>
-  }
-
-  return <div className="rcv2-device-row">{content}</div>
-}
-
 export function AreaDashboard({
-  title,
-  icon,
-  overviewLabel,
-  operatingModeEntity,
-  mode,
-  automation,
-  healthy,
-  forceClosed,
-  metrics,
-  devices,
-  activity,
-  automationSubtitle,
-  lastDecision,
-  decisionReason,
-  controls,
-  notice,
-  overtimeDialog,
-  onBack,
+  title, icon, overviewLabel, operatingModeEntity, mode, automation, healthy,
+  forceClosed, metrics, devices, activity, automationSubtitle, lastDecision,
+  decisionReason, controls, notice, overtimeDialog, onBack,
 }: AreaDashboardProps) {
   return (
-    <div className="rcv2-app" data-theme="dark" data-space="shield">
-      <main className="rcv2-shell">
-        <header className="rcv2-header">
-          <div className="rcv2-title-wrap">
-            <button className="rcv2-back" type="button" onClick={onBack} aria-label="Back to Building Control">
+    <div className="area-app">
+      <main className="area-shell">
+        <header className="area-header">
+          <div className="area-title-wrap">
+            <button className="area-back" type="button" onClick={onBack} aria-label="Back to building">
               <MwsIcon name="arrow" size={18} />
             </button>
-            <span className="rcv2-room-icon"><MwsIcon name={icon} size={27} /></span>
+            <span className="area-room-icon"><MwsIcon name={icon} size={26} /></span>
             <div>
-              <span className="rcv2-kicker">ROOM CONTROL · NOC / ADMIN</span>
+              <p className="area-kicker">Room control</p>
               <h1>{title}</h1>
-              <div className="rcv2-status-line">
-                <span className={healthy ? 'is-success' : 'is-warning'}>● {healthy ? 'Normal' : 'Needs Attention'}</span>
-                <span>Automation {automation}</span>
+              <div className="area-status-line">
+                <span className={healthy ? 'is-success' : 'is-warning'}>{healthy ? 'Normal' : 'Needs attention'}</span>
                 <span>{mode}</span>
               </div>
             </div>
           </div>
-
-          <div className="rcv2-header-actions">
-            <button className="rcv2-more-info" type="button" onClick={() => openHaMoreInfo(operatingModeEntity)}>
-              <MwsIcon name="diagnostics" size={17} /> HA Details
-            </button>
+          <div className="area-header-actions">
+            <Button className="area-more-info" variant="outline" size="md" onClick={() => openHaMoreInfo(operatingModeEntity)} leftIcon={<MwsIcon name="diagnostics" size={18} />}>
+              HA details
+            </Button>
           </div>
         </header>
 
         {forceClosed && (
-          <div className="rcv2-force-banner" role="status">
-            <MwsIcon name="shield" size={19} />
-            <div><strong>Building Force Closed</strong><span>Room controls that could reopen operation are temporarily locked.</span></div>
+          <div className="area-force-banner" role="status">
+            <MwsIcon name="shield" size={22} />
+            <div><strong>Building force closed</strong><p>Room controls that could reopen operation are temporarily locked.</p></div>
           </div>
         )}
 
-        <section className="rcv2-metrics" aria-label={overviewLabel}>
-          {metrics.map((metric) => <MetricCard key={metric.label} {...metric} />)}
+        <section className="area-metrics" aria-label={overviewLabel}>
+          {metrics.map(({ icon: metricIcon, label, value, note, tone = 'neutral' }) => (
+            <article key={label} className={`area-metric is-${tone}`}>
+              <span className="area-metric-icon"><MwsIcon name={metricIcon} size={21} /></span>
+              <div><span>{label}</span><strong>{value}</strong><small>{note}</small></div>
+            </article>
+          ))}
         </section>
 
-        <section className="rcv2-content-grid">
-          <article className="rcv2-panel rcv2-devices">
-            <div className="rcv2-panel-head"><div><span>DEVICE STATUS</span><small>Live Home Assistant entities</small></div></div>
-            <div className="rcv2-device-list">
-              {devices.map((device) => <DeviceRow key={device.label} {...device} />)}
+        <section className="area-content-grid">
+          <article className="area-panel area-controls-panel">
+            <div className="area-panel-head"><h2>Quick controls</h2><p>Admin room actions</p></div>
+            <div className="area-control-list">{controls}</div>
+          </article>
+          <article className="area-panel">
+            <div className="area-panel-head"><h2>Device status</h2><p>Current Home Assistant entities</p></div>
+            <div className="area-device-list">
+              {devices.length ? devices.map(({ icon: deviceIcon, label, value, tone = 'neutral', entityId, onClick, disabled }) => {
+                const content = <><span className={`area-device-icon is-${tone}`}><MwsIcon name={deviceIcon} size={20} /></span><span className="area-device-copy"><strong>{label}</strong><small>{value}</small></span>{(entityId || onClick) && <MwsIcon name="chevronRight" size={18} />}</>
+                return entityId || onClick
+                  ? <button className="area-device-row" type="button" key={label} disabled={disabled} onClick={onClick ?? (() => openHaMoreInfo(entityId!))}>{content}</button>
+                  : <div className="area-device-row" key={label}>{content}</div>
+              }) : <p className="area-empty">No devices configured for this room.</p>}
             </div>
           </article>
-
-          <article className="rcv2-panel rcv2-automation-panel">
-            <div className="rcv2-panel-head"><div><span>AUTOMATION</span><small>{automationSubtitle}</small></div></div>
-            <div className="rcv2-automation-summary">
-              <div><span>Operating Mode</span><strong>{mode}</strong></div>
-              <div><span>Automation Status</span><strong className={healthy ? 'is-success' : 'is-warning'}>{automation}</strong></div>
-              <div><span>Last Decision</span><strong>{lastDecision}</strong></div>
-              <div className="is-wide"><span>Decision Reason</span><p>{decisionReason}</p></div>
-            </div>
+          <article className="area-panel">
+            <div className="area-panel-head"><h2>Automation</h2><p>{automationSubtitle}</p></div>
+            <dl className="area-automation-summary">
+              <div><dt>Operating mode</dt><dd>{mode}</dd></div>
+              <div><dt>Automation status</dt><dd className={healthy ? 'is-success' : 'is-warning'}>{automation}</dd></div>
+              <div><dt>Last decision</dt><dd>{lastDecision}</dd></div>
+              <div><dt>Decision reason</dt><dd>{decisionReason}</dd></div>
+            </dl>
           </article>
-
-          <article className="rcv2-panel rcv2-activity-panel">
-            <div className="rcv2-panel-head"><div><span>RECENT STATE CHANGES</span><small>Latest timestamps from Home Assistant</small></div></div>
-            <div className="rcv2-activity-list">
-              {activity.map((item) => (
-                <div className="rcv2-activity-row" key={item.title}>
-                  <span className="rcv2-activity-icon"><MwsIcon name={item.icon} size={17} /></span>
+          <article className="area-panel">
+            <div className="area-panel-head"><h2>Recent state changes</h2><p>Latest timestamps from Home Assistant</p></div>
+            <div className="area-activity-list">
+              {activity.length ? activity.map((item) => (
+                <div className="area-activity-row" key={item.title}>
+                  <span className="area-activity-icon"><MwsIcon name={item.icon} size={20} /></span>
                   <div><strong>{item.title}</strong><small>{item.detail}</small></div>
                   <time>{item.time}</time>
                 </div>
-              ))}
+              )) : <p className="area-empty">No state changes provided by Home Assistant yet.</p>}
             </div>
-          </article>
-
-          <article className="rcv2-panel rcv2-controls-panel">
-            <div className="rcv2-panel-head"><div><span>QUICK CONTROLS</span><small>Admin room actions</small></div></div>
-            <div className="rcv2-control-list">{controls}</div>
           </article>
         </section>
       </main>
-
-      {notice && <div className="rcv2-toast" role="status">{notice}</div>}
-
-      {overtimeDialog && (
-        <TimePickerDialog
-          title={overtimeDialog.title}
-          subtitle={overtimeDialog.subtitle}
-          value={overtimeDialog.value}
-          tone="gold"
-          onCancel={overtimeDialog.onCancel}
-          onConfirm={overtimeDialog.onConfirm}
-        />
-      )}
+      {notice && <div className="area-toast" role="status">{notice}</div>}
+      {overtimeDialog && <TimePickerDialog title={overtimeDialog.title} subtitle={overtimeDialog.subtitle} value={overtimeDialog.value} tone="gold" onCancel={overtimeDialog.onCancel} onConfirm={overtimeDialog.onConfirm} />}
     </div>
   )
 }

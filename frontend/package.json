@@ -5,14 +5,19 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "build:panel": "tsc -b && vite build --config vite.panel.config.ts && node scripts/verify-panel.mjs",
+    "build": "npm run check:parity && tsc -b && vite build",
+    "build:panel": "npm run check:parity && tsc -b && vite build --mode panel --config vite.panel.config.ts && node scripts/verify-panel.mjs",
     "build:haos": "npm run build:panel && node scripts/prepare-haos.mjs",
     "lint": "oxlint",
     "check:scripts": "node scripts/check-script-auth.mjs",
-    "preview": "vite preview"
+    "check:packages": "python scripts/check-packages.py ../packages",
+    "check:layout": "node scripts/measure-layout.mjs",
+    "preview": "vite preview",
+    "check:parity": "node scripts/check-style-parity.mjs"
   },
   "dependencies": {
+    "@fontsource/nunito-sans": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
     "lucide-react": "1.52.0",
     "mws-ui-kit": "0.3.0",
     "react": "^19.2.8",

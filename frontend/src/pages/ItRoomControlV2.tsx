@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AreaDashboard,
   type AreaActivity,
@@ -13,7 +13,7 @@ import { useHass } from '../ha/HassContext'
 import { entityState, isOn } from '../ha/selectors'
 import { callScript } from '../ha/services'
 
-type BusyControl = 'lighting' | 'overtime' | 'manualHold' | 'observer' | 'automation' | null
+type BusyControl = 'lighting' | 'ac' | 'overtime' | 'manualHold' | 'observer' | 'automation' | null
 
 const healthyAutomationStates = ['Active', 'Running', 'Bright Grace', 'Closed Lock', 'Manual Choice']
 
@@ -37,8 +37,11 @@ export default function ItRoomControlV2({ onBack }: { onBack: () => void }) {
   const occupancyAvailable = Boolean(hass.states[entities.itRoom.occupancy])
   const occupied = isOn(hass, entities.itRoom.occupancy)
   const lampAvailable = Boolean(hass.states[entities.itRoom.lampLeft])
-  const lampOn = previewLamp ?? isOn(hass, entities.itRoom.lampLeft)
-  const acTarget = isOn(hass, entities.itRoom.acExpected)
+  const lampOnBase = isOn(hass, entities.itRoom.lampLeft)
+  const lampOn = previewLamp ?? lampOnBase
+  const [previewAc, setPreviewAc] = useState<boolean | null>(null)
+  const acTarget = previewAc ?? isOn(hass, entities.itRoom.acExpected)
+  const acAvailable = ['on', 'off'].includes(entityState(hass, entities.itRoom.acExpected, 'unavailable'))
   const overtime = previewOvertime ?? isOn(hass, entities.itRoom.overtimeEnabled)
   const overtimeEndBase = formatTime(entityState(hass, entities.itRoom.overtimeEnd, '18:00:00'), '18:00')
   const overtimeEnd = previewOvertimeEnd ?? overtimeEndBase
@@ -54,7 +57,7 @@ export default function ItRoomControlV2({ onBack }: { onBack: () => void }) {
     { icon: 'occupancy', label: 'Occupancy', value: occupancyAvailable ? (occupied ? 'Occupied' : 'Clear') : 'Unavailable', note: 'Motion / presence', tone: occupancyAvailable ? 'success' : 'warning' },
     { icon: 'light', label: 'Lighting', value: lampAvailable ? (lampOn ? 'On' : 'Off') : 'Unavailable', note: 'Room lamp', tone: lampOn ? 'info' : 'neutral' },
     { icon: 'weather', label: 'Natural Light', value: lightCondition, note: 'Weather + sun', tone: lightConditionTone },
-    { icon: 'snow', label: 'Target AC', value: acTarget ? 'On' : 'Off', note: 'Requested by automation', tone: acTarget ? 'info' : 'neutral' },
+    { icon: 'snow', label: 'AC command state', value: acAvailable ? (acTarget ? 'On' : 'Off') : 'Unavailable', note: 'Expected state, no physical feedback', tone: acTarget ? 'info' : 'neutral' },
     { icon: 'overtime', label: 'Overtime', value: overtime ? overtimeEnd : 'Off', note: overtime ? 'Active until' : 'No active overtime', tone: overtime ? 'warning' : 'neutral' },
     { icon: 'automation', label: 'Automation', value: automation, note: automationEnabled ? 'Smart Control enabled' : 'Smart Control disabled', tone: healthy ? 'success' : 'warning' },
     { icon: 'visibility', label: 'Observer Mode', value: observer ? 'On' : 'Off', note: observer ? 'Recommendations only' : 'Automation can act', tone: observer ? 'warning' : 'success' },
@@ -65,7 +68,7 @@ export default function ItRoomControlV2({ onBack }: { onBack: () => void }) {
     { icon: 'light', label: 'Lighting', value: lampAvailable ? (lampOn ? 'On' : 'Off') : 'Unavailable', tone: lampOn ? 'info' : 'neutral', entityId: entities.itRoom.lampLeft },
     { icon: 'weather', label: 'Natural Light', value: lightCondition, tone: lightConditionTone, entityId: entities.itRoom.lightCondition },
     { icon: 'occupancy', label: 'Occupancy Sensor', value: occupancyAvailable ? (occupied ? 'Occupied' : 'Clear') : 'Unavailable', tone: occupancyAvailable ? 'success' : 'warning', entityId: entities.itRoom.occupancy },
-    { icon: 'snow', label: 'Target AC', value: acTarget ? 'On' : 'Off', tone: acTarget ? 'info' : 'neutral', entityId: entities.itRoom.acExpected },
+    { icon: 'snow', label: 'AC', value: acAvailable ? `${acTarget ? 'Send OFF' : 'Send ON'} command · Expected ${acTarget ? 'on' : 'off'}` : 'Unavailable', tone: acTarget ? 'info' : 'neutral', onClick: () => { void toggleAc() }, disabled: Boolean(busy) || forceClosed || !acAvailable },
     { icon: 'overtime', label: 'Overtime', value: overtime ? `Until ${overtimeEnd}` : 'Off', tone: overtime ? 'warning' : 'neutral', entityId: entities.itRoom.overtimeEnabled },
     { icon: 'visibility', label: 'Observer Mode', value: observer ? 'On' : 'Off', tone: observer ? 'warning' : 'success', entityId: entities.itRoom.observerMode },
     { icon: 'shield', label: 'Manual Hold', value: manualHold ? 'On' : 'Off', tone: manualHold ? 'warning' : 'neutral', entityId: entities.itRoom.manualHold },
@@ -84,6 +87,41 @@ export default function ItRoomControlV2({ onBack }: { onBack: () => void }) {
     window.setTimeout(() => setNotice((current) => (current === message ? null : current)), 2600)
   }
 
+  useEffect(() => {
+    if (previewLamp === null) return
+    const timeout = window.setTimeout(
+      () => setPreviewLamp(null),
+      previewLamp === lampOnBase ? 0 : 5000,
+    )
+    return () => window.clearTimeout(timeout)
+  }, [lampOnBase, previewLamp])
+
+  async function toggleAc() {
+    if (busy || forceClosed || !acAvailable) return
+    const next = !acTarget
+    const protectionTimer = next ? entities.itRoom.acMinOffTimer : entities.itRoom.acMinOnTimer
+
+    if (!isMock && entityState(hass, protectionTimer, 'unavailable') === 'active') {
+      notify(`AC ${next ? 'ON' : 'OFF'} blocked by minimum ${next ? 'OFF' : 'ON'} protection. Check Automation Timers.`)
+      return
+    }
+    if (isMock) {
+      setPreviewAc(next)
+      notify(`AC ${next ? 'ON' : 'OFF'} command simulated in local preview`)
+      return
+    }
+    setBusy('ac')
+    try {
+      await callScript(hass, entities.nocActions.itRoom, { action: next ? 'ac_on' : 'ac_off' })
+      notify('AC request completed. Check command state; physical operation is not confirmed.')
+    } catch (error) {
+      console.error('[MWS] AC command failed', error)
+      notify('AC command failed or blocked. Check compressor timers and room diagnostics.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const toggleLight = async () => {
     if (busy || forceClosed) return
     if (isMock) {
@@ -97,7 +135,6 @@ export default function ItRoomControlV2({ onBack }: { onBack: () => void }) {
     setBusy('lighting')
     try {
       await callScript(hass, entities.nocActions.itRoom, { action: nextLampOn ? 'light_on' : 'light_off' })
-      setPreviewLamp(null)
       notify('Lighting command sent')
     } catch (error) {
       setPreviewLamp(null)
@@ -211,6 +248,9 @@ export default function ItRoomControlV2({ onBack }: { onBack: () => void }) {
 
   const controls = (
     <>
+      <button className={`rcv2-control-button ${acTarget ? 'is-on' : ''}`} type="button" disabled={Boolean(busy) || forceClosed || !acAvailable} aria-pressed={acTarget} aria-busy={busy === 'ac'} onClick={() => { void toggleAc() }}>
+        <span><MwsIcon name="snow" size={20} /></span><div><strong>AC</strong><small>{forceClosed ? 'Locked by Force Close' : 'Send ON/OFF command. State is expected, not physical feedback.'}</small></div><b>{acTarget ? 'ON' : 'OFF'}</b>
+      </button>
       <button className={`rcv2-control-button ${lampOn ? 'is-on' : ''}`} type="button" disabled={busy === 'lighting' || forceClosed || !lampAvailable} aria-busy={busy === 'lighting'} onClick={toggleLight}>
         <span><MwsIcon name="light" size={20} /></span><div><strong>Lighting</strong><small>{forceClosed ? 'Locked by Force Close' : lampOn ? 'Turn room light off' : 'Turn room light on'}</small></div><b>{lampOn ? 'ON' : 'OFF'}</b>
       </button>

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MwsIcon } from './MwsIcon'
-import { entities } from '../ha/entities'
+import { areaForRoom } from '../config/areaManifest'
+import type { ManagedRoom } from '../config/areaManifest'
 import { useHass } from '../ha/HassContext'
 import { hasRoomTimerFault } from '../preview/failurePreview'
-import '../styles/v2-room-timer-dock.css'
 
 type RoomTimerDockProps = {
-  room: 'it-room' | 'makerspace'
+  room: ManagedRoom
 }
 
 type TimerView = {
@@ -26,7 +26,7 @@ function parseDuration(value: unknown) {
 }
 
 function formatCountdown(seconds: number | null) {
-  if (seconds === null) return '—'
+  if (seconds === null) return 'Unavailable'
   const safe = Math.max(0, Math.floor(seconds))
   const hours = Math.floor(safe / 3600)
   const minutes = Math.floor((safe % 3600) / 60)
@@ -106,7 +106,7 @@ function TimerItem({ timer }: { timer: TimerView }) {
 function findRoomContentGrid() {
   const panel = document.querySelector('mws-building-panel') as (HTMLElement & { shadowRoot: ShadowRoot | null }) | null
   const root: Document | ShadowRoot = panel?.shadowRoot ?? document
-  return root.querySelector<HTMLElement>('.rcv2-content-grid')
+  return root.querySelector<HTMLElement>('.area-content-grid')
 }
 
 export function RoomTimerDock({ room }: RoomTimerDockProps) {
@@ -188,20 +188,9 @@ export function RoomTimerDock({ room }: RoomTimerDockProps) {
       ]
     }
 
-    if (room === 'it-room') {
-      return [
-        readTimer(hass, entities.itRoom.lampAutoOffTimer, 'Lamp Auto-Off', 'light', now),
-        readTimer(hass, entities.itRoom.roomIdleTimer, 'Room Idle', 'occupancy', now),
-        readTimer(hass, entities.itRoom.acMinOnTimer, 'AC Min ON', 'snow', now),
-        readTimer(hass, entities.itRoom.acMinOffTimer, 'AC Min OFF', 'snow', now),
-        readTimer(hass, entities.itRoom.acMaxRuntimeTimer, 'AC Max Runtime', 'timer', now),
-      ]
-    }
-
-    return [
-      readTimer(hass, entities.makerspace.leftLampAutoOffTimer, 'Left Lamp Auto-Off', 'light', now),
-      readTimer(hass, entities.makerspace.rightLampAutoOffTimer, 'Right Lamp Auto-Off', 'light', now),
-    ]
+    return areaForRoom(room).timers.map((timer) => (
+      readTimer(hass, timer.entity, timer.label, timer.icon, now)
+    ))
   }, [hass, isMock, now, room])
 
   const activeCount = timers.filter(isTimerActive).length
