@@ -1,0 +1,52 @@
+{
+  "id": "smp-makerspace",
+  "room": "makerspace",
+  "name": "Makerspace",
+  "building": "smp",
+  "floor": "floor-1",
+  "category": "makerspace",
+  "icon": "makerspace",
+  "controlProfile": "makerspace-pilot",
+  "capabilities": [
+    "lighting",
+    "overtime",
+    "observer-mode",
+    "automation-timers"
+  ],
+  "lightingGroups": [
+    {
+      "id": "left",
+      "entity": "switch.jh_mkrspace_lamp_sw_left",
+      "priority": 1
+    },
+    {
+      "id": "right",
+      "entity": "switch.jh_mkrspace_lamp_sw_right",
+      "priority": 2
+    }
+  ],
+  "sensors": {},
+  "runtime": {
+    "operatingMode": "sensor.makerspace_operating_mode",
+    "automationStatus": "sensor.makerspace_automation_status",
+    "lightCondition": "sensor.makerspace_light_condition",
+    "overtimeEnabled": "input_boolean.makerspace_overtime_enabled",
+    "overtimeEnd": "input_datetime.makerspace_overtime_end",
+    "adminScript": "script.mws_noc_makerspace"
+  },
+  "timers": [
+    {
+      "entity": "timer.makerspace_left_lamp_auto_off",
+      "label": "Left Lamp Auto-Off",
+      "icon": "light"
+    },
+    {
+      "entity": "timer.makerspace_right_lamp_auto_off",
+      "label": "Right Lamp Auto-Off",
+      "icon": "light"
+    }
+  ],
+  "access": {
+    "userIdsHelper": "input_text.mws_makerspace_user_ids"
+  }
+}

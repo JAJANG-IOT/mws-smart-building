@@ -188,7 +188,7 @@ export function RoomTimerDock({ room }: RoomTimerDockProps) {
       ]
     }
 
-    return areaForRoom(room).timers.map((timer) => (
+    return (areaForRoom(room)?.timers ?? []).map((timer) => (
       readTimer(hass, timer.entity, timer.label, timer.icon, now)
     ))
   }, [hass, isMock, now, room])

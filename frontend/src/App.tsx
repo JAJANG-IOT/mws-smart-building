@@ -79,11 +79,15 @@ function App() {
 
   let page = <BuildingOverviewV3 theme={theme} onToggleTheme={toggleTheme} openBuilding={openBuilding} onOpenBuildingChange={setOpenBuilding} />
 
+  const activeArea = adminView === 'building' || adminView === 'builder'
+    ? undefined
+    : areaManifest[adminView]
+
   if (adminView === 'builder') {
     page = <ConfigurationBuilderV1 onBack={() => setAdminView('building')} />
-  } else if (adminView === 'smp-it-room') {
+  } else if (activeArea?.controlProfile === 'it-room-pilot') {
     page = <ItRoomControlV2 onBack={() => setAdminView('building')} />
-  } else if (adminView === 'smp-makerspace') {
+  } else if (activeArea?.controlProfile === 'makerspace-pilot') {
     page = <MakerspaceControlV2 onBack={() => setAdminView('building')} />
   }
 
@@ -93,7 +97,7 @@ function App() {
       <OvertimeRequestBridge />
       <AlertCenterLauncher key={`alerts-${adminView}`} />
       <OvertimeRequestCenter key={`overtime-${adminView}`} />
-      {adminView !== 'building' && adminView !== 'builder' && <RoomTimerDock room={areaManifest[adminView].room} />}
+      {activeArea && <RoomTimerDock room={activeArea.room} />}
       <AutomationSettingsLauncher />
     </div>
   )

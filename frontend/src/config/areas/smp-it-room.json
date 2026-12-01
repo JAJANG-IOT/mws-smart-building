@@ -1,0 +1,66 @@
+{
+  "id": "smp-it-room",
+  "room": "it-room",
+  "name": "IT Room",
+  "building": "smp",
+  "floor": "floor-1",
+  "category": "staff-room",
+  "icon": "itRoom",
+  "controlProfile": "it-room-pilot",
+  "capabilities": [
+    "lighting",
+    "presence",
+    "air-conditioning",
+    "overtime",
+    "observer-mode",
+    "automation-timers"
+  ],
+  "lightingGroups": [
+    {
+      "id": "main",
+      "entity": "switch.it_lamp_switch_zigbee_left",
+      "priority": 1
+    }
+  ],
+  "sensors": {
+    "presence": "binary_sensor.smp_it_room_presence"
+  },
+  "runtime": {
+    "operatingMode": "sensor.it_room_operating_mode",
+    "automationStatus": "sensor.it_room_automation_status",
+    "lightCondition": "sensor.it_room_light_condition",
+    "overtimeEnabled": "input_boolean.it_room_overtime_enabled",
+    "overtimeEnd": "input_datetime.it_room_overtime_end",
+    "adminScript": "script.mws_noc_it_room"
+  },
+  "timers": [
+    {
+      "entity": "timer.it_room_lamp_auto_off",
+      "label": "Lamp Auto-Off",
+      "icon": "light"
+    },
+    {
+      "entity": "timer.it_room_room_idle",
+      "label": "Room Idle",
+      "icon": "occupancy"
+    },
+    {
+      "entity": "timer.it_room_ac_min_on",
+      "label": "AC Min ON",
+      "icon": "snow"
+    },
+    {
+      "entity": "timer.it_room_ac_min_off",
+      "label": "AC Min OFF",
+      "icon": "snow"
+    },
+    {
+      "entity": "timer.it_room_ac_max_runtime",
+      "label": "AC Max Runtime",
+      "icon": "timer"
+    }
+  ],
+  "access": {
+    "userIdsHelper": "input_text.mws_it_room_user_ids"
+  }
+}

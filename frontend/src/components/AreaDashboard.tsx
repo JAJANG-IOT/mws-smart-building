@@ -87,38 +87,53 @@ export function AreaDashboard({
             <div className="area-panel-head"><h2>Quick controls</h2><p>Admin room actions</p></div>
             <div className="area-control-list">{controls}</div>
           </article>
-          <article className="area-panel">
-            <div className="area-panel-head"><h2>Device status</h2><p>Current Home Assistant entities</p></div>
-            <div className="area-device-list">
-              {devices.length ? devices.map(({ icon: deviceIcon, label, value, tone = 'neutral', entityId, onClick, disabled }) => {
-                const content = <><span className={`area-device-icon is-${tone}`}><MwsIcon name={deviceIcon} size={20} /></span><span className="area-device-copy"><strong>{label}</strong><small>{value}</small></span>{(entityId || onClick) && <MwsIcon name="chevronRight" size={18} />}</>
-                return entityId || onClick
-                  ? <button className="area-device-row" type="button" key={label} disabled={disabled} onClick={onClick ?? (() => openHaMoreInfo(entityId!))}>{content}</button>
-                  : <div className="area-device-row" key={label}>{content}</div>
-              }) : <p className="area-empty">No devices configured for this room.</p>}
+          <details className="area-panel area-collapsible">
+            <summary className="area-panel-summary">
+              <span><strong>Device status</strong><small>Current Home Assistant entities</small></span>
+              <MwsIcon name="chevronRight" size={18} />
+            </summary>
+            <div className="area-collapsible-content">
+              <div className="area-device-list">
+                {devices.length ? devices.map(({ icon: deviceIcon, label, value, tone = 'neutral', entityId, onClick, disabled }) => {
+                  const content = <><span className={`area-device-icon is-${tone}`}><MwsIcon name={deviceIcon} size={20} /></span><span className="area-device-copy"><strong>{label}</strong><small>{value}</small></span>{(entityId || onClick) && <MwsIcon name="chevronRight" size={18} />}</>
+                  return entityId || onClick
+                    ? <button className="area-device-row" type="button" key={label} disabled={disabled} onClick={onClick ?? (() => openHaMoreInfo(entityId!))}>{content}</button>
+                    : <div className="area-device-row" key={label}>{content}</div>
+                }) : <p className="area-empty">No devices configured for this room.</p>}
+              </div>
             </div>
-          </article>
-          <article className="area-panel">
-            <div className="area-panel-head"><h2>Automation</h2><p>{automationSubtitle}</p></div>
-            <dl className="area-automation-summary">
-              <div><dt>Operating mode</dt><dd>{mode}</dd></div>
-              <div><dt>Automation status</dt><dd className={healthy ? 'is-success' : 'is-warning'}>{automation}</dd></div>
-              <div><dt>Last decision</dt><dd>{lastDecision}</dd></div>
-              <div><dt>Decision reason</dt><dd>{decisionReason}</dd></div>
-            </dl>
-          </article>
-          <article className="area-panel">
-            <div className="area-panel-head"><h2>Recent state changes</h2><p>Latest timestamps from Home Assistant</p></div>
-            <div className="area-activity-list">
-              {activity.length ? activity.map((item) => (
-                <div className="area-activity-row" key={item.title}>
-                  <span className="area-activity-icon"><MwsIcon name={item.icon} size={20} /></span>
-                  <div><strong>{item.title}</strong><small>{item.detail}</small></div>
-                  <time>{item.time}</time>
-                </div>
-              )) : <p className="area-empty">No state changes provided by Home Assistant yet.</p>}
+          </details>
+          <details className="area-panel area-collapsible">
+            <summary className="area-panel-summary">
+              <span><strong>Automation</strong><small>{automationSubtitle}</small></span>
+              <MwsIcon name="chevronRight" size={18} />
+            </summary>
+            <div className="area-collapsible-content">
+              <dl className="area-automation-summary">
+                <div><dt>Operating mode</dt><dd>{mode}</dd></div>
+                <div><dt>Automation status</dt><dd className={healthy ? 'is-success' : 'is-warning'}>{automation}</dd></div>
+                <div><dt>Last decision</dt><dd>{lastDecision}</dd></div>
+                <div><dt>Decision reason</dt><dd>{decisionReason}</dd></div>
+              </dl>
             </div>
-          </article>
+          </details>
+          <details className="area-panel area-collapsible">
+            <summary className="area-panel-summary">
+              <span><strong>Recent state changes</strong><small>Latest timestamps from Home Assistant</small></span>
+              <MwsIcon name="chevronRight" size={18} />
+            </summary>
+            <div className="area-collapsible-content">
+              <div className="area-activity-list">
+                {activity.length ? activity.map((item) => (
+                  <div className="area-activity-row" key={item.title}>
+                    <span className="area-activity-icon"><MwsIcon name={item.icon} size={20} /></span>
+                    <div><strong>{item.title}</strong><small>{item.detail}</small></div>
+                    <time>{item.time}</time>
+                  </div>
+                )) : <p className="area-empty">No state changes provided by Home Assistant yet.</p>}
+              </div>
+            </div>
+          </details>
         </section>
       </main>
       {notice && <div className="area-toast" role="status">{notice}</div>}

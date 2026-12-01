@@ -378,12 +378,12 @@ export default function BuildingOverviewV3({ theme, onToggleTheme, openBuilding,
             ) : roomIssues ? (
               <div className="bov3-attention-list" aria-label="Areas that need review">
                 {issueAreas.map((area) => (
-                  <button type="button" key={area.id} onClick={() => openRoom(area.room)}>
+                  <button type="button" key={area.id} disabled={!area.controlProfile} onClick={() => openRoom(area.room)}>
                     <span>
                       <strong>{area.name}</strong>
                       <small>{area.connected ? area.automation : 'Home Assistant entities unavailable'}</small>
                     </span>
-                    <MwsIcon name="chevronRight" size={17} />
+                    {area.controlProfile && <MwsIcon name="chevronRight" size={17} />}
                   </button>
                 ))}
               </div>
@@ -507,11 +507,11 @@ export default function BuildingOverviewV3({ theme, onToggleTheme, openBuilding,
                 const statusLabel = !area.connected ? 'Unavailable' : area.healthy ? 'Normal' : 'Needs attention'
                 const statusTone: Tone = !area.connected ? 'neutral' : area.healthy ? 'success' : 'warning'
                 return (
-                  <button className="bov3-area-row" type="button" key={area.id} onClick={() => openRoom(area.room)}>
+                  <button className="bov3-area-row" type="button" key={area.id} disabled={!area.controlProfile} onClick={() => openRoom(area.room)}>
                     <span className="bov3-area-name"><strong>{area.name}</strong><small>{formatAreaLabel(area.floor)} · {formatAreaLabel(area.category)}</small></span>
                     <StatusLabel tone={statusTone}>{statusLabel}</StatusLabel>
                     <span className="bov3-area-meta"><span>{area.mode}</span><span>{area.lighting}</span><span>{area.automation}</span></span>
-                    <MwsIcon name="chevronRight" size={18} />
+                    {area.controlProfile && <MwsIcon name="chevronRight" size={18} />}
                   </button>
                 )
               }) : (

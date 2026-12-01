@@ -29,26 +29,37 @@
 .area-metric small, .area-metric > div > span { color: var(--mws-color-text-secondary); font-size: var(--mws-text-xs); }
 .area-metric.is-success .area-metric-icon, .area-device-icon.is-success { color: var(--mws-color-status-success-text); background: var(--mws-color-status-success-background); }
 .area-metric.is-warning .area-metric-icon, .area-device-icon.is-warning { color: var(--mws-color-status-warning-text); background: var(--mws-color-status-warning-background); }
-.area-content-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--mws-space-4); margin-top: var(--mws-space-4); }
-.area-panel { min-width: 0; padding: var(--mws-space-4); border: 1px solid var(--mws-color-border-subtle); border-radius: var(--mws-radius-xl); background: var(--mws-color-surface-card); }
+.area-content-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: var(--mws-space-3); margin-top: var(--mws-space-4); }
+.area-panel { min-width: 0; padding: var(--mws-space-3); border: 1px solid var(--mws-color-border-subtle); border-radius: var(--mws-radius-lg); background: var(--mws-color-surface-card); }
+.area-controls-panel { grid-column: 1 / -1; }
 .area-panel-head { margin-bottom: var(--mws-space-3); }
 .area-panel-head h2 { margin: 0; font: 600 var(--mws-text-lg)/1.4 var(--mws-font-heading); }
 .area-panel-head p { margin: var(--mws-space-1) 0 0; color: var(--mws-color-text-secondary); }
-.area-device-list, .area-activity-list, .area-control-list { display: grid; gap: var(--mws-space-2); }
-.area-device-row, .area-activity-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: var(--mws-space-3); width: 100%; min-height: 64px; padding: var(--mws-space-3); border: 1px solid var(--mws-color-border-subtle); border-radius: var(--mws-radius-md); color: inherit; background: var(--mws-color-surface-base); font: inherit; text-align: left; }
+.area-panel-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--mws-space-3); min-height: 44px; cursor: pointer; list-style: none; }
+.area-panel-summary::-webkit-details-marker { display: none; }
+.area-panel-summary > span { display: grid; gap: 2px; min-width: 0; }
+.area-panel-summary strong { font: 600 var(--mws-text-base)/1.4 var(--mws-font-heading); }
+.area-panel-summary small { color: var(--mws-color-text-secondary); font-size: var(--mws-text-xs); overflow-wrap: anywhere; }
+.area-panel-summary > svg { flex: 0 0 auto; color: var(--mws-color-text-secondary); transition: transform 160ms ease; }
+.area-collapsible[open] .area-panel-summary > svg { transform: rotate(90deg); }
+.area-collapsible-content { padding-top: var(--mws-space-3); border-top: 1px solid var(--mws-color-border-subtle); margin-top: var(--mws-space-2); }
+.area-device-list, .area-activity-list { display: grid; gap: var(--mws-space-2); }
+.area-control-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--mws-space-2); }
+.area-device-row, .area-activity-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: var(--mws-space-2); width: 100%; min-height: 52px; padding: var(--mws-space-2); border: 1px solid var(--mws-color-border-subtle); border-radius: var(--mws-radius-md); color: inherit; background: var(--mws-color-surface-base); font: inherit; text-align: left; }
 button.area-device-row { cursor: pointer; }
-.area-device-copy, .area-activity-row > div { display: grid; gap: var(--mws-space-1); min-width: 0; }
+.area-device-row .area-device-icon, .area-activity-row .area-activity-icon { width: 36px; height: 36px; flex-basis: 36px; }
+.area-device-copy, .area-activity-row > div { display: grid; gap: 2px; min-width: 0; }
 .area-device-copy small, .area-activity-row small, .area-activity-row time { color: var(--mws-color-text-secondary); font-size: var(--mws-text-xs); overflow-wrap: anywhere; }
-.area-automation-summary { display: grid; gap: var(--mws-space-3); margin: 0; }
-.area-automation-summary > div { padding: var(--mws-space-3); border-radius: var(--mws-radius-md); background: var(--mws-color-surface-base); }
+.area-automation-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mws-space-2); margin: 0; }
+.area-automation-summary > div { min-width: 0; padding: var(--mws-space-2); border-radius: var(--mws-radius-md); background: var(--mws-color-surface-base); }
 .area-automation-summary dt { color: var(--mws-color-text-secondary); font-size: var(--mws-text-xs); }
-.area-automation-summary dd { margin: var(--mws-space-1) 0 0; overflow-wrap: anywhere; }
-.area-app .rcv2-control-button { display: grid !important; grid-template-columns: 40px minmax(0, 1fr) auto !important; align-items: center; gap: var(--mws-space-3) !important; min-height: 64px !important; padding: var(--mws-space-3) !important; border: 1px solid var(--mws-color-border-default) !important; border-radius: var(--mws-radius-lg) !important; color: var(--mws-color-text-primary); background: var(--mws-color-surface-base) !important; font: inherit; text-align: left; cursor: pointer; }
-.area-app .rcv2-control-button > span { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: var(--mws-radius-md); color: var(--mws-color-text-brand); background: var(--mws-color-brand-primary-soft); }
-.area-app .rcv2-control-button > div { display: grid; gap: var(--mws-space-1); min-width: 0; }
-.area-app .rcv2-control-button strong { color: var(--mws-color-text-primary); font-size: var(--mws-text-sm) !important; line-height: 1.5; }
-.area-app .rcv2-control-button small { color: var(--mws-color-text-secondary); font-size: var(--mws-text-xs) !important; line-height: 1.6 !important; }
-.area-app .rcv2-control-button b { color: var(--mws-color-text-secondary); font-size: var(--mws-text-xs) !important; }
+.area-automation-summary dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.area-app .rcv2-control-button { display: grid !important; grid-template-columns: 36px minmax(0, 1fr) !important; grid-template-rows: auto 1fr; align-content: start; align-items: center; gap: var(--mws-space-2) !important; min-width: 0; min-height: 108px !important; padding: var(--mws-space-3) !important; border: 1px solid var(--mws-color-border-default) !important; border-radius: var(--mws-radius-md) !important; color: var(--mws-color-text-primary); background: var(--mws-color-surface-base) !important; font: inherit; text-align: left; cursor: pointer; }
+.area-app .rcv2-control-button > span { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--mws-radius-md); color: var(--mws-color-text-brand); background: var(--mws-color-brand-primary-soft); }
+.area-app .rcv2-control-button > div { display: grid; grid-column: 1 / -1; align-self: start; gap: 2px; min-width: 0; }
+.area-app .rcv2-control-button strong { color: var(--mws-color-text-primary); font-size: var(--mws-text-sm) !important; line-height: 1.35; }
+.area-app .rcv2-control-button small { display: -webkit-box; overflow: hidden; color: var(--mws-color-text-secondary); font-size: var(--mws-text-xs) !important; line-height: 1.3 !important; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
+.area-app .rcv2-control-button b { grid-column: 2; grid-row: 1; justify-self: end; color: var(--mws-color-text-secondary); font-size: var(--mws-text-xs) !important; }
 .area-app .rcv2-control-button.is-on b { color: var(--mws-color-status-success-text); }
 .area-app .rcv2-control-button.is-warning b, .area-app .rcv2-control-button.is-time b { color: var(--mws-color-status-warning-text); }
 .area-app .rcv2-control-button:disabled { opacity: .55; cursor: not-allowed; }
@@ -108,10 +119,12 @@ button.area-device-row { cursor: pointer; }
 .area-app .mws-room-timer-icon { color: var(--mws-color-text-brand); background: var(--mws-color-brand-primary-soft); }
 .area-app .mws-room-timer-item.is-active .mws-room-timer-icon { color: var(--mws-color-status-success-text); background: var(--mws-color-status-success-background); }
 
-@container area-panel (max-width: 1000px) {
+@container area-panel (max-width: 1180px) {
   .area-shell { width: calc(100% - 32px); }
   .area-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .area-header { align-items: flex-start; }
+  .area-content-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .area-control-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @container area-panel (max-width: 680px) {
   .area-shell { width: calc(100% - 28px); padding-top: var(--mws-space-4); }
@@ -121,10 +134,14 @@ button.area-device-row { cursor: pointer; }
   .area-header-actions { width: 100%; }
   .area-header-actions .area-more-info { margin-left: auto; }
   .area-content-grid { grid-template-columns: 1fr; }
-  .area-panel { padding: var(--mws-space-4); }
+  .area-panel { padding: var(--mws-space-3); }
+  .area-control-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .area-metric { flex-direction: column; padding: var(--mws-space-3); }
   .area-activity-row time { grid-column: 2 / -1; }
-  .area-app .rcv2-control-button { padding: var(--mws-space-3) !important; }
+  .area-app .rcv2-control-button { grid-template-columns: 32px minmax(0, 1fr) !important; grid-template-rows: auto; min-height: 72px !important; padding: var(--mws-space-2) !important; }
+  .area-app .rcv2-control-button > span { width: 32px; height: 32px; }
+  .area-app .rcv2-control-button > div { grid-column: 1 / -1; }
+  .area-app .rcv2-control-button small { display: none; }
   .area-app .mws-room-timer-summary > span:nth-child(2) {
     display: grid;
     gap: 2px;
@@ -147,6 +164,11 @@ button.area-device-row { cursor: pointer; }
 }
 
 @container area-panel (max-width: 360px) {
+  .area-shell { width: calc(100% - 20px); }
+  .area-metrics { grid-template-columns: 1fr; }
+  .area-control-list { gap: var(--mws-space-2); }
+  .area-app .rcv2-control-button { min-height: 68px !important; padding: var(--mws-space-2) !important; }
+  .area-automation-summary { grid-template-columns: 1fr; }
   .area-app .mws-room-timer-item { grid-template-columns: 32px minmax(0, 1fr); }
   .area-app .mws-room-timer-value {
     grid-column: 2;

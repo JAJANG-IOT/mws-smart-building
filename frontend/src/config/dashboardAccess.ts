@@ -1,4 +1,4 @@
-import type { ManagedRoom } from './areaManifest'
+import { areaForRoom, managedAreas, type ManagedRoom } from './areaManifest'
 import type { HassEntity, HassUser } from '../ha/types'
 
 export type DashboardAccess =
@@ -6,17 +6,13 @@ export type DashboardAccess =
   | { role: 'room-user'; room: ManagedRoom }
   | { role: 'unassigned'; reason: 'missing-user' | 'not-assigned' }
 
-const ACCESS_HELPERS = {
-  noc: 'input_text.mws_noc_user_ids',
-  itRoom: 'input_text.mws_it_room_user_ids',
-  makerspace: 'input_text.mws_makerspace_user_ids',
-} as const
+const NOC_ACCESS_HELPER = 'input_text.mws_noc_user_ids'
 
 /**
  * Optional static fallback registry.
  *
- * HAOS V2 normally reads room assignments directly from the three
- * input_text.mws_*_user_ids helpers created by room_user_actions_v2.yaml.
+ * HAOS V2 normally reads room assignments from each area's
+ * access.userIdsHelper entity declared in the manifest.
  * Keep this registry empty unless a temporary fallback is deliberately needed
  * while the helper package is unavailable.
  */
@@ -48,10 +44,12 @@ function resolveHelperAccess(
 ): DashboardAccess | null {
   if (!states) return null
 
-  const nocState = helperState(states, ACCESS_HELPERS.noc)
-  const itState = helperState(states, ACCESS_HELPERS.itRoom)
-  const makerspaceState = helperState(states, ACCESS_HELPERS.makerspace)
-  const helpersAvailable = [nocState, itState, makerspaceState].some((value) => value !== undefined)
+  const nocState = helperState(states, NOC_ACCESS_HELPER)
+  const areaHelperStates = managedAreas.filter((area) => area.controlProfile).map((area) => ({
+    room: area.room,
+    state: helperState(states, area.access.userIdsHelper),
+  }))
+  const helpersAvailable = nocState !== undefined || areaHelperStates.some(({ state }) => state !== undefined)
 
   if (!helpersAvailable) return null
 
@@ -59,9 +57,9 @@ function resolveHelperAccess(
     return { role: 'noc-admin' }
   }
 
-  const roomMatches: ManagedRoom[] = []
-  if (parseUserIds(itState).has(userId)) roomMatches.push('it-room')
-  if (parseUserIds(makerspaceState).has(userId)) roomMatches.push('makerspace')
+  const roomMatches = areaHelperStates
+    .filter(({ state }) => parseUserIds(state).has(userId))
+    .map(({ room }) => room)
 
   // One non-admin account maps to one room in V2. If the same ID is entered in
   // both room helpers, fail closed instead of guessing which room to expose.
@@ -82,10 +80,13 @@ function previewAccess(search: string): DashboardAccess | null {
 
   if (role !== 'user') return null
 
-  return {
-    role: 'room-user',
-    room: params.get('room') === 'makerspace' ? 'makerspace' : 'it-room',
-  }
+  const accessibleAreas = managedAreas.filter((area) => area.controlProfile)
+  const requestedRoom = params.get('room')
+  const requestedArea = areaForRoom(requestedRoom || 'it-room')
+  const area = requestedArea?.controlProfile ? requestedArea : accessibleAreas[0]
+  return area
+    ? { role: 'room-user', room: area.room }
+    : { role: 'unassigned', reason: 'not-assigned' }
 }
 
 export function resolveDashboardAccess({
@@ -122,7 +123,9 @@ export function resolveDashboardAccess({
   if (extraNocUserIds.has(user.id)) return { role: 'noc-admin' }
 
   const assignedRoom = roomUserAssignments[user.id]
-  if (assignedRoom) return { role: 'room-user', room: assignedRoom }
+  if (assignedRoom && areaForRoom(assignedRoom)?.controlProfile) {
+    return { role: 'room-user', room: assignedRoom }
+  }
 
   return { role: 'unassigned', reason: 'not-assigned' }
 }
