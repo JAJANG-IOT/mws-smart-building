@@ -66,7 +66,11 @@ async def websocket_save_dashboard(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    connection.require_admin()
+    user = connection.user
+    if user is None or not user.is_admin:
+        connection.send_error(msg["id"], "unauthorized", "Administrator access required")
+        return
+
     try:
         area_id = validate_area_id(msg["area_id"])
         dashboard = validate_dashboard(msg["dashboard"])

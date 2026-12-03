@@ -74,7 +74,7 @@ Integration ini hanya menyimpan susunan dashboard di storage internal Home Assis
 
 ### Pilihan A: HACS custom repository
 
-Gunakan cara ini setelah repository memiliki GitHub release bertag, misalnya `v0.1.0`.
+Gunakan cara ini setelah repository memiliki GitHub release bertag, misalnya `v0.1.1`.
 
 1. Buka **HACS > Integrations**.
 2. Buka menu, lalu pilih **Custom repositories**.
