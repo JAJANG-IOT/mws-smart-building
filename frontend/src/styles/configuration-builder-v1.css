@@ -72,6 +72,23 @@
   line-height: 1.55;
 }
 
+.cbv1-draft-state {
+  width: fit-content;
+  margin-top: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--mws-color-border-default);
+  border-radius: var(--mws-radius-sm);
+  color: var(--mws-color-text-secondary);
+  background: var(--mws-color-surface-elevated);
+  font-size: var(--mws-text-xs);
+  font-weight: 750;
+}
+
+.cbv1-draft-state.is-changed {
+  color: var(--mws-color-status-warning-text);
+  background: var(--mws-color-status-warning-bg);
+}
+
 .cbv1-safety-note {
   width: min(340px, 100%);
   padding: 15px 16px;

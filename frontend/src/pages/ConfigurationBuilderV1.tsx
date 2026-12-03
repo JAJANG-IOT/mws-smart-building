@@ -53,6 +53,7 @@ export default function ConfigurationBuilderV1({ onBack }: ConfigurationBuilderV
   const [relatedText, setRelatedText] = useState(defaultAreaBuilderConfig.relatedAreas.join('\n'))
   const [showValidation, setShowValidation] = useState(false)
   const [notice, setNotice] = useState('')
+  const [draftChanged, setDraftChanged] = useState(false)
 
   const knownEntityIds = useMemo(() => new Set(Object.keys(hass.states)), [hass.states])
   const currentConfig = useMemo(() => ({
@@ -68,13 +69,31 @@ export default function ConfigurationBuilderV1({ onBack }: ConfigurationBuilderV
 
   const update = <Key extends keyof AreaBuilderConfig>(key: Key, value: AreaBuilderConfig[Key]) => {
     setConfig((current) => ({ ...current, [key]: value }))
+    setDraftChanged(true)
+  }
+
+  const updateLightingText = (value: string) => {
+    setLightingText(value)
+    setDraftChanged(true)
+  }
+
+  const updateRelatedText = (value: string) => {
+    setRelatedText(value)
+    setDraftChanged(true)
+  }
+
+  const leaveBuilder = () => {
+    if (draftChanged && !window.confirm('Leave Area configuration and discard the current form?')) return
+    onBack()
   }
 
   const reset = () => {
+    if (draftChanged && !window.confirm('Reset Area configuration to the IT Room example?')) return
     setConfig(defaultAreaBuilderConfig)
     setLightingText(formatLightingGroups(defaultAreaBuilderConfig.lightingGroups))
     setRelatedText(defaultAreaBuilderConfig.relatedAreas.join('\n'))
     setShowValidation(false)
+    setDraftChanged(false)
     setNotice('Form reset to the IT Room example.')
   }
 
@@ -93,19 +112,22 @@ export default function ConfigurationBuilderV1({ onBack }: ConfigurationBuilderV
       <main className="cbv1-shell">
         <header className="cbv1-header">
           <div className="cbv1-heading">
-            <button type="button" className="cbv1-back" onClick={onBack}>
+            <button type="button" className="cbv1-back" onClick={leaveBuilder}>
               <MwsIcon name="arrow" size={18} />
               Back to dashboard
             </button>
             <p>Admin configuration</p>
-            <h1>Area builder</h1>
-            <span>Build an area manifest, check its policy, then download the YAML for a controlled deployment.</span>
+            <h1>Area configuration</h1>
+            <span>Prepare an area manifest, review its policy, then export YAML for an administrator to install.</span>
+            <div className={`cbv1-draft-state ${draftChanged ? 'is-changed' : ''}`} role="status">
+              {draftChanged ? 'Form has changes' : 'Using IT Room example'}
+            </div>
           </div>
           <div className="cbv1-safety-note">
             <MwsIcon name="shield" size={20} />
             <div>
               <strong>Export only</strong>
-              <span>The builder never changes Home Assistant entities or automations directly.</span>
+              <span>This form does not create an area or change Home Assistant. Check configuration is still required before installation.</span>
             </div>
           </div>
         </header>
@@ -136,7 +158,7 @@ export default function ConfigurationBuilderV1({ onBack }: ConfigurationBuilderV
             <section className="cbv1-section" aria-labelledby="cbv1-device-title">
               <div className="cbv1-section-head"><div><span>02</span><div><h2 id="cbv1-device-title">Devices and sensors</h2><p>One lighting group per line, formatted as ID, entity, priority.</p></div></div></div>
               <div className="cbv1-grid cbv1-grid-2">
-                <Field label="Lighting groups" hint="Example: main, switch.room_light, 1"><textarea rows={5} value={lightingText} onChange={(event) => setLightingText(event.target.value)} /></Field>
+                <Field label="Lighting groups" hint="Example: main, switch.room_light, 1"><textarea rows={5} value={lightingText} onChange={(event) => updateLightingText(event.target.value)} /></Field>
                 <div className="cbv1-stack">
                   <Field label="AC entity"><input placeholder="Leave empty if the room has no AC" value={config.acEntity} onChange={(event) => update('acEntity', event.target.value)} /></Field>
                   <Field label="Logical presence entity"><input placeholder="binary_sensor.area_presence" value={config.presenceEntity} onChange={(event) => update('presenceEntity', event.target.value)} /></Field>
@@ -178,7 +200,7 @@ export default function ConfigurationBuilderV1({ onBack }: ConfigurationBuilderV
                 <Field label="Overtime maximum minutes"><input type="number" min="1" disabled={config.overtimeMode === 'disabled'} value={config.overtimeMaximumMinutes} onChange={(event) => update('overtimeMaximumMinutes', Number(event.target.value))} /></Field>
                 <Field label="Overtime latest end"><input type="time" disabled={config.overtimeMode === 'disabled'} value={config.overtimeLatestEnd} onChange={(event) => update('overtimeLatestEnd', event.target.value)} /></Field>
               </div>
-              <Field label="Related areas" hint="One area ID per line"><textarea rows={4} value={relatedText} onChange={(event) => setRelatedText(event.target.value)} /></Field>
+              <Field label="Related areas" hint="One area ID per line"><textarea rows={4} value={relatedText} onChange={(event) => updateRelatedText(event.target.value)} /></Field>
             </section>
           </form>
 
@@ -190,12 +212,12 @@ export default function ConfigurationBuilderV1({ onBack }: ConfigurationBuilderV
 
             <section className="cbv1-review-card">
               <div className="cbv1-validation-head">
-                <div><span>Validation</span><h2>{errors.length === 0 ? 'Ready to export' : `${errors.length} ${errors.length === 1 ? 'error' : 'errors'} to fix`}</h2></div>
+                <div><span>Form validation</span><h2>{errors.length === 0 ? 'Form checks passed' : `${errors.length} ${errors.length === 1 ? 'error' : 'errors'} to fix`}</h2></div>
                 <button type="button" onClick={() => setShowValidation(true)}>Check</button>
               </div>
               {(showValidation || issues.length === 0) && (
                 <div className="cbv1-issues" aria-live="polite">
-                  {issues.length === 0 && <p className="is-success"><MwsIcon name="check" size={16} /> Structure check passed.</p>}
+                  {issues.length === 0 && <p className="is-success"><MwsIcon name="check" size={16} /> Form checks passed. Home Assistant Check configuration is still required.</p>}
                   {errors.map((issue) => <p className="is-error" key={issue.message}><MwsIcon name="alert" size={16} /> {issue.message}</p>)}
                   {warnings.map((issue) => <p className="is-warning" key={issue.message}><MwsIcon name="info" size={16} /> {issue.message}</p>)}
                 </div>

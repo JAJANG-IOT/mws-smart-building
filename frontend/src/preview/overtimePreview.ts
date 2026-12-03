@@ -1,7 +1,7 @@
 export type PreviewOvertimeStatus = 'pending' | 'approved' | 'rejected'
 
 export type PreviewOvertimeRequest = {
-  room: 'IT Room' | 'Makerspace'
+  room: string
   endTime: string
   reason: string
   requestedBy: string
@@ -20,7 +20,7 @@ export function readPreviewOvertimeRequest(): PreviewOvertimeRequest | null {
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<PreviewOvertimeRequest>
     if (
-      (parsed.room !== 'IT Room' && parsed.room !== 'Makerspace')
+      !parsed.room
       || !parsed.endTime
       || !parsed.reason
       || !parsed.status

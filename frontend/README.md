@@ -46,6 +46,8 @@ http://localhost:5173/?role=user&room=makerspace
 ```text
 dist-haos/
 ├── config/
+│   ├── custom_components/
+│   │   └── mws_smart_building/
 │   ├── packages/
 │   │   ├── mws_environment.yaml
 │   │   ├── it_room_smart_control.yaml
@@ -62,7 +64,7 @@ dist-haos/
 └── README.txt
 ```
 
-File YAML asli berada di `../packages/`. Folder `dist-haos/config/packages/` hanya salinan deployment dan tidak boleh diedit. Ikuti `../docs/jh-building-control-v2-haos-integration.md` untuk deployment. Jangan menyalin frontend sebelum package backend lolos Home Assistant **Check configuration**.
+Custom integration asli berada di `../custom_components/mws_smart_building/` dan menyimpan layout Dashboard Studio melalui Home Assistant storage. File YAML asli berada di `../packages/`. Folder `dist-haos/config/` hanya salinan deployment dan tidak boleh diedit. Ikuti `../docs/jh-building-control-v2-haos-integration.md` untuk deployment. Jangan menyalin frontend sebelum backend lolos Home Assistant **Check configuration**.
 
 ## Role routing
 

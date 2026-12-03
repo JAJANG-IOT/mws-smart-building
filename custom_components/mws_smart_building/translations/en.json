@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "MWS Smart Building",
+        "description": "Add local storage for MWS Dashboard Studio layouts."
+      }
+    },
+    "abort": {
+      "already_configured": "MWS Smart Building is already configured."
+    }
+  }
+}

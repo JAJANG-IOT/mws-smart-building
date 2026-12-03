@@ -197,6 +197,7 @@ export default function BuildingOverviewV3({ theme, onToggleTheme, openBuilding,
   }
 
   const openBuilder = () => window.dispatchEvent(new CustomEvent('mws-open-builder'))
+  const openDashboardStudio = () => window.dispatchEvent(new CustomEvent('mws-open-dashboard-studio'))
 
   const setScheduleTime = async (key: ScheduleTimeKey, value: string, label: string) => {
     if (isMock) {
@@ -378,12 +379,12 @@ export default function BuildingOverviewV3({ theme, onToggleTheme, openBuilding,
             ) : roomIssues ? (
               <div className="bov3-attention-list" aria-label="Areas that need review">
                 {issueAreas.map((area) => (
-                  <button type="button" key={area.id} disabled={!area.controlProfile} onClick={() => openRoom(area.room)}>
+                  <button type="button" key={area.id} onClick={() => openRoom(area.room)}>
                     <span>
                       <strong>{area.name}</strong>
                       <small>{area.connected ? area.automation : 'Home Assistant entities unavailable'}</small>
                     </span>
-                    {area.controlProfile && <MwsIcon name="chevronRight" size={17} />}
+                    <MwsIcon name="chevronRight" size={17} />
                   </button>
                 ))}
               </div>
@@ -412,15 +413,18 @@ export default function BuildingOverviewV3({ theme, onToggleTheme, openBuilding,
                 <h2 id="bov3-buildings-title">Buildings</h2>
                 <p>Choose a building to review its current activity and rooms.</p>
               </div>
-              <Button
-                className="bov3-ui-button bov3-outline-button"
-                variant="outline"
-                size="md"
-                leftIcon={<MwsIcon name="settings" size={18} />}
-                onClick={openBuilder}
-              >
-                Area builder
-              </Button>
+              <div className="bov3-builder-actions">
+                <Button className="bov3-ui-button bov3-outline-button" variant="outline" size="md" onClick={openDashboardStudio}>Dashboard Studio</Button>
+                <Button
+                  className="bov3-ui-button bov3-outline-button"
+                  variant="outline"
+                  size="md"
+                  leftIcon={<MwsIcon name="mapArea" size={18} />}
+                  onClick={openBuilder}
+                >
+                  Area configuration
+                </Button>
+              </div>
             </div>
             <div className="bov3-building-grid">
               {buildingOptions.map((building) => {
@@ -469,7 +473,7 @@ export default function BuildingOverviewV3({ theme, onToggleTheme, openBuilding,
                       <span>of {areasForBuilding.length} connected</span>
                     </p>
                   )}
-                  <Button className="bov3-ui-button bov3-outline-button" variant="outline" size="md" onClick={openBuilder}>Manage areas</Button>
+                  <Button className="bov3-ui-button bov3-outline-button" variant="outline" size="md" onClick={openBuilder}>Prepare area configuration</Button>
                 </div>
               </div>
             </div>
@@ -507,15 +511,15 @@ export default function BuildingOverviewV3({ theme, onToggleTheme, openBuilding,
                 const statusLabel = !area.connected ? 'Unavailable' : area.healthy ? 'Normal' : 'Needs attention'
                 const statusTone: Tone = !area.connected ? 'neutral' : area.healthy ? 'success' : 'warning'
                 return (
-                  <button className="bov3-area-row" type="button" key={area.id} disabled={!area.controlProfile} onClick={() => openRoom(area.room)}>
+                  <button className="bov3-area-row" type="button" key={area.id} onClick={() => openRoom(area.room)}>
                     <span className="bov3-area-name"><strong>{area.name}</strong><small>{formatAreaLabel(area.floor)} · {formatAreaLabel(area.category)}</small></span>
                     <StatusLabel tone={statusTone}>{statusLabel}</StatusLabel>
                     <span className="bov3-area-meta"><span>{area.mode}</span><span>{area.lighting}</span><span>{area.automation}</span></span>
-                    {area.controlProfile && <MwsIcon name="chevronRight" size={18} />}
+                    <MwsIcon name="chevronRight" size={18} />
                   </button>
                 )
               }) : (
-                <div className="bov3-area-state"><MwsIcon name="building" size={24} /><div><strong>No rooms configured</strong><p>Add the first room for {selectedBuildingLabel} to see its status here.</p><button className="bov3-area-state-action" type="button" onClick={openBuilder}>Open Area builder</button></div></div>
+                <div className="bov3-area-state"><MwsIcon name="building" size={24} /><div><strong>No rooms configured</strong><p>Prepare and export the first area configuration for {selectedBuildingLabel}.</p><button className="bov3-area-state-action" type="button" onClick={openBuilder}>Prepare area configuration</button></div></div>
               )}
             </div>
           </section>

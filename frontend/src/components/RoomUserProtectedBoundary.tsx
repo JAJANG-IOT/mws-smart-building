@@ -1,13 +1,11 @@
 import { useMemo, type PropsWithChildren } from 'react'
-import { entities } from '../ha/entities'
+import { managedAreas } from '../config/areaManifest'
 import { HassValueProvider, useHass } from '../ha/HassContext'
 import type { HomeAssistantLike } from '../ha/types'
 
-const protectedSwitchScripts: Record<string, string> = {
-  [entities.itRoom.lampLeft]: entities.roomUserActions.itLighting,
-  [entities.makerspace.lampLeft]: entities.roomUserActions.makerspaceLeftLighting,
-  [entities.makerspace.lampRight]: entities.roomUserActions.makerspaceRightLighting,
-}
+const protectedSwitchScripts = Object.fromEntries(
+  managedAreas.flatMap((area) => area.lightingGroups.map((group) => [group.entity, group.roomUserScript])),
+)
 
 function scriptService(entityId: string) {
   return entityId.startsWith('script.') ? entityId.slice('script.'.length) : entityId

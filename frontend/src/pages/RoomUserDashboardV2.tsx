@@ -3,9 +3,10 @@ import { MwsIcon } from '../components/MwsIcon'
 import { TimePickerDialog } from '../components/TimePickerDialog'
 import { WeatherPill } from '../components/WeatherPill'
 import { formatTime, openHaMoreInfo } from '../components/areaDashboardUtils'
-import type { ManagedRoom } from '../config/areaManifest'
+import type { AreaDefinition, DashboardControlId, DashboardWidgetId } from '../config/areaManifest'
 import type { MwsTheme } from '../theme'
 import { useDialogFocus } from '../components/useDialogFocus'
+import { useStoredAreaDashboard } from '../ha/dashboardStorage'
 import { entities } from '../ha/entities'
 import { useHass } from '../ha/HassContext'
 import { entityAttribute, entityAvailable, entityState, isOn, isUnavailableState } from '../ha/selectors'
@@ -18,11 +19,9 @@ import {
   type PreviewOvertimeStatus,
 } from '../preview/overtimePreview'
 
-type RoomKind = ManagedRoom
-type BusyControl = 'light' | 'ac' | 'left' | 'right' | null
+type BusyControl = DashboardControlId | null
 type RequestStatus = PreviewOvertimeStatus | 'idle'
 
-const healthyAutomationStates = ['Active', 'Running', 'Bright Grace', 'Closed Lock', 'Manual Choice']
 const overtimeReasons = [
   'Lesson / activity extension',
   'Robotics Club',
@@ -248,27 +247,24 @@ function OvertimeRequestDialog({
   )
 }
 
-export default function RoomUserDashboardV2({ room, theme, onToggleTheme }: {
-  room: RoomKind
+export default function RoomUserDashboardV2({ area: manifestArea, theme, onToggleTheme }: {
+  area: AreaDefinition
   theme: MwsTheme
   onToggleTheme: () => void
 }) {
   const { hass, isMock } = useHass()
+  const area = useStoredAreaDashboard(manifestArea, hass.callWS, isMock)
   const [busy, setBusy] = useState<BusyControl>(null)
   const [requestOpen, setRequestOpen] = useState(false)
   const [requestSubmitting, setRequestSubmitting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  const [previewItLight, setPreviewItLight] = useState<boolean | null>(null)
-  const [previewItAc, setPreviewItAc] = useState<boolean | null>(null)
-  const [previewLeft, setPreviewLeft] = useState<boolean | null>(null)
-  const [previewRight, setPreviewRight] = useState<boolean | null>(null)
+  const [controlPreview, setControlPreview] = useState<Record<string, boolean | null>>({})
   const [previewRequest, setPreviewRequest] = useState<PreviewOvertimeRequest | null>(() => readPreviewOvertimeRequest())
   const [optimisticRequest, setOptimisticRequest] = useState<PreviewOvertimeRequest | null>(null)
   const [now, setNow] = useState(() => Date.now())
 
-  const isItRoom = room === 'it-room'
-  const roomName = isItRoom ? 'IT Room' : 'Makerspace'
-  const roomIcon = isItRoom ? 'itRoom' : 'makerspace'
+  const roomName = area.name
+  const roomIcon = area.icon
 
   const weatherEntity = entities.weather.current
   const weatherState = entityState(hass, weatherEntity, 'unavailable')
@@ -291,33 +287,31 @@ export default function RoomUserDashboardV2({ room, theme, onToggleTheme }: {
   const closeTime = formatTime(entityState(hass, entities.school.closeTime, '16:00'), '16:00')
   const scheduleStatus = forceClosed ? 'Force Closed' : holiday ? 'Holiday' : entityState(hass, entities.school.scheduleStatus, 'School Day')
 
-  const operatingMode = entityState(hass, isItRoom ? entities.itRoom.operatingMode : entities.makerspace.operatingMode, 'School Hours')
-  const automation = entityState(hass, isItRoom ? entities.itRoom.automationStatus : entities.makerspace.automationStatus, 'Active')
-  const healthy = healthyAutomationStates.includes(automation)
-  const overtimeEnabled = isOn(hass, isItRoom ? entities.itRoom.overtimeEnabled : entities.makerspace.overtimeEnabled)
-  const overtimeEnd = formatTime(entityState(hass, isItRoom ? entities.itRoom.overtimeEnd : entities.makerspace.overtimeEnd, '18:00:00'), '18:00')
+  const operatingMode = entityState(hass, area.runtime.operatingMode, 'School Hours')
+  const automation = entityState(hass, area.runtime.automationStatus, 'Active')
+  const healthy = area.dashboard.admin.healthyStates.includes(automation)
+  const overtimeEnabled = isOn(hass, area.runtime.overtimeEnabled)
+  const overtimeEnd = formatTime(entityState(hass, area.runtime.overtimeEnd, '18:00:00'), '18:00')
   const roomAvailable = (schoolOpen || overtimeEnabled) && !forceClosed && !holiday
   const roomReady = roomAvailable && healthy
   const availableUntil = overtimeEnabled ? overtimeEnd : closeTime
-
-  const itOccupancyAvailable = Boolean(hass.states[entities.itRoom.occupancy])
-  const occupied = isOn(hass, entities.itRoom.occupancy)
-  const itLightBase = isOn(hass, entities.itRoom.lampLeft)
-  const itLight = previewItLight ?? itLightBase
-  const itNaturalLight = entityState(hass, entities.itRoom.lightCondition, 'Unknown')
-  const acTargetBase = isOn(hass, entities.itRoom.acExpected)
-  const acTarget = previewItAc ?? acTargetBase
-  const acProtectionTimer = hass.states[acTarget ? entities.itRoom.acMinOnTimer : entities.itRoom.acMinOffTimer]
+  const naturalLight = entityState(hass, area.runtime.lightCondition, 'Unknown')
+  const lightingStates = Object.fromEntries(area.lightingGroups.map((group) => {
+    const key = `lighting:${group.id}`
+    return [group.id, {
+      available: Boolean(hass.states[group.entity]),
+      on: controlPreview[key] ?? isOn(hass, group.entity),
+    }]
+  }))
+  const presenceAvailable = Boolean(area.sensors.presence && hass.states[area.sensors.presence])
+  const occupied = isOn(hass, area.sensors.presence ?? '')
+  const acTargetBase = isOn(hass, area.runtime.acExpected ?? '')
+  const acTarget = controlPreview.ac ?? acTargetBase
+  const acProtectionTimer = hass.states[acTarget ? area.runtime.acMinOnTimer ?? '' : area.runtime.acMinOffTimer ?? '']
   const acProtectionSeconds = timerRemainingSeconds(acProtectionTimer, now)
   const acProtectionActive = acProtectionTimer?.state === 'active'
   const acNextAction = acTarget ? 'off' : 'on'
   const acCountdown = formatShortCountdown(acProtectionSeconds)
-
-  const leftBase = isOn(hass, entities.makerspace.lampLeft)
-  const rightBase = isOn(hass, entities.makerspace.lampRight)
-  const leftOn = previewLeft ?? leftBase
-  const rightOn = previewRight ?? rightBase
-  const naturalLight = entityState(hass, entities.makerspace.lightCondition, 'Unknown')
 
   const haRequestStatusRaw = entityState(hass, entities.overtimeRequest.status, 'idle').toLowerCase()
   const haRequestStatus: RequestStatus = ['pending', 'approved', 'rejected'].includes(haRequestStatusRaw)
@@ -356,10 +350,10 @@ export default function RoomUserDashboardV2({ room, theme, onToggleTheme }: {
   const requestQueueBusy = globalRequestPending && !ownRequestPending
 
   useEffect(() => {
-    if (!isItRoom || acProtectionTimer?.state !== 'active') return
+    if (!area.runtime.acExpected || acProtectionTimer?.state !== 'active') return
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
-  }, [acProtectionTimer?.state, isItRoom])
+  }, [acProtectionTimer?.state, area.runtime.acExpected])
 
   useEffect(() => {
     if (!isMock) return
@@ -385,51 +379,50 @@ export default function RoomUserDashboardV2({ room, theme, onToggleTheme }: {
   }, [optimisticRequest])
 
   useEffect(() => {
-    const previews: Array<[boolean | null, boolean, (value: boolean | null) => void]> = [
-      [previewItLight, itLightBase, setPreviewItLight],
-      [previewItAc, acTargetBase, setPreviewItAc],
-      [previewLeft, leftBase, setPreviewLeft],
-      [previewRight, rightBase, setPreviewRight],
-    ]
-    const timers = previews.flatMap(([preview, actual, clear]) => {
-      if (preview === null) return []
-      if (preview === actual) {
-        clear(null)
+    const timers = Object.entries(controlPreview).flatMap(([key, value]) => {
+      if (value === null) return []
+      const groupId = key.startsWith('lighting:') ? key.slice('lighting:'.length) : null
+      const actual = groupId
+        ? isOn(hass, area.lightingGroups.find((group) => group.id === groupId)?.entity ?? '')
+        : isOn(hass, area.runtime.acExpected ?? '')
+      if (value === actual) {
+        setControlPreview((current) => ({ ...current, [key]: null }))
         return []
       }
-      return [window.setTimeout(() => clear(null), 5000)]
+      return [window.setTimeout(() => setControlPreview((current) => ({ ...current, [key]: null })), 5000)]
     })
     return () => timers.forEach((id) => window.clearTimeout(id))
-  }, [acTargetBase, itLightBase, leftBase, previewItAc, previewItLight, previewLeft, previewRight, rightBase])
+  }, [area, controlPreview, hass])
 
-  const toggleControl = async (key: BusyControl, scriptId: string, current: boolean, preview: (value: boolean | null) => void) => {
+  const toggleControl = async (key: DashboardControlId, scriptId: string, current: boolean) => {
     if (busy || forceClosed) return
     if (key === 'ac' && (!schoolOpen || holiday)) {
       notify('AC control is available during school hours only')
       return
     }
 
-    if (isMock) {
-      preview(!current)
-      notify(`${roomName} control updated in local preview`)
-      return
-    }
-
     const next = !current
     if (key === 'ac') {
-      const protectionTimer = next ? entities.itRoom.acMinOffTimer : entities.itRoom.acMinOnTimer
-      if (entityState(hass, protectionTimer, 'unavailable') === 'active') {
+      const protectionTimer = next ? area.runtime.acMinOffTimer : area.runtime.acMinOnTimer
+      if (!isMock && protectionTimer && entityState(hass, protectionTimer, 'unavailable') === 'active') {
         notify(`AC ${next ? 'ON' : 'OFF'} blocked by minimum ${next ? 'OFF' : 'ON'} compressor protection. Wait for the timer to finish.`)
         return
       }
     }
-    if (key !== 'ac') preview(next)
+
+    if (isMock) {
+      setControlPreview((preview) => ({ ...preview, [key]: next }))
+      notify(`${roomName} control updated in local preview`)
+      return
+    }
+
+    if (key !== 'ac') setControlPreview((preview) => ({ ...preview, [key]: next }))
     setBusy(key)
     try {
       await callScript(hass, scriptId, { action: next ? 'on' : 'off' })
       notify(key === 'ac' ? 'AC request accepted. Command delivery continues in Home Assistant.' : 'Room control updated')
     } catch (error) {
-      preview(null)
+      setControlPreview((preview) => ({ ...preview, [key]: null }))
       console.error('[MWS V2] Room User control failed', error)
       notify('Could not update room control')
     } finally {
@@ -446,7 +439,7 @@ export default function RoomUserDashboardV2({ room, theme, onToggleTheme }: {
         endTime,
         reason,
         requestedBy: 'Teacher Preview',
-        requestedById: `local-${room}`,
+        requestedById: `local-${area.room}`,
         status: 'pending',
       })
       notify(`Request pending until ${endTime} · Awaiting NOC approval`)
@@ -514,6 +507,57 @@ export default function RoomUserDashboardV2({ room, theme, onToggleTheme }: {
             ? 'Previous request was not approved · You can submit a new request'
             : 'Ask to keep the room available beyond normal hours'
 
+  function statusWidget(widget: DashboardWidgetId) {
+    if (widget.startsWith('lighting:')) {
+      const groupId = widget.slice('lighting:'.length)
+      const group = area.lightingGroups.find((item) => item.id === groupId)
+      const state = lightingStates[groupId]
+      if (!group || !state) return null
+      return <StatusPill key={widget} icon="light" label={group.name} value={state.available ? state.on ? 'On' : 'Off' : 'Unavailable'} tone={state.on ? 'info' : 'neutral'} />
+    }
+    if (widget === 'presence') return <StatusPill key={widget} icon="occupancy" label="Occupancy" value={presenceAvailable ? occupied ? 'Occupied' : 'Clear' : 'Unavailable'} tone={presenceAvailable ? 'success' : 'warning'} />
+    if (widget === 'natural-light') return <StatusPill key={widget} icon="weather" label="Natural Light" value={naturalLight} tone={naturalLight === 'Bright' ? 'success' : naturalLight === 'Dim' ? 'warning' : 'info'} />
+    if (widget === 'ac-command') return <StatusPill key={widget} icon="snow" label="AC command state" value={acProtectionActive ? `${acTarget ? 'On' : 'Off'}. ${acNextAction === 'off' ? 'Off' : 'On'} in ${acProtectionSeconds > 0 ? acCountdown : 'a moment'}` : acTarget ? 'On' : 'Off'} tone={acTarget ? 'info' : 'neutral'} />
+    if (widget === 'overtime') return <StatusPill key={widget} icon="overtime" label="Overtime" value={overtimeEnabled ? `Until ${overtimeEnd}` : 'Off'} tone={overtimeEnabled ? 'warning' : 'neutral'} />
+    return null
+  }
+
+  function controlWidget(control: DashboardControlId) {
+    if (control.startsWith('lighting:')) {
+      const groupId = control.slice('lighting:'.length)
+      const group = area.lightingGroups.find((item) => item.id === groupId)
+      const state = lightingStates[groupId]
+      if (!group || !state) return null
+      return (
+        <ToggleRow
+          key={control}
+          icon="light"
+          label={group.name}
+          note={forceClosed ? 'Unavailable while building is Force Closed' : holiday ? 'Unavailable during school holidays' : !roomAvailable && !state.on ? 'Available during room access hours' : state.on ? `Tap to turn ${group.name.toLowerCase()} off` : `Tap to turn ${group.name.toLowerCase()} on`}
+          on={state.on}
+          disabled={forceClosed || holiday || Boolean(busy) || !state.available || (!roomAvailable && !state.on)}
+          busy={busy === control}
+          onClick={() => void toggleControl(control, group.roomUserScript, state.on)}
+        />
+      )
+    }
+    if (control === 'ac' && area.runtime.acExpected && area.runtime.roomUserAcScript) {
+      return (
+        <ToggleRow
+          key={control}
+          icon="snow"
+          label="AC"
+          note={forceClosed ? 'AC control is locked while the building is closed.' : holiday ? 'AC control is not available on school holidays.' : !schoolOpen ? 'AC control is available during school hours only.' : acProtectionActive ? acProtectionSeconds > 0 ? `Wait ${acCountdown} before turning AC ${acNextAction}.` : `Please wait before turning AC ${acNextAction}.` : busy === 'ac' ? 'Sending AC request.' : acTarget ? 'Tap to turn AC off. This shows the last command sent.' : 'Tap to turn AC on. This shows the last command sent.'}
+          on={acTarget}
+          disabled={!schoolOpen || holiday || acProtectionActive || Boolean(busy)}
+          busy={busy === 'ac'}
+          onClick={() => void toggleControl('ac', area.runtime.roomUserAcScript!, acTarget)}
+        />
+      )
+    }
+    return null
+  }
+
   return (
     <div className="ruv2-app room-user-template">
       <main className="ruv2-shell">
@@ -563,71 +607,14 @@ export default function RoomUserDashboardV2({ room, theme, onToggleTheme }: {
         </section>
 
         <section className="ruv2-status-grid" aria-label={`${roomName} room status`}>
-          {isItRoom ? (
-            <>
-              <StatusPill icon="occupancy" label="Occupancy" value={itOccupancyAvailable ? (occupied ? 'Occupied' : 'Clear') : 'Unavailable'} tone={itOccupancyAvailable ? 'success' : 'warning'} />
-              <StatusPill icon="light" label="Lighting" value={itLight ? 'On' : 'Off'} tone={itLight ? 'info' : 'neutral'} />
-              <StatusPill icon="weather" label="Natural Light" value={itNaturalLight} tone={itNaturalLight === 'Bright' ? 'success' : itNaturalLight === 'Dim' ? 'warning' : 'info'} />
-              <StatusPill icon="snow" label="AC command state" value={acProtectionActive ? `${acTarget ? 'On' : 'Off'}. ${acNextAction === 'off' ? 'Off' : 'On'} in ${acProtectionSeconds > 0 ? acCountdown : 'a moment'}` : acTarget ? 'On' : 'Off'} tone={acTarget ? 'info' : 'neutral'} />
-              <StatusPill icon="overtime" label="Overtime" value={overtimeEnabled ? `Until ${overtimeEnd}` : 'Off'} tone={overtimeEnabled ? 'warning' : 'neutral'} />
-            </>
-          ) : (
-            <>
-              <StatusPill icon="light" label="Left Lighting" value={leftOn ? 'On' : 'Off'} tone={leftOn ? 'info' : 'neutral'} />
-              <StatusPill icon="light" label="Right Lighting" value={rightOn ? 'On' : 'Off'} tone={rightOn ? 'info' : 'neutral'} />
-              <StatusPill icon="weather" label="Natural Light" value={naturalLight} tone={naturalLight === 'Bright' ? 'success' : naturalLight === 'Dim' ? 'warning' : 'info'} />
-              <StatusPill icon="overtime" label="Overtime" value={overtimeEnabled ? `Until ${overtimeEnd}` : 'Off'} tone={overtimeEnabled ? 'warning' : 'neutral'} />
-            </>
-          )}
+          {area.dashboard.roomUser.status.map(statusWidget)}
         </section>
 
         <section className="ruv2-main-grid">
           <article className="ruv2-panel ruv2-controls">
             <div className="ruv2-panel-head"><div><span>QUICK CONTROLS</span><small>Simple controls available for this room</small></div></div>
             <div className="ruv2-control-list">
-              {isItRoom ? (
-                <>
-                  <ToggleRow
-                    icon="light"
-                    label="Lighting"
-                    note={forceClosed ? 'Unavailable while building is Force Closed' : holiday ? 'Unavailable during school holidays' : !roomAvailable && !itLight ? 'Available during room access hours' : itLight ? 'Tap to turn room light off' : 'Tap to turn room light on'}
-                    on={itLight}
-                    disabled={forceClosed || holiday || Boolean(busy) || (!roomAvailable && !itLight)}
-                    busy={busy === 'light'}
-                    onClick={() => toggleControl('light', entities.roomUserActions.itLighting, itLight, setPreviewItLight)}
-                  />
-                  <ToggleRow
-                    icon="snow"
-                    label="AC"
-                    note={forceClosed ? 'AC control is locked while the building is closed.' : holiday ? 'AC control is not available on school holidays.' : !schoolOpen ? 'AC control is available during school hours only.' : acProtectionActive ? acProtectionSeconds > 0 ? `Wait ${acCountdown} before turning AC ${acNextAction}.` : `Please wait before turning AC ${acNextAction}.` : busy === 'ac' ? 'Sending AC request.' : acTarget ? 'Tap to turn AC off. This shows the last command sent.' : 'Tap to turn AC on. This shows the last command sent.'}
-                    on={acTarget}
-                    disabled={!schoolOpen || holiday || acProtectionActive || Boolean(busy)}
-                    busy={busy === 'ac'}
-                    onClick={() => toggleControl('ac', entities.roomUserActions.itAc, acTarget, setPreviewItAc)}
-                  />
-                </>
-              ) : (
-                <>
-                  <ToggleRow
-                    icon="light"
-                    label="Left Lighting"
-                    note={forceClosed ? 'Unavailable while building is Force Closed' : holiday ? 'Unavailable during school holidays' : !roomAvailable && !leftOn ? 'Available during room access hours' : leftOn ? 'Tap to turn left lighting off' : 'Tap to turn left lighting on'}
-                    on={leftOn}
-                    disabled={forceClosed || holiday || Boolean(busy) || (!roomAvailable && !leftOn)}
-                    busy={busy === 'left'}
-                    onClick={() => toggleControl('left', entities.roomUserActions.makerspaceLeftLighting, leftOn, setPreviewLeft)}
-                  />
-                  <ToggleRow
-                    icon="light"
-                    label="Right Lighting"
-                    note={forceClosed ? 'Unavailable while building is Force Closed' : holiday ? 'Unavailable during school holidays' : !roomAvailable && !rightOn ? 'Available during room access hours' : rightOn ? 'Tap to turn right lighting off' : 'Tap to turn right lighting on'}
-                    on={rightOn}
-                    disabled={forceClosed || holiday || Boolean(busy) || (!roomAvailable && !rightOn)}
-                    busy={busy === 'right'}
-                    onClick={() => toggleControl('right', entities.roomUserActions.makerspaceRightLighting, rightOn, setPreviewRight)}
-                  />
-                </>
-              )}
+              {area.dashboard.roomUser.controls.map(controlWidget)}
             </div>
           </article>
 

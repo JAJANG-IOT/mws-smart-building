@@ -158,39 +158,37 @@ export function RoomTimerDock({ room }: RoomTimerDockProps) {
   }, [room])
 
   const timers = useMemo<TimerView[]>(() => {
+    const configuredTimers = areaForRoom(room)?.timers ?? []
     if (isMock) {
       if (hasRoomTimerFault(room)) {
-        return room === 'it-room'
-          ? [
-              { label: 'Lamp Auto-Off', state: 'missing', remainingSeconds: null, durationSeconds: null, icon: 'light' },
-              { label: 'Room Idle', state: 'missing', remainingSeconds: null, durationSeconds: null, icon: 'occupancy' },
-            ]
-          : [
-              { label: 'Left Lamp Auto-Off', state: 'missing', remainingSeconds: null, durationSeconds: null, icon: 'light' },
-              { label: 'Right Lamp Auto-Off', state: 'missing', remainingSeconds: null, durationSeconds: null, icon: 'light' },
-            ]
+        return configuredTimers.map((timer) => ({
+          label: timer.label,
+          state: 'missing',
+          remainingSeconds: null,
+          durationSeconds: null,
+          icon: timer.icon,
+        }))
       }
 
       const elapsed = Math.floor((now - mockStartedAt.current) / 1000)
-      if (room === 'it-room') {
-        return [
-          normalizeTimer({ label: 'Lamp Auto-Off', state: 'active', remainingSeconds: Math.max(0, 42 * 60 - elapsed), durationSeconds: 60 * 60, icon: 'light' }),
-          { label: 'Room Idle', state: 'idle', remainingSeconds: null, durationSeconds: 15 * 60, icon: 'occupancy' },
-          { label: 'AC Min ON', state: 'idle', remainingSeconds: null, durationSeconds: 3 * 60, icon: 'snow' },
-          { label: 'AC Min OFF', state: 'idle', remainingSeconds: null, durationSeconds: 3 * 60, icon: 'snow' },
-          { label: 'AC Max Runtime', state: 'idle', remainingSeconds: null, durationSeconds: 10 * 60 * 60, icon: 'timer' },
-        ]
-      }
-
-      return [
-        { label: 'Left Lamp Auto-Off', state: 'idle', remainingSeconds: null, durationSeconds: 120 * 60, icon: 'light' },
-        normalizeTimer({ label: 'Right Lamp Auto-Off', state: 'active', remainingSeconds: Math.max(0, 84 * 60 - elapsed), durationSeconds: 120 * 60, icon: 'light' }),
-      ]
+      return configuredTimers.map((timer, index) => {
+        const durationSeconds = timer.label.includes('AC Min')
+          ? 3 * 60
+          : timer.label.includes('AC Max')
+            ? 10 * 60 * 60
+            : timer.label.includes('Room Idle')
+              ? 15 * 60
+              : areaForRoom(room)?.lightingGroups.length === 1
+                ? 60 * 60
+                : 120 * 60
+        if (index !== configuredTimers.length - 1 && !(configuredTimers.length > 2 && index === 0)) {
+          return { label: timer.label, state: 'idle', remainingSeconds: null, durationSeconds, icon: timer.icon }
+        }
+        return normalizeTimer({ label: timer.label, state: 'active', remainingSeconds: Math.max(0, Math.floor(durationSeconds * 0.7) - elapsed), durationSeconds, icon: timer.icon })
+      })
     }
 
-    return (areaForRoom(room)?.timers ?? []).map((timer) => (
-      readTimer(hass, timer.entity, timer.label, timer.icon, now)
-    ))
+    return configuredTimers.map((timer) => readTimer(hass, timer.entity, timer.label, timer.icon, now))
   }, [hass, isMock, now, room])
 
   const activeCount = timers.filter(isTimerActive).length

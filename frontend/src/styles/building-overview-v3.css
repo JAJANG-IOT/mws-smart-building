@@ -463,6 +463,13 @@
   gap: var(--mws-space-4);
 }
 
+.bov3-builder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--mws-space-3);
+}
+
 .bov3-building-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -717,6 +724,8 @@
   .bov3-areas-head { display: grid; }
   .bov3-operation-card { display: block; }
   .bov3-areas-head, .bov3-area-filters { display: grid; align-items: stretch; }
+  .bov3-areas-head > *,
+  .bov3-areas-actions { min-width: 0; max-width: 100%; }
   .bov3-areas-actions { justify-content: space-between; }
   .bov3-building-filter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bov3-building-filter button, .bov3-floor-filter { min-width: 0; }
@@ -767,9 +776,12 @@
     gap: var(--mws-space-3);
     margin-top: var(--mws-space-1);
   }
+  .bov3-builder-actions,
+  .bov3-areas-actions { display: grid; width: 100%; }
   .bov3-operation-actions .bov3-ui-button,
   .bov3-configuration-button,
-  .bov3-buildings-head .bov3-ui-button { width: 100%; }
+  .bov3-buildings-head .bov3-ui-button,
+  .bov3-areas-actions .bov3-ui-button { width: 100%; min-width: 0; max-width: 100%; white-space: normal; }
   .bov3-building-card {
     grid-template-columns: 40px minmax(0, 1fr) 20px;
     grid-template-areas: "icon copy arrow" "status status arrow";

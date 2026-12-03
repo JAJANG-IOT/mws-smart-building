@@ -6,7 +6,6 @@
   "floor": "floor-1",
   "category": "staff-room",
   "icon": "itRoom",
-  "controlProfile": "it-room-pilot",
   "capabilities": [
     "lighting",
     "presence",
@@ -18,8 +17,14 @@
   "lightingGroups": [
     {
       "id": "main",
+      "name": "Lighting",
       "entity": "switch.it_lamp_switch_zigbee_left",
-      "priority": 1
+      "priority": 1,
+      "adminActions": {
+        "on": "light_on",
+        "off": "light_off"
+      },
+      "roomUserScript": "script.mws_room_user_it_lighting"
     }
   ],
   "sensors": {
@@ -31,7 +36,30 @@
     "lightCondition": "sensor.it_room_light_condition",
     "overtimeEnabled": "input_boolean.it_room_overtime_enabled",
     "overtimeEnd": "input_datetime.it_room_overtime_end",
-    "adminScript": "script.mws_noc_it_room"
+    "adminScript": "script.mws_noc_it_room",
+    "acExpected": "input_boolean.it_room_ac_expected_state",
+    "acMinOnTimer": "timer.it_room_ac_min_on",
+    "acMinOffTimer": "timer.it_room_ac_min_off",
+    "smartControlEnabled": "input_boolean.it_room_smart_control_enabled",
+    "observerMode": "input_boolean.it_room_observer_mode",
+    "manualHold": "input_boolean.it_room_manual_hold",
+    "roomUserAcScript": "script.mws_room_user_it_ac",
+    "lastDecision": "input_text.it_room_last_decision",
+    "decisionReason": "input_text.it_room_decision_reason"
+  },
+  "dashboard": {
+    "admin": {
+      "automationSubtitle": "Current room decision state",
+      "healthyStates": ["Active", "Running", "Bright Grace", "Closed Lock", "Manual Choice"],
+      "metrics": ["presence", "lighting:main", "natural-light", "ac-command", "overtime", "automation", "observer", "manual-hold"],
+      "devices": ["lighting:main", "natural-light", "presence", "ac-command", "overtime", "observer", "manual-hold"],
+      "activity": ["automation", "natural-light", "presence", "lighting:main", "overtime"],
+      "controls": ["ac", "lighting:main", "overtime", "overtime-end", "manual-hold", "observer", "automation"]
+    },
+    "roomUser": {
+      "status": ["presence", "lighting:main", "natural-light", "ac-command", "overtime"],
+      "controls": ["lighting:main", "ac"]
+    }
   },
   "timers": [
     {
