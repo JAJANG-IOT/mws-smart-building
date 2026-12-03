@@ -6,6 +6,7 @@ import {
   type DashboardControlId,
   type DashboardWidgetId,
 } from '../config/areaManifest'
+import { loadAreaInventory, type HaAreaInventory } from '../ha/areaRegistry'
 import { loadDashboard, saveDashboard } from '../ha/dashboardStorage'
 import { useHass } from '../ha/HassContext'
 import AreaDashboardRenderer from './AreaDashboardRenderer'
@@ -205,10 +206,27 @@ export default function DashboardStudio({ onBack }: { onBack: () => void }) {
   const [mobileView, setMobileView] = useState<'editor' | 'preview'>('editor')
   const [storageBusy, setStorageBusy] = useState(true)
   const [storedDashboard, setStoredDashboard] = useState<DashboardConfig | null>(null)
+  const [areaInventory, setAreaInventory] = useState<HaAreaInventory[]>([])
+  const [registryBusy, setRegistryBusy] = useState(true)
+  const [registryError, setRegistryError] = useState('')
   const importRef = useRef<HTMLInputElement>(null)
 
   const baselineDashboard = storedDashboard ?? area?.dashboard
   const draftChanged = Boolean(baselineDashboard && history && JSON.stringify(history.present) !== JSON.stringify(baselineDashboard))
+
+  useEffect(() => {
+    let active = true
+    void loadAreaInventory(hass.callWS)
+      .then((inventory) => { if (active) setAreaInventory(inventory) })
+      .catch((registryLoadError) => {
+        if (!active) return
+        console.error('[MWS] Could not load Home Assistant area registry', registryLoadError)
+        setAreaInventory([])
+        setRegistryError(storageErrorMessage(registryLoadError, 'Could not load Areas from Home Assistant.'))
+      })
+      .finally(() => { if (active) setRegistryBusy(false) })
+    return () => { active = false }
+  }, [hass.callWS])
 
   useEffect(() => {
     if (!area) return
@@ -333,6 +351,32 @@ export default function DashboardStudio({ onBack }: { onBack: () => void }) {
           </div>
           <aside className="ds-safety"><MwsIcon name="shield" size={20} /><div><strong>Preview only</strong><span>The Studio cannot run device controls or change Home Assistant automations.</span></div></aside>
         </header>
+
+        <details className="ds-registry">
+          <summary className="ds-registry-head">
+            <span className="ds-registry-title"><span>Home Assistant registry</span><strong>Detected areas</strong></span>
+            <span>{registryBusy ? 'Loading registry' : registryError ? 'Registry unavailable' : `${areaInventory.length} areas found`}</span>
+          </summary>
+          {registryBusy ? (
+            <p className="ds-registry-state" role="status">Loading Areas, floors, devices, and entities from Home Assistant.</p>
+          ) : registryError ? (
+            <p className="ds-registry-state is-error" role="alert">{registryError} Existing manifest dashboards remain available below.</p>
+          ) : areaInventory.length ? (
+            <ul className="ds-registry-list">
+              {areaInventory.map((item) => {
+                const configuredArea = managedAreas.find((managedArea) => managedArea.id === item.areaId || managedArea.name.toLowerCase() === item.name.toLowerCase())
+                return (
+                  <li key={item.areaId}>
+                    <span className="ds-registry-copy"><strong>{item.name}</strong><small>{item.areaId} · {item.floorName} · {item.deviceCount} devices · {item.entityCount} entities</small></span>
+                    <span className={`ds-registry-status ${configuredArea ? 'is-configured' : ''}`}>{configuredArea ? 'Dashboard configured' : 'Needs configuration'}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="ds-registry-state">No Areas were found. Create one in Home Assistant Settings, then reopen Dashboard Studio.</p>
+          )}
+        </details>
 
         <section className="ds-toolbar" aria-label="Dashboard Studio tools">
           <div className="ds-area-control">

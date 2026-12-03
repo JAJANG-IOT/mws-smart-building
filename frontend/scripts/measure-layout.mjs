@@ -21,7 +21,7 @@ const views = [
   { name: 'alert-center', query: '', click: ['.bov3-building-card:last-child', '.bov3-area-row', '.mws-alert-bell'] },
   { name: 'safety-confirm', query: '', click: '.bov3-operation-actions button:last-child' },
   { name: 'time-picker', query: '', click: '.bov3-operation-actions button', after: '.bcv2-schedule-row' },
-  { name: 'dashboard-studio', query: '', click: '.bov3-builder-actions button:first-child' },
+  { name: 'dashboard-studio', query: '', click: ['.bov3-builder-actions button:first-child', '.ds-registry-head'] },
   { name: 'area-configuration', query: '', click: '.bov3-builder-actions button:last-child' },
   { name: 'room-user', query: '?role=user&room=it-room', click: null },
   { name: 'room-user-maker', query: '?role=user&room=makerspace', click: null },

@@ -171,6 +171,32 @@ export const mockHass: HomeAssistantLike = {
   },
   async callWS<T>(message: Record<string, unknown>): Promise<T> {
     console.info('[Mock HA] callWS', message)
-    return undefined as T
+    const type = String(message.type ?? '')
+    const registryResponses: Record<string, unknown> = {
+      'mws_smart_building/dashboard/get': { dashboard: null },
+      'config/area_registry/list': [
+        { area_id: 'smp-it-room', name: 'IT Room', floor_id: 'floor-1' },
+        { area_id: 'smp-makerspace', name: 'Makerspace', floor_id: 'floor-1' },
+        { area_id: 'smp-library', name: 'Library', floor_id: 'floor-2' },
+      ],
+      'config/floor_registry/list': [
+        { floor_id: 'floor-1', name: 'SMP Floor 1' },
+        { floor_id: 'floor-2', name: 'SMP Floor 2' },
+      ],
+      'config/device_registry/list': [
+        { id: 'it-light', area_id: 'smp-it-room' },
+        { id: 'maker-left', area_id: 'smp-makerspace' },
+        { id: 'maker-right', area_id: 'smp-makerspace' },
+        { id: 'library-presence', area_id: 'smp-library' },
+      ],
+      'config/entity_registry/list': [
+        { entity_id: 'switch.it_lamp_switch_zigbee_left', device_id: 'it-light' },
+        { entity_id: 'binary_sensor.smp_it_room_presence', area_id: 'smp-it-room' },
+        { entity_id: 'switch.jh_mkrspace_lamp_sw_left', device_id: 'maker-left' },
+        { entity_id: 'switch.jh_mkrspace_lamp_sw_right', device_id: 'maker-right' },
+        { entity_id: 'binary_sensor.smp_library_presence', device_id: 'library-presence' },
+      ],
+    }
+    return registryResponses[type] as T
   },
 }
