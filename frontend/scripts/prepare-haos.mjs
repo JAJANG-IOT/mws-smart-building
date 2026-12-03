@@ -1,7 +1,7 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
-const RELEASE_NAME = 'MWS Smart Building Studio v0.1.0 - HAOS Release'
+const RELEASE_NAME = 'MWS Smart Building Studio v0.1.1 - HAOS Release'
 const frontendRoot = resolve('.')
 const repoRoot = resolve('..')
 const outputRoot = resolve(frontendRoot, 'dist-haos')

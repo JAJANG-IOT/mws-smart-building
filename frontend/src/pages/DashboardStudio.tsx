@@ -41,6 +41,17 @@ function cloneDashboard(dashboard: DashboardConfig): DashboardConfig {
   return structuredClone(dashboard)
 }
 
+function storageErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message
+  if (error && typeof error === 'object') {
+    const { code, message } = error as { code?: unknown; message?: unknown }
+    const errorCode = typeof code === 'string' ? code : ''
+    const errorMessage = typeof message === 'string' ? message : ''
+    if (errorCode && errorMessage) return `${errorCode}: ${errorMessage}`
+    if (errorMessage || errorCode) return errorMessage || errorCode
+  }
+  return fallback
+}
 
 function replaceList(dashboard: DashboardConfig, key: DashboardListKey, items: string[]): DashboardConfig {
   const next = cloneDashboard(dashboard)
@@ -211,9 +222,10 @@ export default function DashboardStudio({ onBack }: { onBack: () => void }) {
       })
       .catch((loadError) => {
         if (!active) return
+        console.error(`[MWS] Could not load ${area.id} dashboard layout`, loadError)
         setStoredDashboard(null)
         setHistory({ past: [], present: cloneDashboard(area.dashboard), future: [] })
-        setError(loadError instanceof Error ? loadError.message : 'Could not load the saved dashboard layout.')
+        setError(storageErrorMessage(loadError, 'Could not load the saved dashboard layout.'))
       })
       .finally(() => { if (active) setStorageBusy(false) })
     return () => { active = false }
@@ -274,7 +286,8 @@ export default function DashboardStudio({ onBack }: { onBack: () => void }) {
       setHistory({ past: [], present: history.present, future: [] })
       setNotice(isMock ? 'Dashboard saved in this browser preview.' : 'Dashboard saved in Home Assistant.')
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Could not save the dashboard layout.')
+      console.error(`[MWS] Could not save ${area.id} dashboard layout`, saveError)
+      setError(storageErrorMessage(saveError, 'Could not save the dashboard layout.'))
       setNotice('')
     } finally {
       setStorageBusy(false)
