@@ -6,7 +6,6 @@
   "floor": "floor-1",
   "category": "makerspace",
   "icon": "makerspace",
-  "controlProfile": "makerspace-pilot",
   "capabilities": [
     "lighting",
     "overtime",
@@ -16,13 +15,25 @@
   "lightingGroups": [
     {
       "id": "left",
+      "name": "Left Lighting",
       "entity": "switch.jh_mkrspace_lamp_sw_left",
-      "priority": 1
+      "priority": 1,
+      "adminActions": {
+        "on": "left_on",
+        "off": "left_off"
+      },
+      "roomUserScript": "script.mws_room_user_makerspace_left_lighting"
     },
     {
       "id": "right",
+      "name": "Right Lighting",
       "entity": "switch.jh_mkrspace_lamp_sw_right",
-      "priority": 2
+      "priority": 2,
+      "adminActions": {
+        "on": "right_on",
+        "off": "right_off"
+      },
+      "roomUserScript": "script.mws_room_user_makerspace_right_lighting"
     }
   ],
   "sensors": {},
@@ -32,7 +43,28 @@
     "lightCondition": "sensor.makerspace_light_condition",
     "overtimeEnabled": "input_boolean.makerspace_overtime_enabled",
     "overtimeEnd": "input_datetime.makerspace_overtime_end",
-    "adminScript": "script.mws_noc_makerspace"
+    "adminScript": "script.mws_noc_makerspace",
+    "smartControlEnabled": "input_boolean.makerspace_smart_lamp_enabled",
+    "observerMode": "input_boolean.makerspace_observer_mode",
+    "vacationMode": "input_boolean.makerspace_vacation_mode",
+    "lampAutoOffEnabled": "input_boolean.makerspace_lamp_auto_off_enabled",
+    "lampAutoOffMinutes": "input_number.makerspace_lamp_auto_off_minutes",
+    "lastDecision": "input_text.makerspace_last_decision",
+    "decisionReason": "input_text.makerspace_decision_reason"
+  },
+  "dashboard": {
+    "admin": {
+      "automationSubtitle": "Weather-driven room decision state",
+      "healthyStates": ["Active", "Bright Grace", "Closed Lock"],
+      "metrics": ["lighting:left", "lighting:right", "natural-light", "overtime", "automation", "observer", "lamp-auto-off", "vacation"],
+      "devices": ["lighting:left", "lighting:right", "natural-light", "overtime", "observer", "lamp-auto-off", "vacation"],
+      "activity": ["automation", "natural-light", "lighting:left", "lighting:right", "overtime"],
+      "controls": ["lighting:left", "lighting:right", "overtime", "overtime-end", "observer", "automation"]
+    },
+    "roomUser": {
+      "status": ["lighting:left", "lighting:right", "natural-light", "overtime"],
+      "controls": ["lighting:left", "lighting:right"]
+    }
   },
   "timers": [
     {

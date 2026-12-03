@@ -7,14 +7,18 @@ on:
       - main
     paths:
       - 'frontend/**'
+      - 'custom_components/**'
       - 'packages/**'
+      - 'hacs.json'
       - '.github/workflows/build-haos.yml'
   pull_request:
     branches:
       - main
     paths:
       - 'frontend/**'
+      - 'custom_components/**'
       - 'packages/**'
+      - 'hacs.json'
       - '.github/workflows/build-haos.yml'
   workflow_dispatch:
 

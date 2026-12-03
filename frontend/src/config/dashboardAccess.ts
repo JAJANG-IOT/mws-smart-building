@@ -45,7 +45,7 @@ function resolveHelperAccess(
   if (!states) return null
 
   const nocState = helperState(states, NOC_ACCESS_HELPER)
-  const areaHelperStates = managedAreas.filter((area) => area.controlProfile).map((area) => ({
+  const areaHelperStates = managedAreas.map((area) => ({
     room: area.room,
     state: helperState(states, area.access.userIdsHelper),
   }))
@@ -80,10 +80,9 @@ function previewAccess(search: string): DashboardAccess | null {
 
   if (role !== 'user') return null
 
-  const accessibleAreas = managedAreas.filter((area) => area.controlProfile)
   const requestedRoom = params.get('room')
   const requestedArea = areaForRoom(requestedRoom || 'it-room')
-  const area = requestedArea?.controlProfile ? requestedArea : accessibleAreas[0]
+  const area = requestedArea ?? managedAreas[0]
   return area
     ? { role: 'room-user', room: area.room }
     : { role: 'unassigned', reason: 'not-assigned' }
@@ -123,7 +122,7 @@ export function resolveDashboardAccess({
   if (extraNocUserIds.has(user.id)) return { role: 'noc-admin' }
 
   const assignedRoom = roomUserAssignments[user.id]
-  if (assignedRoom && areaForRoom(assignedRoom)?.controlProfile) {
+  if (assignedRoom && areaForRoom(assignedRoom)) {
     return { role: 'room-user', room: assignedRoom }
   }
 

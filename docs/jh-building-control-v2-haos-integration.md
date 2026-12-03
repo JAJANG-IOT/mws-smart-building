@@ -15,6 +15,8 @@ Panduan ini adalah sumber utama untuk build, deployment, verifikasi, dan rollbac
 
 | Repository | HAOS |
 | --- | --- |
+| `custom_components/mws_smart_building/` | Source integration penyimpanan Dashboard Studio |
+| `frontend/dist-haos/config/custom_components/mws_smart_building/` | `/config/custom_components/mws_smart_building/` |
 | `packages/` | Source package backend, tidak disalin langsung saat staging tersedia |
 | `frontend/dist-haos/config/packages/` | `/config/packages/` |
 | `frontend/dist-haos/config/www/mws-building/` | `/config/www/mws-building/` |
@@ -31,7 +33,7 @@ npm ci
 npm run build:haos
 ```
 
-Hasil deployment berada di `frontend/dist-haos/` dan mencakup frontend React, konfigurasi panel, panduan ini, serta sembilan package berikut. Edit backend hanya di `packages/`; file pada `dist-haos/config/packages/` adalah salinan otomatis:
+Hasil deployment berada di `frontend/dist-haos/` dan mencakup frontend React, custom integration penyimpanan Dashboard Studio, konfigurasi panel, panduan ini, serta sembilan package berikut. Edit source hanya di `custom_components/`, `packages/`, dan `frontend/src/`; file pada `dist-haos/config/` adalah salinan otomatis:
 
 - `mws_environment.yaml`
 - `it_room_smart_control.yaml`
@@ -66,7 +68,51 @@ Sebelum menyalin file baru:
 
 Backup frontend tidak perlu didaftarkan sebagai resource aktif.
 
-## 3. Pasang package backend
+## 3. Pasang integration Dashboard Studio
+
+Integration ini hanya menyimpan susunan dashboard di storage internal Home Assistant. Integration tidak menyediakan service untuk mengontrol perangkat atau automation. Endpoint simpan hanya menerima Admin, sedangkan endpoint baca tersedia untuk user yang sudah terautentikasi agar Room User dapat menerima layout yang ditetapkan Admin.
+
+### Pilihan A: HACS custom repository
+
+Gunakan cara ini setelah repository memiliki GitHub release bertag, misalnya `v0.1.0`.
+
+1. Buka **HACS > Integrations**.
+2. Buka menu, lalu pilih **Custom repositories**.
+3. Masukkan `https://github.com/JAJANG-IOT/mws-smart-building`.
+4. Pilih kategori **Integration**, lalu tambahkan repository.
+5. Buka **MWS Smart Building** dan unduh release terbaru.
+6. Jalankan **Settings > System > Check configuration**.
+7. Restart Home Assistant hanya jika pemeriksaan berhasil.
+8. Buka **Settings > Devices & services > Add integration**.
+9. Cari **MWS Smart Building** dan tambahkan satu kali.
+
+HACS hanya memasang `custom_components/mws_smart_building/`. Panel React, package automation, dan `panel_custom.yaml` tetap dipasang secara terpisah dari staging `frontend/dist-haos/`.
+
+### Pilihan B: Salin manual
+
+Salin:
+
+```text
+frontend/dist-haos/config/custom_components/mws_smart_building/
+-> /config/custom_components/mws_smart_building/
+```
+
+Lalu:
+
+1. Jalankan **Check configuration**.
+2. Restart Home Assistant hanya jika pemeriksaan berhasil.
+3. Buka **Settings > Devices & services > Add integration**.
+4. Cari **MWS Smart Building** dan tambahkan satu kali.
+5. Pastikan integration tidak menampilkan error sebelum memasang frontend baru.
+
+Rollback integration:
+
+1. Hapus integration melalui **Settings > Devices & services**.
+2. Restart Home Assistant.
+3. Hapus `/config/custom_components/mws_smart_building/` jika versi lama tidak lagi diperlukan.
+4. Dashboard kembali memakai manifest bawaan frontend.
+
+## 4. Pasang package backend
 
 Pastikan Home Assistant sudah memuat `/config/packages/`. Jangan menambahkan deklarasi kedua jika konfigurasi ini sudah ada.
 
@@ -94,7 +140,7 @@ Pastikan hanya ada satu salinan aktif untuk setiap package. Setelah menyalin:
 3. Jika valid, restart Home Assistant.
 4. Pastikan helper, timer, sensor, automation, dan script dari package tersedia.
 
-## 4. Konfigurasi authorization
+## 5. Konfigurasi authorization
 
 Isi helper berikut dengan Home Assistant user ID, dipisahkan koma:
 
@@ -114,7 +160,7 @@ Routing dashboard:
 
 Frontend hanya menentukan tampilan. Script backend tetap wajib memeriksa authorization sebelum menjalankan physical action.
 
-## 5. Pasang frontend
+## 6. Pasang frontend
 
 Salin:
 
@@ -163,7 +209,7 @@ Custom panel tidak muncul sebagai pilihan default pada **Settings > Dashboards**
 
 Launcher tidak melakukan auto-redirect. Satu tap dipertahankan agar pengguna tetap dapat kembali ke dashboard dan Settings Home Assistant jika custom panel sedang bermasalah. Hapus entry `mws-launcher` dan file `/config/dashboards/mws_launcher.yaml` untuk rollback.
 
-## 6. Verifikasi pertama
+## 7. Verifikasi pertama
 
 Mulai dengan pemeriksaan read-only:
 
@@ -186,7 +232,7 @@ Setelah read-only pass, uji write secara berurutan:
 
 Lanjutkan dengan [`V2_TEST_CHECKLIST.md`](V2_TEST_CHECKLIST.md), termasuk desktop, mobile, Companion App, keyboard, failure state, authorization, dan Special Schedule.
 
-## 7. Operasikan Special Schedule
+## 8. Operasikan Special Schedule
 
 Special Schedule saat ini menggunakan satu slot global untuk IT Room dan Makerspace. Membuat schedule baru mengganti schedule yang sedang aktif dan menjalankan hard shutdown pada area lama sebelum konfigurasi baru diterapkan.
 

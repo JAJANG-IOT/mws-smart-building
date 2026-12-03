@@ -21,7 +21,8 @@ const views = [
   { name: 'alert-center', query: '', click: ['.bov3-building-card:last-child', '.bov3-area-row', '.mws-alert-bell'] },
   { name: 'safety-confirm', query: '', click: '.bov3-operation-actions button:last-child' },
   { name: 'time-picker', query: '', click: '.bov3-operation-actions button', after: '.bcv2-schedule-row' },
-  { name: 'builder', query: '', click: '.bov3-buildings-head button' },
+  { name: 'dashboard-studio', query: '', click: '.bov3-builder-actions button:first-child' },
+  { name: 'area-configuration', query: '', click: '.bov3-builder-actions button:last-child' },
   { name: 'room-user', query: '?role=user&room=it-room', click: null },
   { name: 'room-user-maker', query: '?role=user&room=makerspace', click: null },
   { name: 'overtime-request', query: '?role=user&room=it-room', click: '.ruv2-overtime-button' },
@@ -59,7 +60,7 @@ const probe = `(() => {
     const r = el.getBoundingClientRect()
     if (!r.width || !r.height) continue
     if (r.right > vw + 1 && !el.closest('[class*="table"],pre')) issues.wide.push(label(el) + ' right=' + Math.round(r.right))
-    if (el.matches('button,a[href],select,input,[role="button"]') && !el.closest('[aria-hidden="true"]') && (r.width < 44 || r.height < 44)) issues.tap.push(label(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height))
+    if (el.matches('button,a[href],select,input:not([type="file"]),[role="button"]') && !el.closest('[aria-hidden="true"]') && (r.width < 44 || r.height < 44)) issues.tap.push(label(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height))
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
     if (own && parseFloat(s.fontSize) < 12) issues.small.push(label(el) + ' ' + s.fontSize)
     const scrolls = ['auto', 'scroll'].includes(s.overflowX)

@@ -19,6 +19,8 @@ module_url: /local/mws-building/mws-building-panel.js?v=20261031-mobile-nav1
 
 ## What V2 includes
 
+- Configuration-driven area dashboards and Dashboard Studio layout storage
+- Area configuration YAML export with form validation
 - Junior High Building Overview for NOC/Admin
 - IT Room control dashboard
 - Makerspace control dashboard
@@ -59,11 +61,30 @@ Home Assistant remains the source of truth. React does not replace HA authentica
 
 ```text
 mws-smart-building/
+|-- custom_components/        HACS-compatible Dashboard Studio storage integration
 |-- frontend/                 React/Vite HAOS panel and generated deployment staging
 |-- packages/                 Home Assistant package source files
 |-- docs/                     Active documentation and archived migration notes
 `-- .github/workflows/        HAOS build workflow
 ```
+
+## Install the Dashboard Studio integration with HACS
+
+The HACS integration stores Dashboard Studio layouts in Home Assistant. It does not install the React panel and does not control devices or automations.
+
+1. Open **HACS > Integrations**.
+2. Open the menu and choose **Custom repositories**.
+3. Enter `https://github.com/JAJANG-IOT/mws-smart-building`.
+4. Select the **Integration** category and add the repository.
+5. Open **MWS Smart Building** in HACS and download the latest release.
+6. Run **Settings > System > Check configuration**.
+7. Restart Home Assistant only if the check passes.
+8. Open **Settings > Devices & services > Add integration**.
+9. Search for **MWS Smart Building** and add it once.
+
+A tagged GitHub release is required before normal HACS installation. Until a release exists, use the manual integration procedure in [`docs/jh-building-control-v2-haos-integration.md`](docs/jh-building-control-v2-haos-integration.md).
+
+The React panel, Home Assistant packages, and `panel_custom.yaml` are installed separately from the generated `frontend/dist-haos/` staging directory. This separation prevents HACS from silently changing production automations.
 
 ## Frontend development
 
